@@ -1,22 +1,21 @@
 # Full Self Drifting (FSD)
 
-**Reinforcement Learning for Mario Kart with Human Disturbance Simulation**
+**Real-Time Mario Kart Co-Pilot for Visually Impaired Players**
 
 ## 1. Project Overview
 
-Full Self Drifting (FSD) is a reinforcement learning project based on *Mario Kart: Super Circuit* (Game Boy Advance).
+Full Self Drifting (FSD) is a real-time driving assistance project based on *Mario Kart: Super Circuit* (Game Boy Advance). Its goal is to provide visually impaired players with timely, understandable voice guidance.
 
-The project aims to train an AI agent to navigate racing tracks using visual observations and investigate its ability to handle human-like driving disturbances, such as delayed reactions, incorrect steering, and missed inputs.
+The project combines an RL driving policy, visual state estimation, and voice guidance. It estimates driving state from game images, uses an RL agent to recommend actions, and converts those actions into spoken instructions for the player.
 
-The project also explores the potential application of learned driving policies to an AI-assisted driving system.
+It also investigates recovery from delayed reactions, incorrect steering, and missed inputs rather than replacing the player with a fully autonomous driving agent.
 
 ## 2. Project Objectives
 
-- **Autonomous Driving:** Train an RL agent to navigate Mario Kart tracks using screen observations.
-- **Human Disturbance Simulation:** Introduce simulated human input errors into the driving process.
-- **Robustness and Recovery:** Evaluate the agent's ability to recover from unexpected driving situations.
-- **Driving Assistance:** Explore how learned driving policies can support real-time driving guidance.
-- **Performance Evaluation:** Compare driving performance under different disturbance conditions.
+- **RL Driving and Recovery:** Learn a baseline driving policy and simulate delayed, incorrect, or missed player inputs so the agent can recover from abnormal driving states.
+- **Visual State Estimation:** Predict the information needed for driving decisions from game images, gradually reducing dependence on emulator-internal data.
+- **Real-Time Voice Guidance:** Convert recommended actions into short, timely spoken instructions while accounting for speech and player reaction delays.
+- **Performance Evaluation:** Compare driving, recovery, and assistance performance across tracks and disturbance conditions.
 
 ## 3. Technology Stack
 
@@ -33,25 +32,23 @@ The project also explores the potential application of learned driving policies 
 
 ## 4. System Overview
 
-The proposed RL pipeline consists of:
+The project consists of three cooperating functional modules. The first two are the main machine learning tasks:
 
-1. **Game Environment:** Runs Mario Kart and provides visual observations and game feedback.
-2. **RL Agent:** Processes observations and learns driving policies.
-3. **Action Controller:** Translates agent decisions into game inputs.
-4. **Disturbance Module:** Simulates human-like input errors.
-5. **Evaluation Module:** Measures driving performance, robustness, and recovery.
+1. **Module 1 — RL Driving Policy:** Trains the baseline driving policy. User disturbance simulation remains part of this module, allowing the agent to learn recovery from delayed, incorrect, or missed player inputs.
+2. **Module 2 — Visual State Estimation:** Collects game screenshots and corresponding state data, then predicts the driving information needed by the RL agent. It will begin with direct game captures and later explore camera images; the model architecture is still TBD.
+3. **Module 3 — Voice Guidance:** Converts recommended actions into short spoken instructions using text-to-speech (TTS), while accounting for speech and player reaction delays. This software module may not require a separately trained ML model.
 
-The architecture may be extended with a guidance module for human-AI interaction.
+During operation, visual state estimation supplies inputs to the RL driving policy, which recommends an action. Voice guidance then communicates that action to the player as a real-time co-pilot.
 
 ## 5. Development Roadmap
 
 - [x] Set up the Python and mGBA development environments on macOS ARM64.
 - [x] Integrate Mario Kart with Stable-Retro.
 - [x] Verify game observations, actions, rewards, and reset functionality.
-- [ ] Implement and train a baseline RL agent.
-- [ ] Develop human disturbance simulation.
-- [ ] Evaluate driving performance and recovery.
-- [ ] Explore real-time driving assistance.
+- [ ] Implement and train a baseline RL driving policy with user disturbance simulation and recovery.
+- [ ] Develop visual state estimation from game captures.
+- [ ] Implement real-time voice guidance with TTS.
+- [ ] Evaluate driving recovery, visual prediction, and guidance performance.
 
 ## 6. Environment Setup
 
