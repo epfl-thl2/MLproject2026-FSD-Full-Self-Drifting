@@ -1,0 +1,40 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Operating-system files
+.DS_Store
+
+# ROMs and emulator save data
+*.gba
+*.gb
+*.gbc
+*.state
+*.sav
+*.srm
+
+# Training outputs
+logs/
+runs/
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.pkl
+
+# Temporary development artifacts
+.env
+.env.*
+*.tmp
+*.temp
+*.log
+coverage.xml
+.coverage
+htmlcov/
+dist/
+build/
