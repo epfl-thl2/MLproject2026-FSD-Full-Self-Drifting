@@ -22,10 +22,10 @@ The project also explores the potential application of learned driving policies 
 
 | Component | Technology |
 |---|---|
-| Programming Language | Python |
+| Programming Language | Python 3.13.12 |
 | Game | Mario Kart: Super Circuit (GBA) |
-| Emulator | mGBA |
-| RL Environment | Stable-Retro |
+| Emulator | mGBA 0.10.5 |
+| RL Environment | Stable-Retro 1.0.1 / Gymnasium |
 | RL Framework | PyTorch / Stable-Baselines3 (TBD) |
 | RL Algorithm | DQN / PPO (TBD) |
 
@@ -43,9 +43,9 @@ The architecture may be extended with a guidance module for human-AI interaction
 
 ## 5. Development Roadmap
 
-- [ ] Set up the Python and mGBA development environments.
-- [ ] Integrate Mario Kart with Stable-Retro.
-- [ ] Verify game observations, actions, rewards, and reset functionality.
+- [x] Set up the Python and mGBA development environments on macOS ARM64.
+- [x] Integrate Mario Kart with Stable-Retro.
+- [x] Verify game observations, actions, rewards, and reset functionality.
 - [ ] Implement and train a baseline RL agent.
 - [ ] Develop human disturbance simulation.
 - [ ] Evaluate driving performance and recovery.
@@ -53,13 +53,13 @@ The architecture may be extended with a guidance module for human-AI interaction
 
 ## 6. Environment Setup
 
-**Status: In Progress**
+**Status: Verified on macOS ARM64**
 
-The project targets Windows and macOS.
+The verified environment uses Python 3.13.12, mGBA 0.10.5, and Stable-Retro 1.0.1. Windows compatibility has not yet been verified.
 
-Development environment requirements and installation instructions will be documented after compatibility testing.
+See [the development environment setup guide](docs/SETUP.md) for installation, custom integration, ROM verification, and smoke-test instructions.
 
-Game ROM files are not distributed with this repository.
+Game ROM files and save data are not distributed with this repository.
 
 ## 7. References
 
@@ -67,10 +67,10 @@ Game ROM files are not distributed with this repository.
 - [mGBA](https://mgba.io/) — Game Boy Advance emulator.
 - [Mario Kart: Super Circuit — Gym Retro Integration](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance) — Existing game integration and related reinforcement learning research.
 
-Existing integrations may be adapted after compatibility and licensing checks.
+The existing integration has been adapted locally for Stable-Retro compatibility after licensing and environment checks.
 
 ## 8. Project Status
 
-**Initial Development — Environment Setup**
+**Initial Development — Environment Verified**
 
-Current work focuses on establishing a reproducible development environment and preparing the baseline RL training pipeline.
+Stable-Retro can initialize the game, load the supplied integration states, produce RGB observations, accept controller actions, and return rewards and termination flags. Game-integration validation remains in progress: the current `lap` memory variable is invalid, multi-lap reward behavior is unverified, and natural race completion has not yet been tested.
