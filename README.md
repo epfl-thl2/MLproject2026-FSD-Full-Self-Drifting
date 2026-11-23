@@ -22,6 +22,8 @@ The project also explores the potential application of learned driving policies 
 
 | Component | Technology |
 |---|---|
+| Verified Platform | macOS ARM64 |
+| Windows Support | Setup documented; not yet verified |
 | Programming Language | Python 3.13.12 |
 | Game | Mario Kart: Super Circuit (GBA) |
 | Emulator | mGBA 0.10.5 |

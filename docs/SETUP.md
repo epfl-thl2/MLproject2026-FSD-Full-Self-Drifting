@@ -6,7 +6,8 @@ This guide reproduces the environment verified for Full Self Drifting.
 
 | Component | Verified version |
 |---|---|
-| Platform | macOS ARM64 |
+| Verified platform | macOS ARM64 |
+| Windows status | Setup documented; not yet verified |
 | Python | 3.13.12 |
 | mGBA | 0.10.5 |
 | Stable-Retro | 1.0.1 |
