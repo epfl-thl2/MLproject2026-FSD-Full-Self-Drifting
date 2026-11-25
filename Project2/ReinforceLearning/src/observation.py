@@ -1,0 +1,645 @@
+"""Read mGBA telemetry through a read-only Lua TCP bridge.
+
+Run test2.py, then load state_reader.lua in mGBA Tools > Scripting.
+No keyboard input, memory writes, screenshots or emulator resets occur here.
+This reads track ID/progress/terrain, not a full map, position or heading.
+
+Sources:
+https://mgba.io/docs/scripting.html
+https://github.com/mgba-emu/mgba/blob/0.10.5/src/script/engines/lua.c
+https://github.com/openai/retro/blob/master/src/memory.cpp
+Reference/MarioKartSuperCircuit-GbAdvance/data.json
+"""
+
+import ctypes
+import hashlib
+import json
+import socket
+import struct
+import time
+from ctypes import wintypes
+from pathlib import Path
+
+import numpy as np
+
+import config
+
+
+def decode_value(raw, dtype):
+    """Decode bytes using Retro's integer, BCD and mixed-endian conventions."""
+    width = int(dtype[-1])
+    if len(raw) != width:
+        raise ValueError(f"Expected {width} bytes for {dtype}, got {len(raw)}")
+    endian, representation = dtype[:-2], dtype[-2]
+    if endian == "><":
+        order = list(range(width // 2, width)) + list(range(width // 2))
+    elif endian == "<>":
+        order = list(range(width // 2 - 1, -1, -1)) + list(range(width - 1, width // 2 - 1, -1))
+    elif endian == ">":
+        order = list(reversed(range(width)))
+    elif endian in ("<", "|", "="):
+        order = list(range(width))  # GBA and the reference Windows host are little-endian.
+    else:
+        raise ValueError(f"Unsupported byte order: {dtype}")
+
+    value, place = 0, 1
+    for index in order:
+        byte = raw[index]
+        if representation == "d":
+            digit, base = (byte & 15) % 10 + ((byte >> 4) % 10) * 10, 100
+        elif representation == "n":
+            digit, base = (byte & 15) % 10, 10
+        elif representation in ("u", "i"):
+            digit, base = byte, 256
+        else:
+            raise ValueError(f"Unsupported representation: {dtype}")
+        value += digit * place
+        place *= base
+    if representation == "i" and value >= 1 << (8 * width - 1):
+        value -= 1 << (8 * width)
+    return value
+
+
+def schema_id(fields):
+    """Identify the address/type list so an old Lua script cannot silently match."""
+    return hashlib.sha256(repr(list(fields.items())).encode()).hexdigest()[:12]
+
+
+def parse_packet(line, fields=config.MEMORY_FIELDS):
+    """Return decoded values plus original bytes from one complete snapshot."""
+    parts = line.decode("ascii").strip().split("\t")
+    if len(parts) != 7 + len(fields) or parts[:2] != ["MKSC1", schema_id(fields)]:
+        raise ValueError("Telemetry format differs; regenerate and reload state_reader.lua.")
+    state = {
+        "request_id": int(parts[2]), "generation": int(parts[3]),
+        "frame": int(parts[4]), "game_code": parts[5],
+        "keys": int(parts[6]), "raw": {}, "received_at": time.monotonic(),
+    }
+    for (name, (_, dtype)), hex_bytes in zip(fields.items(), parts[7:]):
+        raw = bytes.fromhex(hex_bytes)
+        state["raw"][name] = raw
+        state[name] = decode_value(raw, dtype)
+    return state
+
+
+def checkpoint_span(state):
+    """Return the configured span; unknown track IDs remain unknown."""
+    return config.CHECKPOINT_SPAN_OVERRIDE or config.CHECKPOINT_SPANS.get(state["track"])
+
+
+def race_progress(state):
+    """Candidate unwrapped checkpoint index; None means uncalibrated data."""
+    span = checkpoint_span(state)
+    if span is None or not (1 <= state["lap"] <= config.TOTAL_LAPS + 1):
+        return None
+    if not 0 <= state["cp"] < span:
+        return None
+    return (state["lap"] - 1) * span + state["cp"]
+
+
+def write_lua_bridge(path=config.LUA_PATH, host=config.HOST, port=config.PORT,
+                     fields=config.MEMORY_FIELDS, state_path=config.MGBA_STATE_PATH,
+                     screenshot_path=config.SCREENSHOT_PATH):
+    """Generate the mGBA side from config, keeping addresses in one place."""
+    state_path = Path(state_path)
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    screenshot_path = Path(screenshot_path)
+    screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [f"    {{0x{address:08X}, {int(dtype[-1])}}},"
+            for address, dtype in fields.values()]
+    script = LUA_TEMPLATE.replace("@FIELDS@", "\n".join(rows))
+    script = script.replace("@HOST@", host).replace("@PORT@", str(port))
+    script = script.replace("@SCHEMA@", schema_id(fields))
+    script = script.replace("@STATE_PATH@", json.dumps(state_path.as_posix()))
+    script = script.replace("@SCREENSHOT_PATH@", json.dumps(screenshot_path.as_posix()))
+    Path(path).write_text(script, encoding="utf-8")
+    return Path(path)
+
+
+class ObservationReader:
+    """Python TCP listener. Each read requests a new frame-end RAM snapshot."""
+
+    def __init__(self, host=config.HOST, port=config.PORT, timeout=config.READ_TIMEOUT,
+                 fields=None, screenshot_path=config.SCREENSHOT_PATH):
+        self.host, self.port, self.timeout = host, port, timeout
+        self.fields = dict(config.MEMORY_FIELDS if fields is None else fields)
+        self.screenshot_path = Path(screenshot_path)
+        self.server = self.client = None
+        self.buffer = b""
+        self.request_id = 0
+
+    def start(self):
+        self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            self.server.bind((self.host, self.port))
+            self.server.listen(1)
+        except OSError:
+            self.close()
+            raise
+        self.port = self.server.getsockname()[1]
+        return self
+
+    def wait_for_mgba(self, timeout=config.CONNECT_TIMEOUT):
+        """Wait while the user loads Lua; mGBA initiates the local connection."""
+        self.server.settimeout(timeout)
+        self.client, _ = self.server.accept()
+        self.client.settimeout(self.timeout)
+        self.client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.buffer = b""
+
+    def _send(self, command):
+        """Send one command and return its request id."""
+        self.request_id += 1
+        self.client.sendall(f"{command} {self.request_id}\n".encode("ascii"))
+        return self.request_id
+
+    def _receive(self, request_id):
+        """Read one matching snapshot, acknowledgement or error line."""
+        deadline = time.monotonic() + self.timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("No mGBA response; check Lua and emulator pause state.")
+            if b"\n" not in self.buffer:
+                self.client.settimeout(remaining)
+                chunk = self.client.recv(8192)
+                if not chunk:
+                    raise ConnectionError("mGBA disconnected. Restart test2.py and reload Lua.")
+                self.buffer += chunk
+                continue
+            line, self.buffer = self.buffer.split(b"\n", 1)
+            text = line.decode("ascii", errors="replace").strip()
+            if not text:
+                continue
+            parts = text.split(" ")
+            if text.startswith("MKSC1\t") or text.startswith("MKSC1 "):
+                state = parse_packet(line, self.fields)
+                if state["request_id"] == request_id:
+                    return state
+                continue
+            if text.startswith("MKSC_ACK "):
+                if len(parts) != 4:
+                    raise ValueError(f"Malformed mGBA acknowledgement: {text}")
+                response_id, command, generation = int(parts[1]), parts[2], int(parts[3])
+                if response_id == request_id:
+                    return {
+                        "request_id": response_id,
+                        "command": command,
+                        "generation": generation,
+                    }
+                continue
+            if text.startswith("MKSC_ERR "):
+                if len(parts) < 3:
+                    raise RuntimeError(f"Malformed mGBA error: {text}")
+                response_id = int(parts[1])
+                if response_id == request_id:
+                    reason = " ".join(parts[2:])
+                    raise RuntimeError(f"mGBA command failed: {reason}")
+                continue
+            raise ValueError(f"Unexpected mGBA response: {text}")
+
+    def read(self):
+        """Request one decoded telemetry snapshot."""
+        return self._receive(self._send("READ"))
+
+    def ping(self):
+        """Check that the Lua bridge is still processing commands."""
+        return self._receive(self._send("PING"))
+
+    def save_state(self):
+        """Save the current emulator state to config.MGBA_STATE_PATH."""
+        return self._receive(self._send("SAVE"))
+
+    def load_state(self):
+        """Load config.MGBA_STATE_PATH without sending game controls."""
+        return self._receive(self._send("LOAD"))
+
+    def read_screenshot(self):
+        """Ask mGBA to write its native 240x160 frame to config.SCREENSHOT_PATH."""
+        previous = (self.screenshot_path.stat().st_mtime_ns
+                    if self.screenshot_path.exists() else 0)
+        response = self._receive(self._send("SHOT"))
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            if (self.screenshot_path.exists()
+                    and self.screenshot_path.stat().st_mtime_ns != previous):
+                return response
+            time.sleep(0.005)
+        raise TimeoutError("mGBA acknowledged SHOT but did not update the screenshot")
+
+    def capture_rgb(self):
+        """Return the native mGBA frame as an RGB array."""
+        self.read_screenshot()
+        try:
+            from PIL import Image
+        except ImportError as error:
+            raise RuntimeError("Pillow is required to read mGBA screenshots") from error
+        with Image.open(self.screenshot_path) as image:
+            return np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+
+    def capture_gray(self, size=config.FRAME_SIZE):
+        """Return a resized grayscale observation from the native mGBA frame."""
+        return resize_nearest(rgb_to_gray(self.capture_rgb()), size)
+
+    def close(self):
+        for connection in (self.client, self.server):
+            if connection is not None:
+                connection.close()
+        self.client = self.server = None
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *_):
+        self.close()
+
+
+class _BitmapInfoHeader(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", wintypes.LONG),
+        ("biHeight", wintypes.LONG),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", wintypes.LONG),
+        ("biYPelsPerMeter", wintypes.LONG),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class _BitmapInfo(ctypes.Structure):
+    _fields_ = [
+        ("bmiHeader", _BitmapInfoHeader),
+        ("bmiColors", wintypes.DWORD * 3),
+    ]
+
+
+def rgb_to_gray(frame):
+    """Convert an RGB uint8 image to luminance without extra image libraries."""
+    frame = np.asarray(frame, dtype=np.uint16)
+    gray = (77 * frame[..., 0] + 150 * frame[..., 1] + 29 * frame[..., 2]) >> 8
+    return gray.astype(np.uint8)
+
+
+def resize_nearest(frame, size=config.FRAME_SIZE):
+    """Resize a 2-D image to (width, height) using nearest-neighbour sampling."""
+    width, height = int(size[0]), int(size[1])
+    source_height, source_width = frame.shape[:2]
+    if width <= 0 or height <= 0:
+        raise ValueError("Frame size must be positive")
+    y_index = np.minimum(np.arange(height) * source_height // height,
+                         source_height - 1)
+    x_index = np.minimum(np.arange(width) * source_width // width,
+                         source_width - 1)
+    return frame[y_index[:, None], x_index[None, :]]
+
+
+def max_frames(first, second):
+    """Combine two equal-shaped frames with element-wise maximum."""
+    if first.shape != second.shape:
+        raise ValueError("Frames must have the same shape")
+    return np.maximum(first, second)
+
+
+def save_bmp(path, rgb):
+    """Save an RGB array as a 24-bit BMP for visual debugging."""
+    rgb = np.asarray(rgb, dtype=np.uint8)
+    height, width = rgb.shape[:2]
+    row_size = (width * 3 + 3) & ~3
+    padding = b"\x00" * (row_size - width * 3)
+    rows = []
+    for y in range(height - 1, -1, -1):
+        rows.append(rgb[y, :, ::-1].tobytes() + padding)
+    pixels = b"".join(rows)
+    file_header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
+    dib_header = struct.pack("<IiiHHIIiiII", 40, width, height, 1, 24,
+                             0, len(pixels), 0, 0, 0, 0)
+    output = Path(path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(file_header + dib_header + pixels)
+    return output
+
+
+class ScreenCapture:
+    """Capture the visible mGBA game viewport using the Windows GDI."""
+
+    SRCCOPY = 0x00CC0020
+    CAPTUREBLT = 0x40000000
+    PW_RENDERFULLCONTENT = 0x00000002
+    BI_RGB = 0
+    DIB_RGB_COLORS = 0
+
+    def __init__(self, title_parts=config.CAPTURE_WINDOW_TITLE):
+        if not hasattr(ctypes, "windll"):
+            raise RuntimeError("ScreenCapture requires Windows")
+        self.title_parts = tuple(part.lower() for part in title_parts)
+        self.user32 = ctypes.windll.user32
+        self.gdi32 = ctypes.windll.gdi32
+        self._configure_prototypes()
+
+    def _configure_prototypes(self):
+        """Set Win64-safe handle return types; ctypes defaults can truncate them."""
+        self.user32.EnumWindows.restype = wintypes.BOOL
+        self.user32.IsWindowVisible.argtypes = [wintypes.HWND]
+        self.user32.IsWindowVisible.restype = wintypes.BOOL
+        self.user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        self.user32.GetWindowTextLengthW.restype = ctypes.c_int
+        self.user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        self.user32.GetWindowTextW.restype = ctypes.c_int
+        self.user32.GetDC.argtypes = [wintypes.HWND]
+        self.user32.GetDC.restype = ctypes.c_void_p
+        self.user32.ReleaseDC.argtypes = [wintypes.HWND, ctypes.c_void_p]
+        self.user32.ReleaseDC.restype = ctypes.c_int
+        self.user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        self.user32.GetClientRect.restype = wintypes.BOOL
+        self.user32.PrintWindow.argtypes = [wintypes.HWND, ctypes.c_void_p, wintypes.UINT]
+        self.user32.PrintWindow.restype = wintypes.BOOL
+        self.user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+        self.user32.ClientToScreen.restype = wintypes.BOOL
+        self.gdi32.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+        self.gdi32.CreateCompatibleDC.restype = ctypes.c_void_p
+        self.gdi32.CreateCompatibleBitmap.argtypes = [
+            ctypes.c_void_p, wintypes.INT, wintypes.INT,
+        ]
+        self.gdi32.CreateCompatibleBitmap.restype = ctypes.c_void_p
+        self.gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        self.gdi32.SelectObject.restype = ctypes.c_void_p
+        self.gdi32.BitBlt.argtypes = [
+            ctypes.c_void_p, wintypes.INT, wintypes.INT, wintypes.INT, wintypes.INT,
+            ctypes.c_void_p, wintypes.INT, wintypes.INT, wintypes.DWORD,
+        ]
+        self.gdi32.BitBlt.restype = wintypes.BOOL
+        self.gdi32.GetDIBits.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT, wintypes.UINT,
+            ctypes.c_void_p, ctypes.POINTER(_BitmapInfo), wintypes.UINT,
+        ]
+        self.gdi32.GetDIBits.restype = ctypes.c_int
+        self.gdi32.DeleteObject.argtypes = [ctypes.c_void_p]
+        self.gdi32.DeleteObject.restype = wintypes.BOOL
+        self.gdi32.DeleteDC.argtypes = [ctypes.c_void_p]
+        self.gdi32.DeleteDC.restype = wintypes.BOOL
+
+    def find_window(self):
+        """Return the visible mGBA game window handle."""
+        windows = []
+
+        def callback(hwnd, _):
+            if not self.user32.IsWindowVisible(hwnd):
+                return True
+            length = self.user32.GetWindowTextLengthW(hwnd)
+            if length:
+                title = ctypes.create_unicode_buffer(length + 1)
+                self.user32.GetWindowTextW(hwnd, title, length + 1)
+                normalized = title.value.lower()
+                if all(part in normalized for part in self.title_parts):
+                    windows.append(hwnd)
+            return True
+
+        callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+        if not self.user32.EnumWindows(callback_type(callback), 0) and not windows:
+            raise RuntimeError("Could not enumerate mGBA windows")
+        if not windows:
+            raise RuntimeError(
+                f"Could not find a visible window matching {self.title_parts}"
+            )
+        return windows[0]
+
+    def _capture_client_bgra(self):
+        """Capture the window client area as a top-down BGRA array."""
+        hwnd = self.find_window()
+        rect = wintypes.RECT()
+        if not self.user32.GetClientRect(hwnd, ctypes.byref(rect)):
+            raise ctypes.WinError()
+        width, height = rect.right - rect.left, rect.bottom - rect.top
+        if width <= 0 or height <= 0:
+            raise RuntimeError("mGBA client area is empty")
+
+        window_dc = self.user32.GetDC(hwnd)
+        if not window_dc:
+            raise ctypes.WinError()
+        memory_dc = self.gdi32.CreateCompatibleDC(window_dc)
+        bitmap = self.gdi32.CreateCompatibleBitmap(window_dc, width, height)
+        if not memory_dc or not bitmap:
+            if bitmap:
+                self.gdi32.DeleteObject(bitmap)
+            if memory_dc:
+                self.gdi32.DeleteDC(memory_dc)
+            self.user32.ReleaseDC(hwnd, window_dc)
+            raise ctypes.WinError()
+        previous = self.gdi32.SelectObject(memory_dc, bitmap)
+        screen_dc = None
+        try:
+            info = _BitmapInfo()
+            info.bmiHeader.biSize = ctypes.sizeof(_BitmapInfoHeader)
+            info.bmiHeader.biWidth = width
+            info.bmiHeader.biHeight = -height
+            info.bmiHeader.biPlanes = 1
+            info.bmiHeader.biBitCount = 32
+            info.bmiHeader.biCompression = self.BI_RGB
+            buffer = ctypes.create_string_buffer(width * height * 4)
+
+            self.user32.PrintWindow(hwnd, memory_dc, self.PW_RENDERFULLCONTENT)
+            lines = self.gdi32.GetDIBits(
+                memory_dc, bitmap, 0, height, buffer, ctypes.byref(info),
+                self.DIB_RGB_COLORS,
+            )
+            if lines == 0:
+                raise ctypes.WinError()
+            bgra = np.frombuffer(buffer, dtype=np.uint8).reshape(height, width, 4).copy()
+
+            # Qt/OpenGL windows sometimes print as a blank surface. In that case
+            # copy from the screen DC while mGBA is in the foreground.
+            if np.ptp(bgra[:, :, :3]) <= 2:
+                screen_dc = self.user32.GetDC(None)
+                origin = wintypes.POINT(0, 0)
+                if screen_dc and self.user32.ClientToScreen(hwnd, ctypes.byref(origin)):
+                    if self.gdi32.BitBlt(
+                        memory_dc, 0, 0, width, height, screen_dc, origin.x, origin.y,
+                        self.SRCCOPY | self.CAPTUREBLT,
+                    ):
+                        lines = self.gdi32.GetDIBits(
+                            memory_dc, bitmap, 0, height, buffer, ctypes.byref(info),
+                            self.DIB_RGB_COLORS,
+                        )
+                        if lines:
+                            bgra = np.frombuffer(
+                                buffer, dtype=np.uint8
+                            ).reshape(height, width, 4).copy()
+            return bgra
+        finally:
+            if previous:
+                self.gdi32.SelectObject(memory_dc, previous)
+            self.gdi32.DeleteObject(bitmap)
+            self.gdi32.DeleteDC(memory_dc)
+            if screen_dc:
+                self.user32.ReleaseDC(None, screen_dc)
+            self.user32.ReleaseDC(hwnd, window_dc)
+
+    @staticmethod
+    def _crop_game_viewport(rgb):
+        """Trim black letterboxing and keep the GBA's 3:2 viewport."""
+        height, width = rgb.shape[:2]
+        mask = np.any(rgb > 8, axis=2)
+        row_counts = mask.sum(axis=1)
+        col_counts = mask.sum(axis=0)
+        rows = np.flatnonzero(row_counts > max(1, width // 100))
+        cols = np.flatnonzero(col_counts > max(1, height // 100))
+        if not len(rows) or not len(cols):
+            return rgb
+        crop = rgb[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+        height, width = crop.shape[:2]
+        target_ratio = 3 / 2
+        if width / height > target_ratio:
+            new_width = int(height * target_ratio)
+            left = (width - new_width) // 2
+            crop = crop[:, left:left + new_width]
+        elif width / height < target_ratio:
+            new_height = int(width / target_ratio)
+            top = (height - new_height) // 2
+            crop = crop[top:top + new_height]
+        return crop
+
+    def capture_rgb(self):
+        """Return the cropped game viewport as an H x W x 3 RGB array."""
+        bgra = self._capture_client_bgra()
+        rgb = bgra[:, :, 2::-1].copy()
+        return self._crop_game_viewport(rgb)
+
+    def capture_gray(self, size=config.FRAME_SIZE):
+        """Return a resized grayscale observation."""
+        return resize_nearest(rgb_to_gray(self.capture_rgb()), size)
+
+    def save_bmp(self, path, rgb=None):
+        """Save a captured frame as a 24-bit BMP for visual debugging."""
+        rgb = self.capture_rgb() if rgb is None else np.asarray(rgb, dtype=np.uint8)
+        return save_bmp(path, rgb)
+
+
+LUA_TEMPLATE = '''-- Generated by observation.py. Edit config.py, then regenerate.
+-- Telemetry plus explicit state save/load; no key injection.
+-- API: https://mgba.io/docs/scripting.html (mGBA 0.10.x)
+if MKSC_reader then MKSC_reader.stop() end
+
+local fields = {
+@FIELDS@
+}
+local statePath = @STATE_PATH@
+local screenshotPath = @SCREENSHOT_PATH@
+local bridge = {generation = 0, input = "", output = "", offset = 1}
+MKSC_reader = bridge
+
+function bridge.stop()
+    if bridge.frameCallback then callbacks:remove(bridge.frameCallback) end
+    if bridge.resetCallback then callbacks:remove(bridge.resetCallback) end
+    if bridge.sock then bridge.sock:close() end
+    bridge.frameCallback, bridge.resetCallback, bridge.sock = nil, nil, nil
+end
+
+local function fail(message)
+    console:error("MKSC reader: " .. tostring(message))
+    bridge.stop()
+end
+
+local function snapshot(request)
+    local values = {"MKSC1", "@SCHEMA@", request,
+        tostring(bridge.generation), tostring(emu:currentFrame()),
+        emu:getGameCode(), tostring(emu:getKeys())}
+    for _, field in ipairs(fields) do
+        local bytes = {}
+        for i = 0, field[2] - 1 do
+            bytes[#bytes + 1] = string.format("%02x", emu:read8(field[1] + i))
+        end
+        values[#values + 1] = table.concat(bytes)
+    end
+    return table.concat(values, "\\t") .. "\\n"
+end
+
+local function respond(line)
+    bridge.output, bridge.offset = line .. "\\n", 1
+end
+
+local function handle(command)
+    local op, request = command:match("^(%u+)%s+(%d+)$")
+    if not op then
+        respond("MKSC_ERR 0 bad_command")
+        return
+    end
+    if op == "READ" then
+        bridge.output, bridge.offset = snapshot(request), 1
+    elseif op == "PING" then
+        respond("MKSC_ACK " .. request .. " PING " .. bridge.generation)
+    elseif op == "SAVE" then
+        local ok, saved = pcall(function() return emu:saveStateFile(statePath) end)
+        if ok and saved then
+            respond("MKSC_ACK " .. request .. " SAVE " .. bridge.generation)
+        else
+            respond("MKSC_ERR " .. request .. " save_failed")
+        end
+    elseif op == "LOAD" then
+        local ok, loaded = pcall(function() return emu:loadStateFile(statePath) end)
+        if ok and loaded then
+            respond("MKSC_ACK " .. request .. " LOAD " .. bridge.generation)
+        else
+            respond("MKSC_ERR " .. request .. " load_failed")
+        end
+    elseif op == "SHOT" then
+        local ok = pcall(function() emu:screenshot(screenshotPath) end)
+        if ok then
+            respond("MKSC_ACK " .. request .. " SHOT " .. bridge.generation)
+        else
+            respond("MKSC_ERR " .. request .. " screenshot_failed")
+        end
+    else
+        respond("MKSC_ERR " .. request .. " unknown_command")
+    end
+end
+
+local function tick()
+    if bridge.output == "" then
+        local ready, err = bridge.sock:hasdata()
+        if err then fail(err); return end
+        if ready then
+            local chunk, readError = bridge.sock:receive(1024)
+            if not chunk then
+                if readError ~= socket.ERRORS.AGAIN then fail(readError) end
+                return
+            end
+            bridge.input = bridge.input .. chunk
+        end
+        local newline = bridge.input:find("\\n", 1, true)
+        if newline then
+            local command = bridge.input:sub(1, newline - 1)
+            bridge.input = bridge.input:sub(newline + 1)
+            handle(command)
+        end
+    end
+    if bridge.output ~= "" then
+        local last, err = bridge.sock:send(bridge.output, bridge.offset)
+        if not last then
+            if err ~= socket.ERRORS.AGAIN then fail(err) end
+            return
+        end
+        bridge.offset = last + 1
+        if bridge.offset > #bridge.output then bridge.output = "" end
+    end
+end
+
+local err
+bridge.sock, err = socket.connect("@HOST@", @PORT@)
+if bridge.sock then
+    bridge.resetCallback = callbacks:add("reset", function()
+        bridge.generation = bridge.generation + 1
+    end)
+    bridge.frameCallback = callbacks:add("frame", function()
+        local ok, message = pcall(tick)
+        if not ok then fail(message) end
+    end)
+    console:log("MKSC reader connected. Resume the game for frame callbacks.")
+else
+    console:error("Start test2.py first, then reload this script: " .. tostring(err))
+end
+'''
