@@ -90,11 +90,11 @@ def checkpoint_span(state):
 def race_progress(state):
     """Candidate unwrapped checkpoint index; None means uncalibrated data."""
     span = checkpoint_span(state)
-    if span is None or not (1 <= state["lap"] <= config.TOTAL_LAPS + 1):
+    if span is None or not 0 <= state["lap"] <= config.TOTAL_LAPS:
         return None
     if not 0 <= state["cp"] < span:
         return None
-    return (state["lap"] - 1) * span + state["cp"]
+    return state["lap"] * span + state["cp"]
 
 
 def write_lua_bridge(path=config.LUA_PATH, host=config.HOST, port=config.PORT,

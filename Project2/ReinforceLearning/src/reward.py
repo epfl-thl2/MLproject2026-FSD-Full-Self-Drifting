@@ -18,8 +18,8 @@ def progress_reward(progress, best_progress):
 
 
 def lap_reward(lap, best_lap):
-    """Count new laps once; lap 2 means that lap 1 has been completed."""
-    if not 1 <= lap <= config.TOTAL_LAPS + 1:
+    """Count completed laps once using the game's zero-based lap counter."""
+    if not 0 <= lap <= config.TOTAL_LAPS:
         return 0.0
     return config.REWARD_WEIGHTS["lap"] * max(0, lap - best_lap)
 
@@ -73,7 +73,7 @@ class RewardCalculator:
     def reset(self, state=None):
         self.previous = None
         self.best_progress = None
-        self.best_lap = 1
+        self.best_lap = 0
         self.racing_seconds = 0.0
         self.stuck_seconds = 0.0
         self.seen_active = False
@@ -85,7 +85,7 @@ class RewardCalculator:
         self.previous = state
         if state["race_state"] in config.ACTIVE_RACE_STATES and state["time"] > 0:
             self.best_progress = race_progress(state)
-            if 1 <= state["lap"] <= config.TOTAL_LAPS + 1:
+            if 0 <= state["lap"] <= config.TOTAL_LAPS:
                 self.best_lap = state["lap"]
             self.seen_active = True
 
@@ -116,9 +116,17 @@ class RewardCalculator:
             return 0.0, False, False, info
         self.previous = state
 
-        finished = self.seen_active and state["race_state"] in config.FINISH_RACE_STATES
+        finished = (
+            self.seen_active
+            and state["lap"] == config.TOTAL_LAPS
+            and state["race_state"] in config.FINISH_RACE_STATES
+        )
         aborted = self.seen_active and state["race_state"] in config.ABORT_RACE_STATES
         if finished or aborted:
+            if finished:
+                components["lap"] = lap_reward(state["lap"], self.best_lap)
+                if 0 <= state["lap"] <= config.TOTAL_LAPS:
+                    self.best_lap = max(self.best_lap, state["lap"])
             components["finish"] = finish_reward(finished)
             self.ended = True
             info["reason"] = "finish" if finished else "abort"
@@ -140,7 +148,7 @@ class RewardCalculator:
         if progress is not None:
             self.best_progress = progress if self.best_progress is None else max(self.best_progress, progress)
         components["lap"] = lap_reward(state["lap"], self.best_lap)
-        if 1 <= state["lap"] <= config.TOTAL_LAPS + 1:
+        if 0 <= state["lap"] <= config.TOTAL_LAPS:
             self.best_lap = max(self.best_lap, state["lap"])
         components["wall"] = wall_penalty(previous, state)
         components["terrain"] = terrain_penalty(state, seconds)

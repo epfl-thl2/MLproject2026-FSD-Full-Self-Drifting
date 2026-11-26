@@ -1,0 +1,8 @@
+# Local-only files, relative to the Project2 directory
+_MACOSX/
+__MACOSX/
+Mario_install/
+Prework/
+*.gba
+*.sav
+Windows.zip

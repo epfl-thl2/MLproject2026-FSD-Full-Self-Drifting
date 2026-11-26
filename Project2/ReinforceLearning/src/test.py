@@ -45,7 +45,7 @@ q  Quit
             elif choice == "2":
                 print("Run this test during a Time Trial race.")
                 answer = input("Pause menu already open with CONTINUE selected? [y/N]: ").strip().lower()
-                game.reset(paused=answer == "y")
+                game.reset_via_menu(paused=answer == "y")
                 print("Check mGBA: did the same character and track restart at lap 1?")
                 result = input("Did reset work? [y/n]: ").strip().lower()
                 print("Reset confirmed by user." if result == "y" else "Reset was not confirmed.")
@@ -69,7 +69,7 @@ q  Quit
                 for index, action in enumerate(game.RACE_ACTIONS):
                     print(index, action)
                 index = int(input("Action index: "))
-                game.step(index, seconds=ask_seconds())
+                game.hold(game.RACE_ACTIONS[index], seconds=ask_seconds())
                 print("Check the result of:", game.RACE_ACTIONS[index])
             elif choice == "7":
                 print("Action count:", game.action_count)
@@ -77,7 +77,7 @@ q  Quit
                     print(index, action)
             elif choice == "8":
                 try:
-                    MarioKartEnvironment(show_window=False).reset()
+                    MarioKartEnvironment(show_window=False).reset_via_menu()
                 except NotImplementedError as error:
                     print("Expected limitation:", error)
             elif choice == "9":

@@ -113,8 +113,10 @@ def main():
                 if args.raw or previous is None:
                     print_snapshot(state, previous)
                 value, terminated, truncated, info = rewards.update(state)
-                print(f"frame={state['frame']} track={state['track']} lap={state['lap']} "
-                      f"cp={state['cp']} speed={state['speed']} terrain={state['terrainType']} "
+                print(f"frame={state['frame']} track={state['track']} "
+                      f"course={state['courseType']} lap={state['lap']} "
+                      f"cp={state['cp']} place={state['place']} speed={state['speed']} "
+                      f"terrain={state['terrainType']} "
                       f"state={state['race_state']} hit={state['hit']} "
                       f"backwards={state['isGoingBackwards']} time={state['time']} "
                       f"reward={value:.3f}", flush=True)

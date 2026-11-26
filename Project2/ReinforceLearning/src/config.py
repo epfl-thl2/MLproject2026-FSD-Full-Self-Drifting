@@ -1,4 +1,4 @@
-"""Settings for one manually selected Time Trial car and track.
+"""Settings for one manually selected race/trial car and track.
 
 Memory addresses and race codes come from Reference, not live calibration.
 The public menu number is NOT the track ID stored in game memory.
@@ -14,17 +14,20 @@ LUA_PATH = SRC_DIR / "state_reader.lua"
 LOG_DIR = REINF_DIR / "log"
 CHECKPOINT_DIR = REINF_DIR / "checkpoints"
 MGBA_STATE_PATH = CHECKPOINT_DIR / "mgba_start.state"
+MGBA_STATE_META_PATH = CHECKPOINT_DIR / "mgba_start.json"
 SCREENSHOT_PATH = REINF_DIR / "tmp" / "mgba_frame.png"
 
 TRACK_NAME = "Peach Circuit"  # Record the track you select manually.
 CHARACTER_NAME = "Mario"
-MODE = "Time Trial"
+MODE = "Race"
 TOTAL_LAPS = 3
 
 # These are nominal timings at normal emulator speed, not frame-locked input.
 FPS = 59.7275
-ACTION_FRAMES = 12
-ACTION_SECONDS = ACTION_FRAMES / FPS
+ACTION_FRAMES = 4
+# The native PNG screenshot path adds I/O overhead between actions. Hold the
+# key longer during initial testing; revisit this after capture optimization.
+ACTION_SECONDS = 0.2
 HOST = "127.0.0.1"
 PORT = 8765
 CONNECT_TIMEOUT = 120.0
@@ -72,6 +75,9 @@ TRAINING = {
 # name: (GBA bus address, Gym Retro data type). No addresses are PC pointers.
 # d = packed BCD; n = low-nibble BCD; >< = mixed-endian, not little-endian.
 # VRAM/OAM fields can depend on displayed graphics; verify them in test2.py.
+# lap is zero-based: 0/1/2 are the three race laps and 3 means finished.
+# place is zero-based: 0 is first and 7 is eighth/last.
+# terrainType depends on courseType; value 7 also marks jump/brake/drift.
 MEMORY_FIELDS = {
     "boosting": (0x020326C9, ">d8"),
     "coins": (0x03003D10, "<u2"),
@@ -101,8 +107,10 @@ CHECKPOINT_SPANS = {
 }
 CHECKPOINT_SPAN_OVERRIDE = None
 ACTIVE_RACE_STATES = (115, 113, 81)
-FINISH_RACE_STATES = (117,)
-ABORT_RACE_STATES = (4,)
+# 117 ends a Time Trial; 4 ends a race against opponents and also appears when
+# a manually paused game is inspected. Training actions never pause the game.
+FINISH_RACE_STATES = (117, 4)
+ABORT_RACE_STATES = ()
 BACKWARDS_THRESHOLD = 15
 SAFE_TERRAINS = (2, 7)
 EXTRA_SAFE_TERRAINS = {4: (3,), 22: (3,), 56: (3,), 30: (4,), 11: (4,), 20: (5,)}

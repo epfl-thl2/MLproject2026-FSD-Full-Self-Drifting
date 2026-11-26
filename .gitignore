@@ -33,8 +33,17 @@ checkpoints/
 *.tmp
 *.temp
 *.log
+log/
+tmp/
+*.bmp
 coverage.xml
 .coverage
 htmlcov/
 dist/
 build/
+
+# Local mGBA assets and generated bridge files
+Mario_install/
+Windows.zip
+__MACOSX/
+Project2/ReinforceLearning/src/state_reader.lua
