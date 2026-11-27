@@ -103,15 +103,21 @@ def _send_key(key, release=False):
         raise ctypes.WinError()
 
 
-def press_buttons(*buttons, seconds=0.2):
-    """Hold a GBA button combination, then release every pressed button."""
-    _focus_mgba()
+def press_buttons(*buttons, seconds=0.2, interrupt=None):
+    """Hold a GBA button combination until duration or an interrupt."""
     pressed = []
     try:
         for button in buttons:
             _send_key(button)
             pressed.append(button)
-        time.sleep(seconds)
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if interrupt is not None and interrupt():
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(0.01, remaining))
     finally:
         for button in reversed(pressed):
             _send_key(button, release=True)
@@ -124,6 +130,7 @@ def focus_mgba():
 
 def _tap_buttons(*buttons):
     """Press and release once using the fixed TAP_SECONDS pulse."""
+    _focus_mgba()
     press_buttons(*buttons, seconds=TAP_SECONDS)
 
 
@@ -159,49 +166,49 @@ def cancel():
     _tap_buttons("b")
 
 
-def accelerate(seconds=0.2):
+def accelerate(seconds=0.2, interrupt=None):
     """Hold X (GBA A) to accelerate."""
-    press_buttons("a", seconds=seconds)
+    press_buttons("a", seconds=seconds, interrupt=interrupt)
 
 
-def turn_left(seconds=0.2):
+def turn_left(seconds=0.2, interrupt=None):
     """Accelerate while steering left."""
-    press_buttons("a", "left", seconds=seconds)
+    press_buttons("a", "left", seconds=seconds, interrupt=interrupt)
 
 
-def turn_right(seconds=0.2):
+def turn_right(seconds=0.2, interrupt=None):
     """Accelerate while steering right."""
-    press_buttons("a", "right", seconds=seconds)
+    press_buttons("a", "right", seconds=seconds, interrupt=interrupt)
 
 
-def brake(seconds=0.2):
+def brake(seconds=0.2, interrupt=None):
     """Hold Z (GBA B) to brake."""
-    press_buttons("b", seconds=seconds)
+    press_buttons("b", seconds=seconds, interrupt=interrupt)
 
 
-def reverse(seconds=0.2):
+def reverse(seconds=0.2, interrupt=None):
     """Reverse after the kart has stopped."""
-    press_buttons("down", "b", seconds=seconds)
+    press_buttons("down", "b", seconds=seconds, interrupt=interrupt)
 
 
-def jump(seconds=0.2):
+def jump(seconds=0.2, interrupt=None):
     """Make a short jump by holding S (GBA R)."""
-    press_buttons("r", seconds=seconds)
+    press_buttons("r", seconds=seconds, interrupt=interrupt)
 
 
-def drift_left(seconds=0.2):
+def drift_left(seconds=0.2, interrupt=None):
     """Accelerate and drift left."""
-    press_buttons("a", "r", "left", seconds=seconds)
+    press_buttons("a", "r", "left", seconds=seconds, interrupt=interrupt)
 
 
-def drift_right(seconds=0.2):
+def drift_right(seconds=0.2, interrupt=None):
     """Accelerate and drift right."""
-    press_buttons("a", "r", "right", seconds=seconds)
+    press_buttons("a", "r", "right", seconds=seconds, interrupt=interrupt)
 
 
-def spin_turn(direction="left", seconds=0.2):
+def spin_turn(direction="left", seconds=0.2, interrupt=None):
     """Hold X, Z, and the requested direction to turn in place."""
-    press_buttons("a", "b", direction, seconds=seconds)
+    press_buttons("a", "b", direction, seconds=seconds, interrupt=interrupt)
 
 
 def use_item(seconds=0.2):

@@ -31,40 +31,39 @@
 
 4. **reset 可用**
    - `environment.reset()` 加载 `mgba_start.state`。
-   - 返回起跑前的 `100×100` 灰度观测。
+   - 返回起跑前的原生 `240×160` 灰度观测，数组形状为 `(160, 240)`。
    - 不再错误地在 reset 内等待 `lap=0`；真正起跑由后续动作完成。
 
 5. **step 可用**
-   - 支持 8 个离散动作：
+   - 支持 6 个动作组合 × 3 个持续时间，共 18 个离散动作：
 
 ```text
-coast
 accelerate
 turn_left
 turn_right
-brake
 reverse
 drift_left
 drift_right
 ```
 
+   - 当前持续时间档位为 `1 / 2 / 3`；turn/drift 为 `0.4 / 0.5 / 0.6` 秒，accelerate/reverse 为 `0.65 / 0.8 / 0.95` 秒。
    - 返回标准接口：
 
 ```text
 observation, reward, terminated, truncated, info
 ```
 
-   - 动作保持时间可通过 `config.ACTION_SECONDS` 或 `--hold-seconds` 调整。
+   - 动作索引按“动作组合优先、持续时间次之”解码。
    - 用户实测确认增加保持时间后车辆能够明显起步。
 
 6. **画面观测可用**
    - 使用 mGBA 原生 `emu:screenshot()`。
    - 原始画面为 `240×160`。
-   - 预处理为 `100×100` 灰度帧。
+   - 保留原生 `240×160` 灰度帧，网络数组形状为 `(160, 240)`。
    - GDI 截图保留为辅助方案，但不再作为训练默认路径。
 
 7. **奖励和终止逻辑已接入**
-   - progress、lap、finish、wall、terrain、backwards、time、stuck 分量均已实现。
+   - progress、lap、coin、finish、wall、terrain、backwards、time、speed、repeat_action、stuck 分量均已实现。
    - 使用 `lap * checkpoint_span + cp` 计算 0-based 进度。
    - 已通过合成遥测测试 reward 计算。
 
@@ -104,7 +103,7 @@ Project2/ReinforceLearning/src/
 2. `reset()` 对 `mgba_start.json` 元数据的校验是否完整，能否阻止暂停菜单 state 被误加载。
 3. `reset()` 接受 prestart `lap=2005` 是否符合设计。
 4. `race_state=4/117` 在暂停和完赛时可能重叠，终止判断是否可靠。
-5. `ACTION_SECONDS=0.2` 与论文目标 4 帧约 `0.067 秒` 的取舍是否合理。
+5. 当前 `CONTROL_HZ=2`、`ACTION_SECONDS=0.5` 的控制步长是否与实际 loop 耗时和驾驶响应匹配。
 6. `reward.py` 中 `lap=0`、`lap=3` 和 finish reward 是否可能重复计算。
 7. `TELEMETRY_VERIFIED=False` 是否应在多圈验证后改为 `True`。
 8. `ScreenCapture` 的 GDI 方案是否保留，还是只保留原生 `SHOT` 路径。

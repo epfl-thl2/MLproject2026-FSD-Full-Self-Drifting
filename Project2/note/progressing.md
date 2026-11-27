@@ -387,3 +387,692 @@ python environment_test.py --steps 60 --action 1 --hold-seconds 0.25
    - 实现 `train.py`；
    - 实现 `evaluate.py`；
    - 首先在 Peach Circuit 单赛道训练基线模型。
+
+### 奖励函数讨论与已实施修改
+
+1. 圈数奖励改为逐圈递增：
+
+```text
+lap 0 → 1：+5.25
+lap 1 → 2：+5.50
+lap 2 → 3：+5.75
+```
+
+实现中使用 `Σ(5.0 + 0.25 × k)`，支持比赛结束时一次跨越多圈时逐圈补发。
+
+2. 新增金币奖励：
+
+```text
+coin_reward = 0.1 × max(0, coins_t - coins_{t-1})
+```
+
+金币减少时不额外处罚，避免和碰撞惩罚重复；reset 后重新建立金币 baseline。
+
+3. `backwards` 暂不修改。当前只确认：
+   - `isGoingBackwards` 的观测值为 0、8、16、24；
+   - 十六进制为 `0x00/0x08/0x10/0x18`，更像两个布尔位而不是连续角度；
+   - 论文只说明 16/24 表示方向错误，0/8 表示正常；
+   - `0x10` 位对应方向错误，`0x08` 位在两组中都出现但语义未知；
+   - 尚未证明 24 比 16 “更反向”，因此需要先确认这两个值是否只是分类代码。
+
+4. `Reward.md`、`Presentation.md` 和 reward 测试已同步更新。
+
+### backwards 高频日志分析
+
+1. 使用 `backwards_test.py --seconds 120` 记录，实际获得 342 个样本，约 39.9 秒。
+2. 用户前半段进行了左转 360° 和右转 360°。
+3. `isGoingBackwards` 连续区段：
+   - 0：约 0–13.0 秒；
+   - 16：约 13.1–14.6 秒，左转并进入草地；
+   - 8：约 14.7–18.1 秒，回到道路并继续行驶；
+   - 24：约 18.2–19.8 秒，右转加速并进入草地；
+   - 8/24 在右转大圈中交替；
+   - 8：约 22.8–35.1 秒；
+   - 24：约 35.3–39.9 秒，无按键并停在草地。
+4. 截图结果：
+   - `back=0` 没有 `REVERSE` 警告；
+   - `back=8`、`16`、`24` 都可能显示 `REVERSE` 或 Lakitu 警告。
+5. 结论：
+   - 论文中“8 正常、16/24 错误”的分类不足以解释本次截图；
+   - 0x00/0x08/0x10/0x18 更像两个布尔位而不是连续角度；
+   - 初步假设 `0x10` 是逆向标志，`0x08` 可能与 Lakitu/警告显示有关，但尚未确认。
+6. `backwards_test.py` 已增加 `place`、`lakituOnScreen`、`coins` 和 `hit` 字段，下一次记录可以验证该假设。
+7. 项目决定当前仍按论文口径处理 reward：
+   - 0/8 视为方向正常；
+   - 16/24 视为方向错误；
+   - 16/24 都使用 `-0.5 / 秒`，不做连续二次惩罚；
+   - 截图中的异常提示保留为后续研究，不改变当前奖励。
+
+### 奖励规则最终确认
+
+本轮奖励函数最终采用：
+
+1. 圈数奖励逐圈递增：
+
+```text
+lap 0 → 1：+5.25
+lap 1 → 2：+5.50
+lap 2 → 3：+5.75
+```
+
+2. 金币奖励：
+
+```text
+coin_reward = 0.1 × max(0, coins_t - coins_{t-1})
+```
+
+3. `backwards` 按原始论文处理：
+
+```text
+0/8   → 方向正常，0
+16/24 → 方向错误，-0.5 / 秒
+```
+
+16 和 24 使用相同惩罚，不将 0→8→16→24 解释为连续反向程度，也不使用二次加权。
+
+4. 已通过测试：
+
+```text
+back=0  → 0.0
+back=8  → 0.0
+back=16 → -0.5
+back=24 → -0.5
+lap 逐圈奖励分别为 5.25 / 5.50 / 5.75
+金币增加 1 奖励 +0.1
+```
+
+5. 高频截图里 `back=8` 偶尔出现 `REVERSE`/Lakitu 提示的现象仍保留在 `progressing.md` 和 `backwards_test.py` 中，作为后续字段研究资料，但不改变当前奖励规则。
+
+### Phase B：DQN 代码骨架
+
+1. 新增 `agent.py`：
+   - `QNetwork`：输入单通道原生 `240×160` 灰度图，数组形状为 `(160,240)`；
+   - 三层卷积 + 全连接 Q 头；
+   - `ReplayBuffer`：以 uint8 存储状态和下一状态；
+   - `DQNAgent`：epsilon-greedy、目标网络、Huber loss、梯度裁剪、Adam 和 checkpoint；
+   - `load_policy()`：供评估加载 greedy policy。
+
+2. 新增 `train.py`：
+   - 连接 mGBA 环境；
+   - 每个 episode 使用 prestart state reset；
+   - 记录 step/episode JSONL 日志；
+   - 保存 `dqn_latest.pt` 和 `dqn_best.pt`；
+   - 支持 resume、设备、buffer、batch、学习率、动作保持时间和 timesteps 配置。
+
+3. 新增 `evaluate.py`：
+   - 加载 checkpoint；
+   - 使用 greedy action；
+   - 输出 episode reward、步数、lap、cp、place；
+   - 输出 evaluation JSONL 日志。
+
+4. 配置更新：
+   - `TRAINING["features_dim"]=512`；
+   - `CONTROL_HZ=2`，`ACTION_SECONDS=0.5`，约等于 30 个60fps帧；`TRAINING["action_seconds"]` 使用同一值；
+   - buffer 默认 `10000`，控制双份原生 240×160 状态的内存占用；
+   - checkpoint 和 log 间隔进入配置。
+
+5. 已完成测试：
+   - CNN 前向输出形状正确；
+   - ReplayBuffer 采样和 DQN 更新可执行；
+   - CPU 和 CUDA 前向/训练均可运行；
+   - checkpoint 保存/加载和 `load_policy()` 可运行；
+   - 使用 FakeEnv 测试了 `train.py` 的 step/episode 循环、日志和 best/latest checkpoint；
+   - 使用 FakeEnv 测试了 `evaluate.py` 的 greedy evaluation。
+
+6. 当前尚未进行真实 mGBA 长时间训练；下一步先做短训练 smoke test。
+
+### 训练配置和临时文件清理
+
+1. 观测输入改为原生 `240×160`，网络数组形状为 `(160,240)`。
+2. ReplayBuffer 暂时降为 `10000`，控制双份原生状态的内存占用。
+3. 控制策略采用保守的 2 Hz：
+
+```text
+CONTROL_HZ = 2
+ACTION_SECONDS = 0.5
+ACTION_FRAMES = 30
+```
+
+4. `train.py` 和 `evaluate.py` 默认在结束后清理 `ReinforceLearning/tmp/mgba_frame*.png`。
+5. 需要保留调试图像时可加 `--keep-temp-images`。
+
+### 动作持续时间离散化与 speed reward
+
+1. 控制频率改为 4 Hz：
+
+```text
+CONTROL_HZ = 4
+CONTROL_SECONDS = 0.25
+```
+
+2. DQN 最终动作空间为 18 个离散动作，已移除 coast 和 brake：
+
+```text
+6 个动作组合 × 基础档位 (0.2, 0.4, 0.5) 秒
+加速/倒车实际时长 = 基础档位 × 1.2
+```
+
+动作组合：
+
+```text
+accelerate
+turn_left
+turn_right
+reverse
+drift_left
+drift_right
+```
+
+索引顺序为“动作组合优先、持续时间次之”。例如：
+
+```text
+0 accelerate/0.24
+1 accelerate/0.48
+2 accelerate/0.6
+3 turn_left/0.2
+4 turn_left/0.4
+5 turn_left/0.5
+```
+
+3. 探索比例从 0.3 提高到 0.8，避免短训练中过早变成 greedy。
+
+4. reward 新增方向速度项：
+
+```text
+normalized_speed = clamp(speed / 1200, 0, 2)
+direction = +1 for isGoingBackwards 0/8
+            -1 for isGoingBackwards 16/24
+speed_reward = 0.1 × direction × normalized_speed × seconds
+```
+
+5. 网络和输入：
+
+   - 输入原生 `240×160` 灰度帧；
+   - 三层卷积后接 Flatten、Linear 512、Linear 18；
+   - 无池化、无 Dropout；
+   - 输出 18 个 Q-value。
+
+6. 旧 8/24 动作 checkpoint 都不能继续用于新的 18 动作环境；评估脚本已增加动作数量、持续时间、倍率和动作组合检查。
+
+7. 已通过测试：
+   - 18 个动作索引解码正确；
+   - speed reward 正常方向为正、错误方向为负；
+   - 原生 240×160 输入的网络前向和 GPU DQN 更新可用；
+   - 训练/评估脚本通过编译。
+
+### 奖励、evaluate 和初始 state 更新
+
+1. 当前错误方向惩罚：
+
+```text
+backwards      -0.5 → -2.5 / 秒
+wrong speed    -0.1 → -0.5 × normalized_speed / 秒
+normal speed    保留 +0.1 × normalized_speed / 秒
+```
+
+2. `evaluate.py` 已更新：
+   - 校验 checkpoint 的 action count 是否等于当前18；
+   - 每一步写入 action_index、action、duration、reward、telemetry 和 loop_hz；
+   - 每局统计 action distribution 和 max cp；
+   - 默认评估后清理中间 PNG。
+
+3. Reference 的 Gym Retro state 路线尝试后会导致崩溃，不采用：
+   - 文件本身是 gzip 压缩状态；
+   - 解压后头部看起来类似 mGBA state，但实际加载不可靠；
+   - 不再使用 Reference 初始状态。
+
+4. 最终不迁移到 Time Trial，继续使用现有 Race prestart state。
+
+5. 新增重复动作惩罚：
+   - 连续选择同一方向的转向或漂移动作时扣 `-0.2 / step`；
+   - `turn_left → drift_left` 或 `turn_right → drift_right` 也会触发；
+   - 连续加速不扣；
+   - 动作持续时间变化不会绕过该惩罚。
+
+6. 训练日志新增 `episode_return` 和累计 `episode_components`。碰撞仍然只在事件发生时扣一次 `-10`，但累计日志会持续显示碰撞总损失，避免把单步 reward 回到接近0误认为整体变好。
+
+7. 旧的 8 动作 checkpoint 已移动到：
+
+```text
+checkpoints/legacy_8action/
+```
+
+保留用于回滚或对比，但新训练不会读取它们；下一次训练会生成 18 动作的新 `dqn_latest.pt` 和 `dqn_best.pt`。
+
+8. 已删除生成的 `reference_peach_circuit.state`，Reference 初始状态路线不再使用。
+
+9. 最终决定继续使用现有的 mGBA prestart state：
+
+```text
+checkpoints/mgba_start.state
+checkpoints/mgba_start.json
+```
+
+该 state 对应 track 35 的 Race prestart 状态，暂不迁移到 Time Trial，也不使用 Reference state。
+
+### Checkpoint 和续训语义
+
+1. 旧模型是 8/24 动作输出，新模型是 18 个动作输出，彼此不能直接续训。
+2. 旧 `dqn_latest.pt` 和 `dqn_best.pt` 已移动到：
+
+```text
+checkpoints/legacy_8action/
+```
+
+3. 新训练会从零初始化18动作网络，并生成新的 `dqn_latest.pt` 和 `dqn_best.pt`。
+4. 续训使用 `--resume <checkpoint>`；`--timesteps` 表示累计总训练步数，不是本次新增步数。
+5. checkpoint 保存网络、目标网络、优化器、steps_done 和 best reward；ReplayBuffer 不保存，续训后先用新样本重新填充。
+
+6. 由于持续时间档位再次修改，旧 24 动作模型也已移动到：
+
+```text
+checkpoints/legacy_24action_old_durations/
+```
+
+当前不再使用 `0.2 / 0.4 / 0.6` 这组旧档位。
+
+9. 随后又加入加速/倒车 `1.2` 倍时长缩放，因此 `0.2/0.4/0.6` 档位模型也已移动到：
+
+```text
+checkpoints/legacy_24action_02_04_06/
+```
+
+当前有效动作时长：
+
+```text
+其他动作：0.2 / 0.4 / 0.5 秒
+加速/倒车：0.24 / 0.48 / 0.6 秒
+```
+
+10. 删除 coast 和 brake 后，动作空间从24降为18；删除前的24动作模型已归档到：
+
+```text
+checkpoints/legacy_24action_before_removing_coast_brake/
+```
+
+11. Epsilon 调度区分首次训练和续训：
+
+```text
+首次训练：1.0 → 0.2
+续训：   0.6 → 0.2
+exploration_fraction = 0.8
+```
+
+续训时 epsilon 周期从0.6重新开始，按本次剩余步数衰减，最低保持0.2。
+
+12. DQN 终止语义修正：
+   - 真正终止（finish/abort）：`done=True`，TD target 不 bootstrap；
+   - 时间限制或 stuck 导致的 truncation：episode 会 reset，但 transition 的 `done=False`，TD target 继续使用 `next_state` 的折扣未来回报。
+
+例如 checkpoint 记录为 `steps_done=1000`，下一轮续训到2000步：
+
+```text
+remaining = 2000 - 1000 = 1000
+epsilon horizon = floor(0.8 × 1000) = 800
+epsilon start = 0.6
+epsilon final = 0.2
+```
+
+续训命令不需要额外传 epsilon 参数，默认即上述规则。
+
+### Checkpoint 保存损坏与恢复
+
+1. 一次训练中断导致 `dqn_latest.pt` 损坏，`torch.load` 报：
+
+```text
+PytorchStreamReader failed locating file data/7: file not found
+```
+
+2. 检查发现 `dqn_best.pt` 仍可加载，且 steps_done=2331、18动作、持续时间和 reward metadata 都兼容。
+3. 损坏文件已保留到 `checkpoints/corrupt/dqn_latest_corrupt_20261126_221101.pt`。
+4. 已从有效 `dqn_best.pt` 恢复新的 `dqn_latest.pt`，可以继续训练。
+5. `DQNAgent.save()` 已改为原子保存：
+   - 先写 `.pt.tmp`；
+   - 成功后用 `os.replace` 替换正式文件；
+   - 以后训练中断不会直接破坏旧的 latest checkpoint。
+
+### 奖励权重最终放大
+
+本轮再次提高错误行为和碰撞惩罚：
+
+```text
+backwards       -1.25 → -2.5 / 秒
+wrong speed     -0.25 → -0.5 × normalized_speed / 秒
+correct speed    保持 +0.1 × normalized_speed / 秒
+wall            -1.0 → -10.0 / collision
+```
+
+因此当前：
+
+- 错误方向速度惩罚是正确方向速度奖励的5倍；
+- 碰撞惩罚比初始版本高10倍；
+- 重复转向惩罚当前为 `-0.2 / repeat step`，只针对连续同方向转向/漂移。
+
+### 任意速度碰撞和反向
+
+1. 碰撞检测改为只检测 `hit` 的上升沿：
+
+```text
+previous.hit != 1 and current.hit == 1
+```
+
+不再检查 `speed` 或 `boosting`，因此任何速度、任何 Boost 状态下的新碰撞都会扣 `-10`。
+
+2. 训练和评估 step 日志新增：
+
+```text
+hit
+boosting
+```
+
+便于核查碰撞事件是否被正确采样。
+
+3. 反向惩罚本身与速度无关：只要 `isGoingBackwards=16/24`，就按时间累计 `-2.5 / 秒`；速度非零时再叠加错误方向速度惩罚。
+
+4. 新增 reward 分量：
+
+```text
+start:       +2.0，从 prestart 进入 lap=0, cp=0
+backtrack:   -1.0 × 丢失的 checkpoint progress
+low_speed:   -0.2 × ((300 - abs(speed))/300)² / 秒
+```
+
+起跑奖励每个 episode 只发放一次；倒退 checkpoint 只在 progress 实际下降时扣一次；低速罚在 speed<300 时按时间累计：
+
+```text
+speed=0    → -0.2 / 秒
+speed=150  → -0.05 / 秒
+speed≥300  → 0
+```
+
+### isGoingBackwards=8 回调
+
+根据论文和最新对照，最终恢复为：
+
+```text
+0/8     → 方向正常
+16/24   → 方向错误
+```
+
+实现方式是恢复 `BACKWARDS_THRESHOLD = 15`。因此：
+
+```text
+backwards penalty: -2.5 / 秒   (16/24 或负 signed_speed)
+wrong-speed penalty: -0.5 × normalized_speed / 秒
+normal-speed reward: +0.1 × normalized_speed / 秒  (0/8 且速度非负)
+```
+
+同时，`start`、`progress`、`lap` 和 `finish` 奖励都增加了方向门控：方向错误时不再发放这些前进类奖励，避免车辆斜穿起跑线获得 `start=+2` 后继续错误转向。
+
+### 倒车速度符号修正
+
+训练日志中倒车时出现 `speed=65280/65296`。这些值按16位有符号整数解释后是：
+
+```text
+65280 → -256
+65296 → -240
+```
+
+现在 `config.MEMORY_FIELDS["speed"]` 已从 `|u2` 改为 `|i2`，日志会直接显示负速度。reward 仍保留无符号输入的兼容转换。负的 `signed_speed` 会：
+
+- 触发 `backwards` 惩罚；
+- 进入错误方向速度惩罚；
+- 不再被 `max(0, speed)` 截成0而漏奖。
+
+随后重新生成了 Lua bridge，当前 schema 为 `08a888fb86e5`。合成遥测测试确认：
+
+```text
+00ff -> -256
+f0ff -> -16
+```
+
+`RewardCalculator` 在负速度输入下同时产生负的 `backwards` 和 `speed` 分量；同一速度大小按正常方向输入时，`speed` 分量为正。所有 `ReinforceLearning/src` 下的 Python 文件已重新通过 `py_compile`。
+
+### 首动作固定为加速
+
+环境现在在每次 `reset()` 后的第一个决策强制执行：
+
+```text
+accelerate / 0.6 s
+```
+
+对应动作索引 `2`。环境始终返回实际执行的动作索引，训练 replay 使用 `info["action_index"]`，避免把网络请求但未执行的动作写入经验。训练和评估日志新增：
+
+```text
+forced_action
+requested_action_index
+```
+
+合成环境测试确认：第一次请求 reverse 时实际执行 accelerate/0.6；第二次请求 reverse 时正常执行 reverse/0.24。所有相关 Python 文件已通过 `py_compile`。
+
+### 起跑课程与奖励修复
+
+本轮根据训练诊断完成四项修改：
+
+1. `isGoingBackwards` 恢复论文口径：`0/8` 正常，`16/24` 错误；`BACKWARDS_THRESHOLD=15`。
+2. `start`、`progress`、`lap`、`finish` 奖励增加方向门控，只有方向正常且 `signed_speed>=0` 时发放。
+3. 训练改为累计里程碑：第一轮 1000 步，之后 2000、3000、4000……每次增加 1000 步；默认 `total_timesteps=1000`，非 1000 倍数会打印警告。
+4. `lap` 未初始化时启用起跑动作 mask，只保留 `accelerate/turn_left/turn_right` 的 9 个动作；进入 `lap=0` 后恢复全部 18 个动作。
+
+合成测试已验证 `flag8` 为正常、`flag16` 不获得起跑奖励、起跑阶段 reverse 被阻止；所有相关 Python 文件通过 `py_compile`。
+
+### 加权探索
+
+为避免 epsilon 随机阶段大量选择无意义的反向和连续漂移，新增动作组探索权重：
+
+```text
+accelerate       50%
+turn_left        10%
+turn_right       10%
+drift_left       10%
+drift_right      10%
+reverse          10%
+```
+
+同一动作组的三个持续时间权重相同。prestart action mask 会先过滤不可用动作，再对剩余权重归一化；进入 `lap=0` 后恢复完整分布。该策略只作用于训练探索，greedy 评估不受影响。
+
+时间惩罚已从 `-0.05 / 秒` 提高到 `-0.25 / 秒`，强度为原来的 5 倍；这会降低原地等待和无效率动作的长期回报。
+
+### 最新1000步诊断
+
+训练日志 `train_20261126_232853.jsonl`：
+
+- 1000步，epsilon 从0.999降到0.2，平均约0.52；
+- 动作分布为 accelerate 219、drift_left 207、drift_right 195、turn_left 145、turn_right 135、reverse 99；
+- 两个 episode 都在 time limit 截断，reward 分别约 -955.9 和 -824.6，`wall` 与 `backwards` 是主要负项。
+
+评估日志 `evaluate_20261126_233748.jsonl`：
+
+- greedy 评估中只有 accelerate 48 次、turn_left 3 次；
+- 第4步后多次出现 `isGoingBackwards=16`，到第51步累计 reward 约 -195.7，仍未通过 prestart。
+
+这说明评估阶段已经完全绕过 epsilon，问题不是“随机探索太多”，而是当前 Q 网络已经形成了错误策略。加权探索用于下一轮训练改善随机样本，不应把当前坏 checkpoint 继续当作可靠起点。
+
+路径检查发现：2026-11-27 08:59 的加权探索训练保存在 `checkpoints/weighted_exploration/dqn_latest.pt`，但 09:00 的评估加载的是旧的 `checkpoints/dqn_latest.pt`。两次文件的哈希不同，因此该评估不是最新训练的直接结果。后续评估必须使用训练命令中同一个 `--save-dir` 下的 checkpoint。
+
+### PPO 独立版本
+
+新增独立 PPO 实现，不修改 DQN 的 checkpoint 格式：
+
+- `ppo_agent.py`：CNN actor-critic、masked Categorical policy、GAE、PPO clipped objective、value loss 和 entropy regularization；
+- `train_ppo.py`：128-step rollout、多 epoch 更新、JSONL 日志和独立 checkpoint；
+- `evaluate_ppo.py`：确定性的 PPO policy 评估；
+- actor 初始 bias 使用 50% accelerate、20% turn、20% drift、10% reverse 的先验；
+- checkpoint 默认保存在 `ReinforceLearning/checkpoints/ppo/ppo_latest.pt`；
+- `ppo_test.py` 已在 CPU 上完成一次前向、采样、GAE、参数更新和 checkpoint I/O smoke test。
+
+### PPO 首次600步诊断
+
+`ppo_train_20261127_090514.jsonl` 的诊断显示：
+
+- 第一步强制 `accelerate/0.6s` 后 `speed=-240`、`direction_forward=False`，说明 reset 接受了一个未恢复成静止起点的状态；
+- 该异常 episode 的前半段持续产生 `backwards` 和 `wall` 大罚；
+- 随后 PPO 的 entropy 快速从约1.57降到约0.13，策略塌缩到 `drift_left`，共出现433次；
+- 因此这次训练的左 drift 不能只解释为策略选择，起点状态错误也污染了训练数据。
+
+环境已增加 prestart 校验：只要 `abs(speed)>=100` 或 `time>500`，就判定 state 加载失败并重试，不再把倒车中的状态当作合法起点。
+
+### 速度正奖励降低
+
+正常方向速度奖励从 `+0.1` 降为 `+0.02`（5倍降低）；错误方向速度惩罚仍保持 `-0.5`，不随本次调整降低。时间惩罚仍为 `-0.25 / 秒`。
+
+### 速度奖励和长期无进展惩罚更新
+
+速度奖励现在只对：
+
+```text
+isGoingBackwards == 8
+且 signed speed >= 300
+```
+
+发放 `+0.02 × normalized_speed × seconds`。其余方向或低速情况使用 `-2.5 × normalized_speed × seconds` 的大罚项。
+
+新增事件型 `no_progress`：在有效比赛状态下连续20秒没有正常方向的新 checkpoint 进度时扣 `-10.0`，随后重新计时；高速绕圈也会受到该惩罚。
+
+碰撞即时罚 `wall` 已从 `-10.0` 降为 `0.0`，即删除即时碰撞 reward 惩罚；碰撞统计和连续7次碰撞的 earlyStop 仍保留。
+
+逆向罚 `backwards` 已从 `-2.5 / 秒` 提高到 `-25.0 / 秒`，即原来的10倍；`0/8` 正常方向的判定不变。
+
+### 持续时间改为 1/2/3 挡位
+
+策略仍然输出18个离散动作，但每个动作组合现在使用三个持续时间挡位：
+
+```text
+accelerate/reverse: 0.5 + 挡位*0.15 = 0.65 / 0.80 / 0.95 秒
+turn_left/turn_right: 0.3 + 挡位*0.10 = 0.40 / 0.50 / 0.60 秒
+drift_left/drift_right: 暂按转向公式处理 = 0.40 / 0.50 / 0.60 秒
+```
+
+强制首动作改为 `accelerate / 挡位1`，实际持续时间为0.65秒。日志新增 `duration_level`，旧基于0.2/0.4/0.5的 checkpoint 不再与当前持续时间语义兼容。
+
+### PPO 续训到4000步的倒车诊断
+
+`ppo_train_20261127_093835.jsonl` 从 `ppo_clean2/ppo_latest.pt` 的1000步续训到4000步。续训段动作统计：
+
+```text
+reverse      963
+turn_left    721
+turn_right   614
+accelerate   269
+drift_left   248
+drift_right  185
+```
+
+`reverse` 的原始 reward 平均约 `-2.33`，963次中有693次速度为负、815次方向错误；各 episode 的 `backwards` 和 `no_progress` 也都是很大的负项。因此倒车不是被奖励函数直接奖励，而是策略在坏方向和碰撞后的本地恢复状态中形成了局部最优。后续考虑把 reverse 限制在低速/卡住恢复窗口，而不是无条件允许。
+
+### Reference reward 模式
+
+默认 `REWARD_MODE` 已切换为 `reference`：
+
+- checkpoint 奖励按 `floor(8700 / ((lapsize/4)*3))` 动态计算；
+- wall 即时 reward 当前为 `0`；Reference 的 hit 条件仍用于碰撞统计和 earlyStop；
+- terrain 每跨过50个游戏时间单位触发 `-15`；
+- backwards 每跨过10个游戏时间单位且 `isGoingBackwards>15` 触发 `-2`；
+- time 在 `race_state=115` 且跨过50个游戏时间单位时触发 `-1`，速度>1080时为 `-0.5`；
+- 连续7次 wall hit 会提前结束 episode。
+
+原来的自定义 reward 仍保留在代码中，但 reference 模式下 speed、no_progress、repeat、low_speed 等额外项为0。合成状态测试已验证 checkpoint、timer、wall 和 backwards 事件。
+
+### PPO Reference 1000 步塌缩到 accelerate
+
+最新 `ppo_train_20261127_112042.jsonl` 的训练动作仍有转向和 drift：
+
+```text
+accelerate 387
+turn_right 193
+drift_left 151
+turn_left 133
+drift_right 106
+reverse 30
+```
+
+但确定性评估 `ppo_evaluate_20261127_113808.jsonl` 为 `accelerate=49/49`。评估轨迹第3步拿到一次 checkpoint `+280`，之后 `lap=0, cp=0` 一直不推进，持续受到 `terrain=-15` 和 `wall=-10` 等事件罚。训练仍有动作探索，但 greedy policy 已经选择了一个“向前加速但不推进”的安全动作。
+
+这说明 Reference reward 本身没有计算错误；下一步应先用固定转向 baseline 或 curriculum 验证道路方向，而不是只继续增加训练步数。
+
+### 新增 Teacher Demonstration / Behavior Cloning
+
+新增 `demonstration.py`：
+
+- `record` 读取真实 Windows 键盘状态和 mGBA 画面，不注入动作；
+- `train` 用双头交叉熵训练 PPO actor：6 类动作组合 + 3 类持续时间，并默认使用逆频率 class weights 降低 accelerate/level1 偏置；
+- 支持当前 1/2/3 持续时间挡位，并根据 teacher 连续按住动作的时间选择最接近挡位；
+- 录制按键为 X、方向键、S（GBA R）、Z（GBA B），Q 停止录制；
+- CPU 合成数据已通过 behavior-cloning、checkpoint 保存和 `PPOAgent.load_policy` smoke test。
+
+旧的 flat-18 BC checkpoint 与新双头 actor 不兼容，需要用同一个 `teacher.npz` 重新训练 BC。
+
+另外发现并修复了示教 observation 预处理不一致：旧 `demonstration.py` 保存原始单帧，而环境 `step()` 使用 `max_frames(previous, current)`。现在录制脚本已改为相同的 max-frame observation；修复前生成的 `teacher.npz` 需要重新录制，否则 BC 训练输入与闭环评估输入分布不同。
+
+### BC 闭环撞墙诊断
+
+使用修复后的 `teacher_maxframe.npz` 重新训练得到 `bc_initial_split_v2.pt`。最新评估中动作分布为：
+
+```text
+accelerate 22
+turn_left  11
+turn_right  8
+```
+
+右转并不是随机消失或凭空产生；教师数据中仍有76个right样本。问题是 BC 在离线示教帧上准确率很高，但闭环时会因为一次轻微偏差进入教师没有覆盖的视觉状态，随后连续误判并撞墙。这是 behavior cloning 的 covariate shift/compounding error，不是单纯动作分类头错误。
+
+后续需要 DAgger 或按 PPO 决策边界录制纠错数据；继续只用离线 teacher.npz 训练，闭环表现不会自动接近教师。
+
+### DAgger 脚本与模型清理
+
+新增 `dagger.py`：student 从 PPO/BC checkpoint 驾驶，teacher 按键接管下一个决策，并记录 `teacher_mask`。`demonstration.py train` 会过滤 DAgger 文件中的 student 自主样本，只使用 teacher 纠正样本。
+
+已删除 `ReinforceLearning/checkpoints` 下所有 `.pt/.pth` 旧模型文件；`mgba_start.state/json`、日志和 `teacher_*.npz` 示教数据保留。当前需要先用教师数据重建 `bc_dagger_init.pt`，再进行 DAgger 采集。
+
+DAgger 已增加后台键盘监控：teacher 在 student 动作持续期间按下的纠错键也会保留为下一决策的 pending correction，不会因轮询时序而丢失。起跑前被 action mask 禁止的 reverse/drift 仍不会接管。
+
+同时移除了 `automatic.press_buttons()` 中每个动作重复执行 `_focus_mgba()` 的行为。现在环境只在 reset 时聚焦一次 mGBA，避免 student 持续抢占前台窗口和鼠标焦点。
+
+录制 teacher demonstration：
+
+```powershell
+python demonstration.py record --output E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\demonstrations\teacher.npz
+```
+
+按键映射：
+
+```text
+X                         accelerate
+X + Left/Right            turn_left/turn_right
+X + S + Left/Right        drift_left/drift_right
+Down + Z                  reverse
+Q                         stop recording
+```
+
+训练 behavior-cloning student：
+
+```powershell
+python demonstration.py train --data E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\demonstrations\teacher.npz --output E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_bc\bc_initial.pt --epochs 20 --device cuda
+```
+
+以 student baseline 初始化 PPO：
+
+```powershell
+python train_ppo.py --bc-init E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_bc\bc_initial.pt --timesteps 1000 --learning-rate 0.00005 --entropy-coef 0.01 --clip-ratio 0.1 --save-dir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_bc_rl --device cuda
+```
+
+`--bc-init` 只加载 teacher 的 actor 网络，不继承旧 optimizer；因此这相当于在 behavior-cloning baseline 上进行轻微 PPO 微调。该流程不会自动发送教师动作；录制时只读取 mGBA 窗口中的真实键盘输入和当前画面。
+
+### 方案 A：固定帧后端
+
+新增 `fixed_mgba_env.py`，使用 mGBA Lua 的 `setKeys + runFrame` 替代 SendInput + sleep；`train_ppo.py` 和 `evaluate_ppo.py` 默认使用 `--backend fixedmgba`，旧 mGBA 仍可用 `--backend mgba` 对照。
+
+`state_reader.lua` 的 Lua bridge 已增加 `STEP <request> <keymask> <frames>` 命令，并重新生成脚本；`fixed_mgba_test.py` 用于验证固定帧加速、遥测和 observation。
+
+另外保留 `retro_env.py` 和 `retro_test.py` 作为 Stable-Retro 可选后端；在 `Reference/MarioKartSuperCircuit-GbAdvance` 中补齐了 `metadata.json`、`rom.sha`、`rom.gba` 和根目录 state，并将 scenario 指向实际存在的 `script_race.lua`。Stable-Retro Windows 源码构建已停止，当前不作为默认路径。
+
+#### 方案 A 真实联调记录（2026-11-27）
+
+- 当前 mGBA 为 `0.10.5`，高于修复阻塞式 `runFrame()` 问题的 `0.10.2`。
+- 最初从 `frame` 回调内部循环调用 `runFrame()` 会阻塞，方案已改为真实输入帧协议。
+- 联调时发现并修复协议参数顺序错误：Python 发送 `STEP <keymask> <frames> <request_id>`，Lua 现在按同一顺序解析。
+- 当前 Lua 在 `keysRead` 回调中设置按键，输入投递不依赖鼠标、键盘注入或窗口聚焦。
+- `python fixed_mgba_test.py --steps 5 --action 0` 已通过：5 次 `accelerate` 动作均正常结束，速度 `170 → 526 → 776 → 806`，第 4 步跨线并得到 checkpoint 奖励 `+320`。
+- `python train_ppo.py --backend fixedmgba --bc-init .../bc_dagger_v1.pt --timesteps 64 --rollout-steps 64 --checkpoint-interval 64 --save-dir .../ppo_fixedmgba_smoke --device cuda` 已通过：完成 64 个固定帧动作、一次 PPO 更新并保存 checkpoint；运行速率约 `0.85–1.39 loop/s`。
+- `python evaluate_ppo.py --backend fixedmgba --checkpoint .../ppo_fixedmgba_smoke/ppo_latest.pt --episodes 1 --max-steps 10 --device cuda` 已通过：10 步评估完成，动作统计为 `accelerate=8, reverse=2`，累计 reward `190`，日志已写入 `ReinforceLearning/log/ppo_evaluate_20261127_145801.jsonl`。
+- 方案 A 的固定帧 smoke test、PPO 更新和 PPO 评估均已实际通过。Stable-Retro 仍未安装，不作为默认后端。

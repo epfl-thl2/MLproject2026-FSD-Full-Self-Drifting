@@ -57,21 +57,27 @@ class MarioKartEnvironment:
     )
 
     RACE_ACTIONS = (
-        "coast",
         "accelerate",
         "turn_left",
         "turn_right",
-        "brake",
         "reverse",
         "drift_left",
         "drift_right",
     )
+    ACTION_DURATIONS = config.ACTION_DURATIONS
+    ACTION_DURATION_FORMULAS = config.ACTION_DURATION_FORMULAS
+    ACTION_DURATION_MULTIPLIERS = config.ACTION_DURATION_MULTIPLIERS
+    # accelerate index 0 -> level 1 -> 0.5 + 1 * 0.15 = 0.65 s.
+    FORCED_FIRST_ACTION_INDEX = 0
 
     def __init__(self, hold_seconds=0.2, show_window=True, reader=None,
                  reward_calculator=None, connect_timeout=config.CONNECT_TIMEOUT,
-                 action_seconds=config.ACTION_SECONDS):
+                 action_seconds=config.ACTION_SECONDS, force_first_action=True,
+                 prestart_action_mask=True):
         self.hold_seconds = hold_seconds
         self.action_seconds = action_seconds
+        self.force_first_action = bool(force_first_action)
+        self.prestart_action_mask = bool(prestart_action_mask)
         self.show_window = show_window
         self.process = None
         self.reader = reader
@@ -80,6 +86,8 @@ class MarioKartEnvironment:
         self._owns_reader = reader is None
         self.connected = bool(reader is not None and reader.client is not None)
         self._last_frame = None
+        self._last_steering_direction = None
+        self._episode_steps = 0
         self.last_state = None
         self.last_info = None
 
@@ -120,24 +128,11 @@ class MarioKartEnvironment:
             self.reader.close()
         self.connected = False
 
-    def reset(self):
-        """Load the saved state and return the prestart visual observation."""
-        self._check_window_mode()
-        if not config.MGBA_STATE_PATH.exists():
-            raise FileNotFoundError(
-                f"Missing start state: {config.MGBA_STATE_PATH}. "
-                "Run bridge_test.py at a valid race start first."
-            )
-        self.connect()
-        try:
-            automatic.focus_mgba()
-        except RuntimeError:
-            pass
-        self.reader.load_state()
-        state = self.reader.read()
+    def _validate_start_state(self, state):
         if config.MGBA_STATE_META_PATH.exists():
             metadata = json.loads(config.MGBA_STATE_META_PATH.read_text(encoding="utf-8"))
-            if metadata.get("kind") not in ("prestart", "active"):
+            kind = metadata.get("kind")
+            if kind not in ("prestart", "active", "trial"):
                 raise RuntimeError(
                     f"Unsupported state kind: {metadata.get('kind')!r}"
                 )
@@ -149,11 +144,53 @@ class MarioKartEnvironment:
             }
             if mismatches:
                 raise RuntimeError(f"Loaded state does not match metadata: {mismatches}")
+            if kind == "prestart" and abs(int(state["speed"])) >= 100:
+                raise RuntimeError(
+                    "Loaded prestart state is already moving: "
+                    f"speed={state['speed']}"
+                )
+            if kind == "prestart" and int(state["time"]) > 500:
+                raise RuntimeError(
+                    "Loaded prestart state has an invalid race timer: "
+                    f"time={state['time']}"
+                )
         if state["race_state"] not in (113, 115, 117):
             raise RuntimeError(
                 f"Loaded state is not a race/countdown state: "
                 f"race_state={state['race_state']}"
             )
+
+    def _load_start_state(self):
+        """Load and validate the prestart state, retrying transient failures."""
+        last_error = None
+        for attempt in range(3):
+            try:
+                try:
+                    automatic.focus_mgba()
+                except RuntimeError:
+                    pass
+                self.reader.load_state()
+                state = self.reader.read()
+                self._validate_start_state(state)
+                return state
+            except (OSError, ValueError, RuntimeError, TimeoutError) as error:
+                last_error = error
+                if attempt < 2:
+                    time.sleep(0.25)
+        raise RuntimeError(
+            f"Could not restore a valid start state after 3 attempts: {last_error}"
+        )
+
+    def reset(self):
+        """Load the saved state and return the prestart visual observation."""
+        self._check_window_mode()
+        if not config.MGBA_STATE_PATH.exists():
+            raise FileNotFoundError(
+                f"Missing start state: {config.MGBA_STATE_PATH}. "
+                "Run bridge_test.py at a valid race start first."
+            )
+        self.connect()
+        state = self._load_start_state()
         self.reward.reset(state)
         first = self.reader.capture_gray()
         time.sleep(1 / config.FPS)
@@ -161,6 +198,8 @@ class MarioKartEnvironment:
         state = self.reader.read()
         self.reward.reset(state)
         self._last_frame = second
+        self._last_steering_direction = None
+        self._episode_steps = 0
         self.last_state = state
         self.last_info = None
         return max_frames(first, second)
@@ -197,28 +236,98 @@ class MarioKartEnvironment:
             return automatic.menu_move(direction, steps=steps)
         return TAP_ACTIONS[action]()
 
-    def hold(self, action, seconds=None, direction=None, buttons=()):
+    def hold(self, action, seconds=None, direction=None, buttons=(),
+             interrupt=None):
         """Hold a driving action for the requested number of seconds."""
         self._check_window_mode()
         duration = self.hold_seconds if seconds is None else seconds
         if action == "spin_turn":
-            return automatic.spin_turn(direction or "left", seconds=duration)
+            return automatic.spin_turn(
+                direction or "left", seconds=duration, interrupt=interrupt
+            )
         if action == "press_buttons":
-            return automatic.press_buttons(*buttons, seconds=duration)
+            return automatic.press_buttons(
+                *buttons, seconds=duration, interrupt=interrupt
+            )
         if action == "coast":
-            return automatic.press_buttons(seconds=duration)
-        return HOLD_ACTIONS[action](seconds=duration)
+            return automatic.press_buttons(
+                seconds=duration, interrupt=interrupt
+            )
+        return HOLD_ACTIONS[action](seconds=duration, interrupt=interrupt)
 
-    def step(self, action_index):
-        """Execute one discrete action and return observation/reward/done/info."""
+    def is_prestart(self):
+        """Return whether the reset state has not crossed the start line yet."""
+        if self.last_state is None:
+            return False
+        lap = self.last_state.get("lap")
+        return lap is not None and not 0 <= lap <= config.TOTAL_LAPS
+
+    @property
+    def first_action_pending(self):
+        """Whether the next step will be the permanent accelerate launch."""
+        return self.force_first_action and self._episode_steps == 0
+
+    def available_action_indices(self):
+        """Restrict the launch phase to accelerating and normal steering."""
+        if not self.prestart_action_mask or not self.is_prestart():
+            return tuple(range(self.action_count))
+        combinations = len(self.RACE_ACTIONS) - 3  # accelerate/left/right
+        return tuple(range(combinations * len(self.ACTION_DURATIONS)))
+
+    def exploration_action_weights(self):
+        """Return weighted random-action probabilities for allowed actions."""
+        allowed = self.available_action_indices()
+        durations = len(self.ACTION_DURATIONS)
+        weights = {}
+        for combination_index, action in enumerate(self.RACE_ACTIONS):
+            group_weight = config.EXPLORATION_ACTION_WEIGHTS.get(action, 0.0)
+            for duration_index in range(durations):
+                action_index = combination_index * durations + duration_index
+                if action_index in allowed:
+                    weights[action_index] = group_weight / durations
+        if not any(weights.values()):
+            return {action_index: 1.0 for action_index in allowed}
+        total = sum(weights.values())
+        return {action_index: weight / total for action_index, weight in weights.items()}
+
+    def step(self, action_index, interrupt=None):
+        """Execute one action/duration pair and return the RL transition."""
         if self._last_frame is None:
             raise RuntimeError("Call reset() before step()")
         if not 0 <= action_index < self.action_count:
             raise IndexError(f"Action index out of range: {action_index}")
-        action = self.RACE_ACTIONS[action_index]
-        self.hold(action, seconds=self.action_seconds)
+        requested_action_index = int(action_index)
+        forced_action = self.force_first_action and self._episode_steps == 0
+        executed_action_index = (
+            self.FORCED_FIRST_ACTION_INDEX
+            if forced_action else requested_action_index
+        )
+        if executed_action_index not in self.available_action_indices():
+            raise ValueError(
+                f"Action {executed_action_index} is disabled during prestart; "
+                f"allowed={self.available_action_indices()}"
+            )
+        prestart = self.is_prestart()
+        action, duration = self.decode_action(executed_action_index)
+        duration_level = self.duration_level(executed_action_index)
+        self.hold(action, seconds=duration, interrupt=interrupt)
         state = self.reader.read()
         reward, terminated, truncated, info = self.reward.update(state)
+        if action.endswith("left"):
+            steering_direction = "left"
+        elif action.endswith("right"):
+            steering_direction = "right"
+        else:
+            steering_direction = None
+        repeated = (
+            steering_direction is not None
+            and steering_direction == self._last_steering_direction
+        )
+        repeat_penalty = (
+            config.REWARD_WEIGHTS["repeat_action"]
+            if config.REWARD_MODE != "reference" and repeated else 0.0
+        )
+        reward = float(reward) + repeat_penalty
         current_frame = self.reader.capture_gray()
         observation = max_frames(self._last_frame, current_frame)
         self._last_frame = current_frame
@@ -226,10 +335,42 @@ class MarioKartEnvironment:
         info = dict(info)
         info["telemetry"] = state
         info["action"] = action
-        info["action_index"] = action_index
+        info["duration"] = duration
+        info["duration_level"] = duration_level
+        info["action_index"] = executed_action_index
+        info["requested_action_index"] = requested_action_index
+        info["forced_action"] = forced_action
+        info["prestart"] = prestart
+        info["prestart_action_mask"] = (
+            self.prestart_action_mask and prestart
+        )
+        info["repeat_action"] = repeated
+        info["steering_direction"] = steering_direction
+        info["components"]["repeat_action"] = repeat_penalty
         self.last_info = info
+        self._last_steering_direction = steering_direction
+        self._episode_steps += 1
         return observation, reward, terminated, truncated, info
 
     @property
     def action_count(self):
-        return len(self.RACE_ACTIONS)
+        return len(self.RACE_ACTIONS) * len(self.ACTION_DURATIONS)
+
+    def decode_action(self, action_index):
+        """Map a flat Q-value index to (action name, duration in seconds)."""
+        if not 0 <= action_index < self.action_count:
+            raise IndexError(f"Action index out of range: {action_index}")
+        action_index = int(action_index)
+        durations = len(self.ACTION_DURATIONS)
+        action = self.RACE_ACTIONS[action_index // durations]
+        level = self.ACTION_DURATIONS[action_index % durations]
+        base, step = self.ACTION_DURATION_FORMULAS[action]
+        duration = base + level * step
+        return action, duration
+
+    def duration_level(self, action_index):
+        """Return the selected 1/2/3 duration level for a flat action."""
+        if not 0 <= action_index < self.action_count:
+            raise IndexError(f"Action index out of range: {action_index}")
+        durations = len(self.ACTION_DURATIONS)
+        return self.ACTION_DURATIONS[int(action_index) % durations]

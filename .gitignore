@@ -22,10 +22,12 @@ __pycache__/
 logs/
 runs/
 checkpoints/
+demonstrations/
 *.ckpt
 *.pt
 *.pth
 *.pkl
+*.npz
 
 # Temporary development artifacts
 .env

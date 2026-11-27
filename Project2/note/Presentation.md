@@ -12,7 +12,7 @@
 
 This week I completed the first major milestone of the Mario Kart reinforcement learning project: a working training interface between Python and mGBA on Windows.
 
-The environment can now save and reload a fair pre-start game state, execute discrete driving actions, read in-game telemetry, capture the native game screen, process it into a 100×100 grayscale observation, and return a standard interface:
+The environment can now save and reload a fair pre-start game state, execute discrete driving actions, read in-game telemetry, capture the native game screen, process it into a native 240×160 grayscale observation, and return a standard interface:
 
 ```text
 observation, reward, terminated, truncated, info
@@ -67,14 +67,12 @@ The driving actions were aligned with the previously verified button mappings:
 - Item, horn and pause actions: hold for a configurable duration
 - Confirm: Enter, matching the default mGBA setup
 
-The environment exposes eight discrete actions:
+The environment exposes six action combinations with three duration levels; turn/drift use 0.4, 0.5 and 0.6 seconds, while accelerate/reverse use 0.65, 0.8 and 0.95 seconds, for 18 discrete Q-values:
 
 ```text
-coast
 accelerate
 turn_left
 turn_right
-brake
 reverse
 drift_left
 drift_right
@@ -120,7 +118,7 @@ The final solution uses mGBA's native screenshot function:
 ```text
 native 240×160 RGB frame
 → grayscale
-→ 100×100 observation
+→ 240×160 grayscale observation
 ```
 
 This preserves the HUD, track and minimap. The GDI implementation remains as an optional backup, but it is not the default training path.
@@ -171,11 +169,13 @@ The reward is a sum of progress, race completion and penalty terms:
 reward =
     progress
   + lap
+  + coin
   + finish
   + wall
   + terrain
   + backwards
   + time
+  + speed
   + stuck
 ```
 
@@ -184,12 +184,18 @@ Current weights:
 | Component | Weight |
 | --- | ---: |
 | New checkpoint progress | `+1.0` |
-| Completed lap | `+5.0` |
+| Cross start line into lap 0 | `+2.0` |
+| Lost checkpoint progress | `-1.0 per progress unit` |
+| Completed lap | `+5.0 + 0.25 × lap number` |
+| Coin increase | `+0.1 per coin` |
 | Race finish | `+25.0` |
-| Collision | `-1.0` |
+| Collision | `-10.0` |
 | Unsafe terrain | `-0.25 / second` |
-| Wrong-way driving | `-0.5 / second` |
+| Wrong-way driving | `-2.5 / second` |
 | Racing time | `-0.05 / second` |
+| Signed forward speed | `+0.1` forward; `-0.5 × normalized speed` wrong-way |
+| Low speed | `-0.2 × ((300-speed)/300)^2 / second` |
+| Same-direction steering/drift | `-0.2 per decision` |
 | Stuck episode | `-2.0` |
 
 The reward avoids repeatedly rewarding the same checkpoint and gives a final bonus for completing the race. The weights are still provisional and will be tuned after the first DQN training runs.
@@ -259,8 +265,8 @@ Completed:
 - mGBA control and telemetry
 - save/load-based reset
 - native screen capture
-- 100×100 grayscale observations
-- eight discrete actions
+- native 240×160 grayscale observations
+- 18 discrete action/duration pairs
 - reward and termination interface
 - pre-start state validation
 - environment smoke test
@@ -270,8 +276,7 @@ Not yet completed:
 - a full multi-lap stability test
 - systematic finish, timeout, stuck and external-reset tests
 - optimization of PNG capture and control frequency
-- DQN network and replay buffer
-- training and evaluation loops
+- real mGBA training and policy evaluation
 
 ---
 
@@ -279,19 +284,18 @@ Not yet completed:
 
 1. Receive and address the external code review of `ReinforceLearning/src`.
 2. Add final edge-case tests for reset, finish and timeout behavior.
-3. Implement `agent.py` with a convolutional DQN.
-4. Implement `train.py` with epsilon exploration, replay memory, target updates, logging and checkpoints.
-5. Implement `evaluate.py` for independent evaluation.
-6. Train and evaluate a baseline on Peach Circuit.
-7. Add simulated input disturbances and train recovery behavior.
-8. Later, add the frame-prediction model and voice-guidance pipeline.
+3. Run a short smoke training with the implemented convolutional DQN.
+4. Tune training duration, action hold time and reward weights.
+5. Train and evaluate a baseline on Peach Circuit.
+6. Add simulated input disturbances and train recovery behavior.
+7. Later, add the frame-prediction model and voice-guidance pipeline.
 
 ---
 
 ## 11. Discussion Points for the Meeting
 
-- Is the current temporary action hold of `0.2–0.25 seconds` acceptable while the native screenshot path is still file-based?
-- Should the first DQN use the current eight actions, or a reduced action set excluding brake and reverse?
+- Is the current 4 Hz baseline with 1/2/3 duration levels and the new per-action timing formulas appropriate while the screenshot path is still file-based?
+- Should the first DQN use the current six action combinations, or restore brake or waiting behavior if starts become unstable?
 - Should the first training run start at Peach Circuit only, with the other tracks added after stable multi-lap completion?
 - Should the first policy use a single grayscale frame with a two-frame max, or a stacked multi-frame observation?
 - Which reward should be prioritized first: checkpoint progress, lap completion, or finishing position?

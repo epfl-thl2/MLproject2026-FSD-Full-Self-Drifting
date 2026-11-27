@@ -6,6 +6,6 @@
     "script": "lua:getReward"
   },
   "scripts": [
-    "script_test.lua"
+    "script_race.lua"
   ]
 }

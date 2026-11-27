@@ -9,38 +9,46 @@
 
 当前 telemetry 已做过人工校准，但 `TELEMETRY_VERIFIED` 仍保持 `False`，因此 reward 中的 `info["provisional"]` 目前仍表示“奖励尚未完成整场比赛级别的最终验证”。
 
-## 1. 总奖励公式
+## 1. 当前模式
 
-每一步的奖励是各分量之和：
+当前默认为：
+
+```text
+REWARD_MODE = "reference"
+```
+
+Reference 模式每步只计算以下核心项：
 
 ```text
 reward =
-    progress_reward
-  + lap_reward
-  + finish_reward
-  + wall_penalty
-  + terrain_penalty
-  + backwards_penalty
-  + time_penalty
-  + stuck_penalty
+    checkpoint_reward
+  + wall_event
+  + terrain_event
+  + backwards_event
+  + time_event
 ```
 
-没有触发的分量值为 0。
+这些事件都按游戏内 `time` 计时器触发，不使用 wall-clock 秒数。原来的 progress/start/lap/coin/speed/low_speed/repeat/no_progress/stuck 自定义项在 reference 模式下为 0。
 
-## 2. 当前权重
+## 2. Reference 权重与触发
 
-| 分量 | 权重 | 触发方式 |
+| 分量 | 数值 | 触发方式 |
 | --- | ---: | --- |
-| `progress` | `+1.0` | 每达到一个新的最大 checkpoint 进度 |
-| `lap` | `+5.0` | 每完成一圈，按新圈数增量计算 |
-| `finish` | `+25.0` | 比赛或 Time Trial 完成一次 |
-| `wall` | `-1.0` | 检测到一次新的碰撞 |
-| `terrain` | `-0.25 / 秒` | 在非安全地形上行驶 |
-| `backwards` | `-0.5 / 秒` | 逆行或车头方向错误 |
-| `time` | `-0.05 / 秒` | 比赛进行中的时间惩罚 |
-| `stuck` | `-2.0` | 连续卡住达到阈值，只触发一次 |
+| `checkpoint` | `checkpointValue × (1.4 - place/10)` | 新的 checkpoint；Time Trial 不乘 place |
+| `wall` | `0.0` | 当前碰撞惩罚已删除；事件仍用于统计和 earlyStop |
+| `terrain` | `-15.0` | 不安全地形且 `time` 跨越 50 的边界 |
+| `backwards` | `-2.0` | `isGoingBackwards>15` 且 `time` 跨越 10 的边界 |
+| `time` | `-1.0`，速度 >1080 时 `-0.5` | `race_state=115` 且 `time` 跨越 50 的边界 |
 
-权重定义在 `config.REWARD_WEIGHTS`。
+checkpoint 的基准值为：
+
+```text
+checkpointValue = floor(8700 / ((lapsize / 4) * 3))
+```
+
+Peach Circuit 的 `lapsize=29` 时为 `400`。比赛最后一名 `place=7` 时每个 checkpoint 约 `280`，因此进度奖励远大于单次 wall/backwards 事件。
+
+如果 `time` 的轮询跳过了精确的 `%10`/`%50` 时刻，代码用“相邻两个采样跨过边界”触发，避免因为控制频率较低而漏掉事件。
 
 ## 3. 圈数和 checkpoint
 
@@ -90,21 +98,62 @@ progress_reward = 1.0 * max(0, current_progress - best_progress)
 
 因此来回穿越同一个 checkpoint 不会反复得到正奖励。
 
-## 4. 圈数奖励
+### 起跑过线奖励
+
+从起跑线前的无效 `lap`（例如 `2005`）进入：
 
 ```text
-lap_reward = 5.0 * max(0, current_lap - best_lap)
+lap = 0
+cp = 0
+```
+
+时奖励：
+
+```text
++2.0
+```
+
+每个 episode 只触发一次。如果 reset 点已经是 `lap=0, cp=0`，视为比赛已经开始，不重复奖励。
+
+### 倒退 checkpoint 惩罚
+
+```text
+backtrack_penalty =
+    -1.0 × max(0, previous_progress - current_progress)
+```
+
+例如从 `cp=8` 回到 `cp=4`，progress 减少4，扣 `-4`。如果只是停在较低的 checkpoint 不再继续倒退，不会每一步重复扣。
+
+## 4. 圈数与金币奖励
+
+### 4.1 圈数奖励
+
+```text
+lap_reward =
+    Σ (5.0 + 0.25 × k)
+    for k = best_lap + 1 ... current_lap
 ```
 
 例如：
 
 ```text
-lap 0 → 1：+5
-lap 1 → 2：+5
-lap 2 → 3：+5
+lap 0 → 1：+5.25
+lap 1 → 2：+5.50
+lap 2 → 3：+5.75
 ```
 
-如果比赛结束时一次性从较低圈数跳到 `lap=3`，代码会补发中间增加的圈数奖励。
+如果比赛结束时一次性从较低圈数跳到 `lap=3`，代码会逐圈累加中间缺失的圈数奖励。
+
+### 4.2 金币奖励
+
+```text
+coin_reward = 0.1 × max(0, coins_t - coins_{t-1})
+```
+
+- 金币每增加 1，奖励 `+0.1`。
+- 一次增加多个金币，按增量累加。
+- 金币减少时奖励为 0，不额外惩罚；碰撞已经由 wall penalty 处理。
+- reset 后以加载状态中的金币数作为新 baseline。
 
 ## 5. 完赛奖励
 
@@ -127,17 +176,25 @@ race_state = 117 Time Trial 结束
 碰撞使用 `hit` 字段：
 
 ```text
-wall_penalty = -1.0
+wall_penalty = 0.0
 ```
 
 触发条件需要同时满足：
 
 - 上一帧 `hit != 1`；
 - 当前帧 `hit == 1`；
-- `boosting == 0`；
-- `speed < 600`。
+- 不再检查速度和 Boost 状态。
 
-其中 `speed < 600` 用来避免把高速 Boost 状态误判为撞墙。
+任何速度、任何 Boost 状态下的新碰撞都会扣 `-0.2`。连续接触如果 `hit` 一直保持为 1，只算一次；重新松开后再次触发 `0→1` 才视为新的碰撞。
+
+碰撞即时惩罚已删除，因此 `wall_penalty=0.0`。碰撞事件仍会被检测并记录，连续7次碰撞仍可触发 reference 的 earlyStop。训练日志仍记录：
+
+```text
+episode_return
+episode_components.wall
+```
+
+因此可以同时查看单步 reward 和累计回报，而不会把历史碰撞罚在每一步重复加入。
 
 ## 7. 地形惩罚
 
@@ -178,26 +235,150 @@ terrain_penalty = -0.25 * seconds
 当：
 
 ```text
-isGoingBackwards > 15
+signed_speed < 0
+或者 isGoingBackwards > 15
 ```
 
 视为方向错误或逆向行驶：
 
 ```text
-backwards_penalty = -0.5 * seconds
+backwards_penalty = -25.0 * seconds
 ```
 
-已观察到方向正常时通常为 0 或 8，方向错误时为 16 或 24。
+倒车时 `speed` 现在按有符号16位整数解码。例如：
+
+```text
+65280 → -256
+65296 → -240
+```
+
+`config.MEMORY_FIELDS["speed"]` 已从 `|u2` 改为 `|i2`，所以日志会直接显示：
+
+```text
+-256
+-240
+```
+
+reward 内部仍保留兼容转换：如果旧数据传入无符号值，会先转换为有符号速度。负的速度会被视为反向。
+
+### 有符号速度验证
+
+本次已重新生成 `state_reader.lua`，其 schema 为 `08a888fb86e5`。验证结果：
+
+```text
+00ff -> -256
+f0ff -> -16
+```
+
+在 `seconds=0.24`、`speed=-256`、`isGoingBackwards=0` 的测试中：
+
+```text
+backwards = -6.0000
+speed     = -0.0256
+low_speed = -0.0010
+```
+
+同一速度大小但方向为正常前进时，`speed` 分量为正。因此负速度现在既会触发反向累计罚，也会进入错误方向速度罚，不会被当成一个很大的无符号正速度。
+
+当前配置按论文口径处理方向：
+
+| `isGoingBackwards` | 分类 |
+| ---: | --- |
+| 0 | 方向正常 |
+| 8 | 方向正常 |
+| 16 | 方向错误 |
+| 24 | 方向错误 |
+
+因此只有 16 和 24 使用二值惩罚：
+
+```text
+0  → 0
+8  → 0
+16 → -25.0 / 秒
+24 → -25.0 / 秒
+```
+
+不把 `0→8→16→24` 解释为连续的反向程度，也不使用二次加权。
+
+### 方向门控奖励
+
+`start`、`progress`、`lap` 和 `finish` 奖励现在只在 `is_direction_forward=True` 时发放。该条件要求：
+
+```text
+isGoingBackwards <= 15
+且 signed_speed >= 0
+```
+
+这样可以避免车辆横向或逆向穿过起跑线时仍然获得 `start=+2`。如果方向错误，`backtrack`、`backwards` 和速度惩罚仍会正常计算；恢复到正常方向后，才重新允许前进类奖励。
 
 ## 9. 时间惩罚
 
 比赛处于有效状态时：
 
 ```text
-time_penalty = -0.05 * seconds
+time_penalty = -0.25 * seconds
 ```
 
 每次更新只对实际经过的比赛时间惩罚，不使用 `time % 50 == 0` 这种采样窗口写法。
+
+### 速度方向奖励
+
+```text
+normalized_speed = clamp(abs(signed_speed) / 1200, 0, 2)
+
+good_speed =
+    isGoingBackwards == 8 and signed_speed >= 300
+
+speed_reward =
+    +0.02 × normalized_speed × seconds  (good_speed = True)
+   -2.5  × normalized_speed × seconds  (good_speed = False)
+```
+
+只有 `isGoingBackwards=8` 且 signed speed 至少为 300 时，速度项才会产生正奖励；`0`、`16`、`24`、负速度以及低于300的速度都进入大罚项。速度奖励权重仍为 `0.02`，非8方向的惩罚系数为 `2.5`。
+
+### 低速二次惩罚
+
+```text
+speed = abs(signed_speed)
+deficit = max(0, 300 - speed) / 300
+
+low_speed_penalty = -0.2 × deficit² × seconds
+```
+
+例如：
+
+```text
+speed=0    → -0.2 / 秒
+speed=150  → -0.05 / 秒
+speed≥300  → 0
+```
+
+### 无进展 checkpoint 惩罚
+
+在有效比赛状态下，如果连续 20 秒没有在正常方向取得新的 checkpoint 进度，则扣：
+
+```text
+no_progress = -10.0
+```
+
+这是事件型惩罚，触发后重新开始计时；如果仍然高速绕圈但不推进 checkpoint，会继续周期性触发。普通的低速卡住仍由 `stuck` 处理。
+
+### 重复转向惩罚
+
+如果连续两个决策都选择左方向或都选择右方向：
+
+```text
+左：turn_left 或 drift_left
+右：turn_right 或 drift_right
+```
+
+则额外扣：
+
+```text
+repeat_action_penalty = -0.2
+```
+
+该惩罚按决策步应用，而不是按秒；`turn_left → drift_left` 这种动作名称变化但方向相同的情况也会触发。中间插入加速或倒车后，方向序列重新开始。连续直线加速不会被罚。当前训练动作空间已移除 coast 和 brake。
 
 ## 10. 卡住和超时
 
@@ -256,5 +437,31 @@ stuck_penalty = -2.0
 3. 反复穿越同一个 checkpoint 不会刷分。
 4. 起跑线前 `lap=2005` 不参与 progress 和 lap reward。
 5. 当前权重只是初始设计，尚未完成整场比赛级别的调参。
-6. 当前训练使用 `100×100` 灰度画面作为网络输入，遥测只用于 reward、done 和调试。
-7. 当前动作保持时间初始为 `0.2–0.25 秒`；这是为了补偿 PNG 截图和通信开销。后续优化截图后应重新评估这个时间。
+6. 当前训练使用原生 `240×160` 灰度画面作为网络输入，遥测只用于 reward、done 和调试。
+7. 当前基准控制频率设为 4 Hz；策略输出持续时间挡位 `1 / 2 / 3`。turn/drift 为 `0.4 / 0.5 / 0.6` 秒，accelerate/reverse 为 `0.65 / 0.8 / 0.95` 秒。实际 wall-clock 频率仍以训练日志的 `loop_hz` 为准。
+
+## 13. Reference Lua 原始系数
+
+本地 [script_race.lua](../Reference/MarioKartSuperCircuit-GbAdvance/script_race.lua:71) 和 [script_time_trial.lua](../Reference/MarioKartSuperCircuit-GbAdvance/script_time_trial.lua:71) 使用的是：
+
+```text
+wall_c      = -10
+terrain_c   = -15
+time_c      = -1
+backwards_c = -2
+```
+
+其中：
+
+- `backwards_c` 只在 `isGoingBackwards > 15` 且游戏 `time % 10 == 0` 时触发；
+- `terrain_c` 和 `time_c` 只在 `time % 50 == 0` 时触发；
+- 原始 Reference 的 `wall_c=-10` 只在新的 `hit` 事件、且 `boosting=0`、`speed<600` 时触发；本项目当前把该即时项覆盖为 `0.0`，但保留碰撞统计和 earlyStop。
+- checkpoint 进度奖励不是固定 `+1`，而是：
+
+```text
+checkpointValue = floor(8700 / ((lapsize / 4) * 3))
+```
+
+Peach Circuit 的 `lapsize=29` 时，`checkpointValue=400`；race 模式下还会乘以 `(1.4 - place/10)`。
+
+因此 Reference 的 checkpoint 奖励通常远大于单次墙/地形/逆向罚项。它的训练成功不能仅归因于罚函数系数，还依赖巨大的进度奖励、低频事件触发和 Gym Retro 的固定帧同步。直接把它的 `-2` 或用连续时间每秒罚移植到 mGBA 控制环，奖励尺度会完全不同。
