@@ -9,9 +9,11 @@ from datetime import datetime
 import torch
 
 import config
-from agent import load_policy, resolve_device
+from agent import DQNAgent, DQNSettings, resolve_device
 from enviroment import MarioKartEnvironment
+from fixed_mgba_env import FixedMGBAMarioKartEnv
 from observation import clear_temp_screenshots
+from retro_env import RetroMarioKartEnv
 
 
 def parse_args():
@@ -19,6 +21,13 @@ def parse_args():
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--max-steps", type=int, default=3000)
+    parser.add_argument("--backend", choices=("fixedmgba", "retro", "mgba"),
+                        default="fixedmgba")
+    parser.add_argument("--target-cp", type=int,
+                        default=config.CURRICULUM_TARGET_CP)
+    parser.add_argument("--full-race", action="store_true",
+                        help="Disable the curriculum early stop and evaluate "
+                             "the whole three-lap race")
     parser.add_argument("--log-interval", type=int, default=1)
     parser.add_argument("--device", default=config.TRAINING["device"])
     parser.add_argument("--keep-temp-images", action="store_true",
@@ -28,12 +37,37 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.full_race:
+        args.target_cp = None
     device = resolve_device(args.device)
-    network, checkpoint = load_policy(args.checkpoint, device=device)
+    checkpoint_file = torch.load(args.checkpoint, map_location="cpu")
+    checkpoint_settings = checkpoint_file.get("settings", {})
+    settings = DQNSettings(
+        features_dim=int(checkpoint_settings.get(
+            "features_dim", config.TRAINING["features_dim"]
+        )),
+        buffer_size=1,
+    )
     config.LOG_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     log_path = config.LOG_DIR / f"evaluate_{stamp}.jsonl"
-    env = MarioKartEnvironment()
+    if args.backend == "retro":
+        env = RetroMarioKartEnv(target_cp=args.target_cp)
+    elif args.backend == "fixedmgba":
+        env = FixedMGBAMarioKartEnv(target_cp=args.target_cp)
+    else:
+        env = MarioKartEnvironment(target_cp=args.target_cp)
+    agent = DQNAgent(
+        n_actions=env.action_count,
+        settings=settings,
+        device=device,
+    )
+    try:
+        checkpoint = agent.load(args.checkpoint, load_optimizer=False)
+    except (OSError, RuntimeError, ValueError) as error:
+        env.close()
+        print(f"Could not load DQN checkpoint: {error}", flush=True)
+        return 1
     checkpoint_actions = int(checkpoint.get("n_actions", -1))
     if checkpoint_actions != env.action_count:
         print(
@@ -95,18 +129,23 @@ def main():
         )
         env.close()
         return 1
-
-    def action_for(observation, allowed_actions):
-        tensor = torch.as_tensor(
-            observation, device=device, dtype=torch.float32
-        ).div_(255.0).unsqueeze(0).unsqueeze(0)
-        with torch.no_grad():
-            q_values = network(tensor)
-            if len(allowed_actions) != env.action_count:
-                mask = torch.full_like(q_values, float("-inf"))
-                mask[:, list(allowed_actions)] = q_values[:, list(allowed_actions)]
-                q_values = mask
-            return int(q_values.argmax(dim=1).item())
+    checkpoint_fixed = checkpoint.get("extra", {}).get(
+        "fixed_action_durations"
+    )
+    if (
+        checkpoint_fixed is not None
+        and dict(checkpoint_fixed) != dict(config.FIXED_ACTION_DURATIONS)
+    ):
+        print("Checkpoint fixed actions do not match the environment.",
+              flush=True)
+        env.close()
+        return 1
+    if int(checkpoint.get("action_history_size", -1)) != (
+            agent.online.action_history_size):
+        print("Checkpoint action-history size does not match the environment.",
+              flush=True)
+        env.close()
+        return 1
 
     print(f"Evaluation log: {log_path}", flush=True)
     print(f"Checkpoint actions: {checkpoint_actions}; environment actions: {env.action_count}",
@@ -127,6 +166,7 @@ def main():
             })
             for episode in range(args.episodes):
                 observation = env.reset()
+                agent.reset_history()
                 total_reward = 0.0
                 steps = 0
                 terminated = truncated = False
@@ -135,13 +175,24 @@ def main():
                 duration_counts = Counter()
                 duration_level_counts = Counter()
                 max_cp = 0
+                max_lap = -1
+                max_progress = None
                 last_metrics_time = time.monotonic()
                 last_metrics_step = 0
                 for step in range(args.max_steps):
-                    action = action_for(
-                        observation, env.available_action_indices()
+                    action = agent.select_action(
+                        observation,
+                        greedy=True,
+                        allowed_actions=env.available_action_indices(),
                     )
                     observation, reward, terminated, truncated, info = env.step(action)
+                    actual_action = int(info["action_index"])
+                    if actual_action != action:
+                        raise RuntimeError(
+                            "Environment executed a different action than DQN "
+                            f"selected: selected={action}, actual={actual_action}"
+                        )
+                    agent.commit_action(actual_action)
                     total_reward += float(reward)
                     steps += 1
                     state = info.get("telemetry", {})
@@ -149,6 +200,15 @@ def main():
                     duration_counts[info["duration"]] += 1
                     duration_level_counts[info.get("duration_level")] += 1
                     max_cp = max(max_cp, int(state.get("cp", 0)))
+                    lap = state.get("lap")
+                    if isinstance(lap, int) and 0 <= lap <= config.TOTAL_LAPS:
+                        max_lap = max(max_lap, lap)
+                    step_progress = info.get("progress")
+                    if step_progress is not None:
+                        max_progress = (
+                            step_progress if max_progress is None
+                            else max(max_progress, step_progress)
+                        )
                     now = time.monotonic()
                     elapsed = max(1e-9, now - last_metrics_time)
                     loop_hz = (
@@ -185,6 +245,7 @@ def main():
                             "speed": state.get("speed"),
                             "lap": state.get("lap"),
                             "cp": state.get("cp"),
+                            "progress": info.get("progress"),
                             "place": state.get("place"),
                             "coins": state.get("coins"),
                             "hit": state.get("hit"),
@@ -219,6 +280,11 @@ def main():
                     "lap": info.get("telemetry", {}).get("lap"),
                     "cp": info.get("telemetry", {}).get("cp"),
                     "max_cp": max_cp,
+                    "max_lap": max_lap,
+                    "max_progress": max_progress,
+                    "finished": bool(info.get("reason") == "finish"),
+                    "game_time": info.get("telemetry", {}).get("time"),
+                    "full_race": bool(args.full_race),
                     "place": info.get("telemetry", {}).get("place"),
                     "action_counts": dict(action_counts),
                     "duration_counts": dict(duration_counts),
@@ -228,7 +294,10 @@ def main():
                 print(
                     f"episode={episode} reward={total_reward:.3f} steps={steps} "
                     f"terminated={terminated} truncated={truncated} "
-                    f"max_cp={max_cp} actions={dict(action_counts)}",
+                    f"reason={reason} max_lap={max_lap} "
+                    f"max_progress={max_progress} max_cp={max_cp} "
+                    f"finished={info.get('reason') == 'finish'} "
+                    f"actions={dict(action_counts)}",
                     flush=True,
                 )
     except KeyboardInterrupt:

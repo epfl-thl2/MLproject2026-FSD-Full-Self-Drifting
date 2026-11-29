@@ -28,16 +28,16 @@ reward =
   + time_event
 ```
 
-这些事件都按游戏内 `time` 计时器触发，不使用 wall-clock 秒数。原来的 progress/start/lap/coin/speed/low_speed/repeat/no_progress/stuck 自定义项在 reference 模式下为 0。
+这些事件都按游戏内 `time` 计时器触发，不使用 wall-clock 秒数。`repeat_action` 作为额外的决策级行为惩罚在 reference 模式下同样生效；其余 progress/start/lap/coin/speed/low_speed/no_progress/stuck 自定义项在 reference 模式下为 0。
 
 ## 2. Reference 权重与触发
 
 | 分量 | 数值 | 触发方式 |
 | --- | ---: | --- |
 | `checkpoint` | `checkpointValue × (1.4 - place/10)` | 新的 checkpoint；Time Trial 不乘 place |
-| `wall` | `0.0` | 当前碰撞惩罚已删除；事件仍用于统计和 earlyStop |
+| `wall` | `-2.0` | 每个新的碰撞上升沿扣一次；事件仍用于统计和 earlyStop |
 | `terrain` | `-15.0` | 不安全地形且 `time` 跨越 50 的边界 |
-| `backwards` | `-2.0` | `isGoingBackwards>15` 且 `time` 跨越 10 的边界 |
+| `backwards` | `-20.0` | （`isGoingBackwards>15` 或 signed speed<0）且 `time` 跨越 10 的边界 |
 | `time` | `-1.0`，速度 >1080 时 `-0.5` | `race_state=115` 且 `time` 跨越 50 的边界 |
 
 checkpoint 的基准值为：
@@ -176,7 +176,7 @@ race_state = 117 Time Trial 结束
 碰撞使用 `hit` 字段：
 
 ```text
-wall_penalty = 0.0
+wall_penalty = -2.0
 ```
 
 触发条件需要同时满足：
@@ -185,9 +185,9 @@ wall_penalty = 0.0
 - 当前帧 `hit == 1`；
 - 不再检查速度和 Boost 状态。
 
-任何速度、任何 Boost 状态下的新碰撞都会扣 `-0.2`。连续接触如果 `hit` 一直保持为 1，只算一次；重新松开后再次触发 `0→1` 才视为新的碰撞。
+当前每次新的碰撞扣 `-2.0`。连续接触如果 `hit` 一直保持为 1 只记录一次；重新松开后再次触发 `0→1` 才视为新的碰撞。
 
-碰撞即时惩罚已删除，因此 `wall_penalty=0.0`。碰撞事件仍会被检测并记录，连续7次碰撞仍可触发 reference 的 earlyStop。训练日志仍记录：
+碰撞即时惩罚当前为 `wall_penalty=-2.0`。碰撞事件仍会被检测并记录，连续7次碰撞仍可触发 reference 的 earlyStop。训练日志仍记录：
 
 ```text
 episode_return
@@ -326,15 +326,19 @@ time_penalty = -0.25 * seconds
 ```text
 normalized_speed = clamp(abs(signed_speed) / 1200, 0, 2)
 
-good_speed =
-    isGoingBackwards == 8 and signed_speed >= 300
+forward_speed =
+    direction_forward and signed_speed >= 300
 
 speed_reward =
-    +0.02 × normalized_speed × seconds  (good_speed = True)
-   -2.5  × normalized_speed × seconds  (good_speed = False)
+    +1.0 × normalized_speed × seconds  (forward_speed = True)
+    0                                  (otherwise)
 ```
 
-只有 `isGoingBackwards=8` 且 signed speed 至少为 300 时，速度项才会产生正奖励；`0`、`16`、`24`、负速度以及低于300的速度都进入大罚项。速度奖励权重仍为 `0.02`，非8方向的惩罚系数为 `2.5`。
+正常方向且 signed speed 至少为 300 时连续奖励前进速度，速度奖励系数为 `1.0`。反向、错误方向和低于300的速度不再额外叠加一次速度罚，反向由 `backwards=-10` 单独处理。
+
+该 `speed` 分量当前已接入 Reference 模式，按每个决策对应的模拟时间计算；之前 Reference 重写期间只计算事件奖励，曾漏掉这一项。
+
+`reverse_left_turn` 和 `reverse_right_turn` 本身需要产生负速度改变车头，因此这两个动作执行时不触发 `backwards` 负速度罚。碰撞、地形和重复方向等其他惩罚仍然生效。
 
 ### 低速二次惩罚
 
@@ -365,20 +369,20 @@ no_progress = -10.0
 
 ### 重复转向惩罚
 
-如果连续两个决策都选择左方向或都选择右方向：
+如果连续选择同一个转向方向：
 
 ```text
 左：turn_left 或 drift_left
 右：turn_right 或 drift_right
 ```
 
-则额外扣：
+第 1 次和第 2 次同方向动作不罚；第 3 次及以后每次扣：
 
 ```text
-repeat_action_penalty = -0.2
+repeat_action_penalty = -100.0
 ```
 
-该惩罚按决策步应用，而不是按秒；`turn_left → drift_left` 这种动作名称变化但方向相同的情况也会触发。中间插入加速或倒车后，方向序列重新开始。连续直线加速不会被罚。当前训练动作空间已移除 coast 和 brake。
+该规则给正常过弯保留两次连续转向的宽限，只惩罚真正持续绕一个方向。中间插入加速或倒车会清空连续计数；换到反方向则从第 1 次重新计数。当前训练已禁用 drift，只保留固定 0.5 秒的左右转。
 
 ## 10. 卡住和超时
 
@@ -438,7 +442,7 @@ stuck_penalty = -2.0
 4. 起跑线前 `lap=2005` 不参与 progress 和 lap reward。
 5. 当前权重只是初始设计，尚未完成整场比赛级别的调参。
 6. 当前训练使用原生 `240×160` 灰度画面作为网络输入，遥测只用于 reward、done 和调试。
-7. 当前基准控制频率设为 4 Hz；策略输出持续时间挡位 `1 / 2 / 3`。turn/drift 为 `0.4 / 0.5 / 0.6` 秒，accelerate/reverse 为 `0.65 / 0.8 / 0.95` 秒。实际 wall-clock 频率仍以训练日志的 `loop_hz` 为准。
+7. 当前有效动作空间为 5 个：accelerate 只按 A，固定 `0.8 s`；turn_left/turn_right 分别为 `A+Left`/`A+Right`，reverse_left_turn/reverse_right_turn 分别为 `Down+B+Right`/`Down+B+Left`，四种转向均为 `0.6 s`。独立 reverse、drift_left、drift_right 已禁用。训练行为由 50% 模型概率和 50% 均匀探索概率混合；五个动作都可用时，最终单动作概率范围为 `[0.10, 0.60]`。实际 wall-clock 频率仍以训练日志的 `loop_hz` 为准。
 
 ## 13. Reference Lua 原始系数
 
@@ -455,7 +459,7 @@ backwards_c = -2
 
 - `backwards_c` 只在 `isGoingBackwards > 15` 且游戏 `time % 10 == 0` 时触发；
 - `terrain_c` 和 `time_c` 只在 `time % 50 == 0` 时触发；
-- 原始 Reference 的 `wall_c=-10` 只在新的 `hit` 事件、且 `boosting=0`、`speed<600` 时触发；本项目当前把该即时项覆盖为 `0.0`，但保留碰撞统计和 earlyStop。
+- 原始 Reference 的 `wall_c=-10` 只在新的 `hit` 事件、且 `boosting=0`、`speed<600` 时触发；本项目当前把该即时项覆盖为 `-2.0`，同时保留碰撞统计和 earlyStop。
 - checkpoint 进度奖励不是固定 `+1`，而是：
 
 ```text

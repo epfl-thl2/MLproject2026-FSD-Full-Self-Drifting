@@ -21,6 +21,12 @@ def parse_args():
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--max-steps", type=int, default=3000)
+    parser.add_argument("--target-cp", type=int,
+                        default=config.CURRICULUM_TARGET_CP,
+                        help="Stop successfully when lap 0 reaches this cp")
+    parser.add_argument("--full-race", action="store_true",
+                        help="Disable the curriculum early stop and evaluate "
+                             "the whole three-lap race")
     parser.add_argument("--device", default=config.PPO_TRAINING["device"])
     parser.add_argument("--backend", choices=("fixedmgba", "retro", "mgba"),
                         default="fixedmgba",
@@ -32,6 +38,8 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.full_race:
+        args.target_cp = None
     device = resolve_device(args.device)
     checkpoint = torch.load(args.checkpoint, map_location="cpu")
     checkpoint_settings = checkpoint.get("settings", {})
@@ -41,11 +49,11 @@ def main():
         )),
     )
     if args.backend == "retro":
-        env = RetroMarioKartEnv()
+        env = RetroMarioKartEnv(target_cp=args.target_cp)
     elif args.backend == "fixedmgba":
-        env = FixedMGBAMarioKartEnv()
+        env = FixedMGBAMarioKartEnv(target_cp=args.target_cp)
     else:
-        env = MarioKartEnvironment()
+        env = MarioKartEnvironment(target_cp=args.target_cp)
     agent = PPOAgent(
         n_actions=env.action_count,
         settings=settings,
@@ -81,6 +89,54 @@ def main():
               flush=True)
         env.close()
         return 1
+    fixed_durations = extra.get("fixed_action_durations")
+    if (
+        fixed_durations is not None
+        and dict(fixed_durations) != dict(config.FIXED_ACTION_DURATIONS)
+    ):
+        print("PPO checkpoint fixed actions do not match environment.",
+              flush=True)
+        env.close()
+        return 1
+    # A policy trained without the scalar observation vector cannot be driven
+    # with one, and vice versa.
+    trained_feature_dim = extra.get("observation_feature_dim")
+    if (
+        trained_feature_dim is not None
+        and int(trained_feature_dim) != config.OBSERVATION_FEATURE_DIM
+    ):
+        print(
+            f"PPO checkpoint expects {int(trained_feature_dim)} observation "
+            f"features; this environment provides "
+            f"{config.OBSERVATION_FEATURE_DIM}.",
+            flush=True,
+        )
+        env.close()
+        return 1
+    # The duration rule depends on the previous executed action, so a policy
+    # trained under the old rule would be driven with timings it never saw.
+    trained_rule = extra.get("action_duration_rule_version")
+    if (
+        trained_rule is not None
+        and int(trained_rule) != config.ACTION_DURATION_RULE_VERSION
+    ):
+        print(
+            f"PPO checkpoint uses action-duration rule {int(trained_rule)}; "
+            f"this environment uses rule "
+            f"{config.ACTION_DURATION_RULE_VERSION}.",
+            flush=True,
+        )
+        env.close()
+        return 1
+    # Greedy evaluation reads the policy logits, not the exploration mixture,
+    # so a checkpoint trained with a different mix is still evaluable.
+    exploration_mix = extra.get("policy_exploration_mix")
+    if exploration_mix is not None:
+        print(
+            f"Checkpoint exploration mix was {float(exploration_mix):.3f}; "
+            "deterministic evaluation ignores it.",
+            flush=True,
+        )
 
     config.LOG_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -104,9 +160,15 @@ def main():
     try:
         for episode in range(args.episodes):
             observation = env.reset()
+            features = env.last_features
+            agent.reset_history()
             total_reward = 0.0
             action_counts = Counter()
             max_cp = 0
+            max_lap = -1
+            max_progress = None
+            free_decisions = 0
+            free_accel = 0
             terminated = truncated = False
             info = {}
             for step in range(args.max_steps):
@@ -120,13 +182,34 @@ def main():
                     allowed_actions=allowed,
                     forced_action=forced_action,
                     deterministic=True,
+                    features=features,
                 )
                 observation, reward, terminated, truncated, info = env.step(action)
+                features = info["features"]
                 total_reward += float(reward)
                 state = info.get("telemetry", {})
                 actual_action = int(info["action_index"])
+                if actual_action != action:
+                    raise RuntimeError(
+                        "Environment executed a different action than the "
+                        f"policy selected: selected={action}, actual={actual_action}"
+                    )
                 action_counts[info["action"]] += 1
+                forced = bool(info.get("forced_action", False))
+                if not forced and len(env.available_action_indices()) > 1:
+                    free_decisions += 1
+                    if info["action"] == "accelerate":
+                        free_accel += 1
                 max_cp = max(max_cp, int(state.get("cp", 0) or 0))
+                lap = state.get("lap")
+                if isinstance(lap, int) and 0 <= lap <= config.TOTAL_LAPS:
+                    max_lap = max(max_lap, lap)
+                step_progress = info.get("progress")
+                if step_progress is not None:
+                    max_progress = (
+                        step_progress if max_progress is None
+                        else max(max_progress, step_progress)
+                    )
                 if step % args.log_interval == 0:
                     write_event({
                         "type": "step",
@@ -143,10 +226,19 @@ def main():
                             "prestart_action_mask"
                         ),
                         "direction_forward": info.get("direction_forward"),
+                        "isGoingBackwards": info.get(
+                            "isGoingBackwards", state.get("isGoingBackwards")
+                        ),
+                        "backwards_streak": info.get("backwards_streak"),
+                        "race_state": state.get("race_state"),
+                        "components": dict(info.get("components", {})),
                         "no_progress_seconds": info.get(
                             "no_progress_seconds"
                         ),
                         "duration": info.get("duration"),
+                        "requested_frames": info.get("requested_frames"),
+                        "frames_executed": info.get("frames_executed"),
+                        "previous_action": info.get("previous_action"),
                         "duration_level": info.get("duration_level"),
                         "reward": float(reward),
                         "total_reward": total_reward,
@@ -155,6 +247,9 @@ def main():
                         "speed": state.get("speed"),
                         "lap": state.get("lap"),
                         "cp": state.get("cp"),
+                        "progress": info.get("progress"),
+                        "frame_start": info.get("frame_start"),
+                        "frame_end": info.get("frame_end"),
                         "place": state.get("place"),
                         "coins": state.get("coins"),
                         "hit": state.get("hit"),
@@ -188,13 +283,26 @@ def main():
                 "lap": info.get("telemetry", {}).get("lap"),
                 "cp": info.get("telemetry", {}).get("cp"),
                 "max_cp": max_cp,
+                "max_lap": max_lap,
+                "max_progress": max_progress,
+                "finished": bool(reason == "finish"),
+                "game_time": info.get("telemetry", {}).get("time"),
+                "full_race": bool(args.full_race),
+                "free_decisions": free_decisions,
+                "free_accel": free_accel,
+                "free_accel_ratio": (
+                    free_accel / free_decisions if free_decisions else None
+                ),
                 "place": info.get("telemetry", {}).get("place"),
                 "action_counts": dict(action_counts),
             })
             print(
                 f"episode={episode} reward={total_reward:.3f} steps={step + 1} "
                 f"terminated={terminated} truncated={truncated} "
-                f"max_cp={max_cp} actions={dict(action_counts)}",
+                f"reason={reason} max_lap={max_lap} "
+                f"max_progress={max_progress} max_cp={max_cp} "
+                f"finished={reason == 'finish'} "
+                f"actions={dict(action_counts)}",
                 flush=True,
             )
     except KeyboardInterrupt:

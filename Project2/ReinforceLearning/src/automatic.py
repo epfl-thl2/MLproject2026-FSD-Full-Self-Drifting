@@ -181,6 +181,16 @@ def turn_right(seconds=0.2, interrupt=None):
     press_buttons("a", "right", seconds=seconds, interrupt=interrupt)
 
 
+def reverse_left_turn(seconds=0.2, interrupt=None):
+    """Reverse while steering right, producing a left turn in reverse."""
+    press_buttons("down", "b", "right", seconds=seconds, interrupt=interrupt)
+
+
+def reverse_right_turn(seconds=0.2, interrupt=None):
+    """Reverse while steering left, producing a right turn in reverse."""
+    press_buttons("down", "b", "left", seconds=seconds, interrupt=interrupt)
+
+
 def brake(seconds=0.2, interrupt=None):
     """Hold Z (GBA B) to brake."""
     press_buttons("b", seconds=seconds, interrupt=interrupt)

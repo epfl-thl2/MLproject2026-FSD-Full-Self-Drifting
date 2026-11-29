@@ -89,13 +89,149 @@ def checkpoint_span(state):
 
 
 def race_progress(state):
-    """Candidate unwrapped checkpoint index; None means uncalibrated data."""
+    """Raw unwrapped checkpoint index; None means uncalibrated data.
+
+    This is only a candidate value. It is NOT monotonic across a lap boundary:
+    the game increments ``lap`` a few frames before resetting ``cp``, so
+    ``(lap=1, cp=28)`` computes ``1 * span + 28`` and credits a lap that has not
+    been driven. Use :class:`RaceProgressTracker` for reward, curriculum and
+    logging; keep this helper for raw diagnostics only.
+    """
     span = checkpoint_span(state)
     if span is None or not 0 <= state["lap"] <= config.TOTAL_LAPS:
         return None
     if not 0 <= state["cp"] < span:
         return None
     return state["lap"] * span + state["cp"]
+
+
+class RaceProgressTracker:
+    """Accumulate lap-aware progress from confirmed lap and gate events.
+
+    ``race_progress()`` mis-scores the frame window where the lap counter has
+    advanced but the checkpoint number still holds the previous lap's value.
+    A teacher trace shows the sequence ``(0, 28) -> (1, 28) -> (1, 0) -> (1, 4)``
+    where only the third reading is the real start of lap 1.
+
+    The tracker keeps the last accepted ``(lap, cp)`` pair. On a lap change it
+    records the checkpoint number belonging to the finished lap and, until a
+    reading arrives that is clearly smaller, reports the new lap's start. This
+    also covers samplers that skip the intermediate frames entirely.
+    """
+
+    def __init__(self, span=None):
+        self.span = span
+        self.reset(span=span)
+
+    def reset(self, span=None):
+        """Clear the event history; keep a known span if none is supplied."""
+        if span is not None:
+            self.span = span
+        self.lap = None
+        self.cp = None
+        self.progress = None
+        self.lap_events = 0
+        self.gate_events = 0
+        self._stale_cp = None
+
+    def _resolve_span(self, state):
+        if self.span is not None:
+            return self.span
+        span = checkpoint_span(state)
+        if span is not None:
+            self.span = span
+        return span
+
+    def update(self, state):
+        """Feed one telemetry snapshot; return accumulated progress or None."""
+        span = self._resolve_span(state)
+        if span is None:
+            return None
+        lap = state.get("lap")
+        cp = state.get("cp")
+        if lap is None or cp is None:
+            return self.progress
+        lap, cp = int(lap), int(cp)
+        if not 0 <= lap <= config.TOTAL_LAPS or not 0 <= cp < span:
+            return self.progress
+
+        if self.lap is None:
+            self.lap, self.cp = lap, cp
+            self.progress = lap * span + cp
+            return self.progress
+
+        if lap > self.lap:
+            # The lap counter moved before the checkpoint number reset.
+            self._stale_cp = self.cp
+            self.lap, self.cp = lap, 0
+            self.progress = lap * span
+            self.lap_events += 1
+        elif lap < self.lap:
+            # Rewound across the line (reverse) or the race was restarted.
+            self.lap, self.cp = lap, 0
+            self.progress = lap * span
+
+        if self._stale_cp:
+            if cp >= self._stale_cp:
+                # Still the previous lap's carry-over checkpoint number.
+                return self.progress
+            self._stale_cp = None
+
+        if cp != self.cp:
+            self.gate_events += 1
+        self.cp = cp
+        self.progress = self.lap * span + cp
+        return self.progress
+
+
+def _signed_speed(raw):
+    """Decode a raw speed field that may arrive as unsigned 16-bit."""
+    raw = int(raw or 0)
+    return raw - 65536 if raw >= 32768 else raw
+
+
+def observation_features(state, progress=None, no_progress_seconds=0.0):
+    """Return the scalar observation vector that accompanies the frame.
+
+    The CNN only sees pixels, so it cannot distinguish standing still from
+    800 km/h, nor learn where it is on the course. These six normalised values
+    are concatenated with the visual features instead.
+    """
+    speed = _signed_speed(state.get("speed", 0))
+    heading = float(state.get("isGoingBackwards", 0) or 0)
+    lap = state.get("lap", 0)
+    # Before the start line the lap field holds a nonsense value (2005).
+    lap = (
+        int(lap)
+        if isinstance(lap, int) and 0 <= lap <= config.TOTAL_LAPS
+        else 0
+    )
+    gate_progress = 0.0 if progress is None else float(progress)
+    stalled = float(no_progress_seconds) / config.REFERENCE_REWARD[
+        "no_progress_seconds"
+    ]
+    values = (
+        max(-1.0, min(2.0, speed / config.SPEED_NORM)),
+        max(0.0, min(1.0, heading / 24.0)),
+        max(0.0, min(1.0, gate_progress / config.MAX_RACE_PROGRESS)),
+        max(0.0, min(1.0, lap / config.TOTAL_LAPS)),
+        max(0.0, min(1.0, float(state.get("time", 0) or 0) / config.TIME_NORM)),
+        max(0.0, min(1.0, stalled)),
+    )
+    return np.asarray(values, dtype=np.float32)
+
+
+def progress_report(tracker):
+    """Summarise a tracker for episode-level training and evaluation logs."""
+    if tracker is None:
+        return {}
+    return {
+        "progress": tracker.progress,
+        "lap": tracker.lap,
+        "cp": tracker.cp,
+        "lap_events": tracker.lap_events,
+        "gate_events": tracker.gate_events,
+    }
 
 
 def write_lua_bridge(path=config.LUA_PATH, host=config.HOST, port=config.PORT,

@@ -13,6 +13,7 @@ Typical use:
 """
 
 import argparse
+from collections import Counter
 import ctypes
 from pathlib import Path
 import time
@@ -148,6 +149,14 @@ def record(args):
         output,
         observations=np.stack(observations).astype(np.uint8),
         actions=np.asarray(actions, dtype=np.int64),
+        # Store the names too: flat indices alone are ambiguous when the action
+        # table changes between recorder versions.
+        action_names=np.asarray([
+            MarioKartEnvironment.RACE_ACTIONS[
+                index // len(config.ACTION_DURATIONS)
+            ]
+            for index in actions
+        ]),
         duration_levels=np.asarray(levels, dtype=np.int64),
         timestamps=np.asarray(timestamps, dtype=np.float32),
         speeds=np.asarray(speeds, dtype=np.int32),
@@ -182,16 +191,22 @@ def train(args):
     datasets = [np.load(path) for path in data_paths]
     observation_parts = []
     action_parts = []
+    previous_action_parts = []
     for data in datasets:
         data_observations = data["observations"].astype(np.uint8)
         data_actions = data["actions"].astype(np.int64)
+        data_previous_actions = np.zeros_like(data_actions)
+        if len(data_actions) > 1:
+            data_previous_actions[1:] = data_actions[:-1]
         if "teacher_mask" in data:
             mask = data["teacher_mask"].astype(np.bool_)
             data_observations = data_observations[mask]
             data_actions = data_actions[mask]
+            data_previous_actions = data_previous_actions[mask]
         if len(data_actions):
             observation_parts.append(data_observations)
             action_parts.append(data_actions)
+            previous_action_parts.append(data_previous_actions)
     if not action_parts:
         print(
             "No teacher-corrected samples found; DAgger files with all "
@@ -205,9 +220,42 @@ def train(args):
     actions = np.concatenate(
         action_parts
     )
+    previous_actions = np.concatenate(
+        previous_action_parts
+    )
     if len(actions) == 0:
         print("Demonstration file contains no actions.", flush=True)
         return 1
+
+    # Older recorders could emit labels such as ``reverse`` or ``drift_left``
+    # that no longer exist, encoded as a flat index into a different table.
+    # Indices outside the current table cannot be mapped back to a driving
+    # action, so count them and drop only those samples.
+    duration_count = len(config.ACTION_DURATIONS)
+    n_actions = len(MarioKartEnvironment.RACE_ACTIONS) * duration_count
+    mappable = (actions >= 0) & (actions < n_actions)
+    unmappable = int((~mappable).sum())
+    if unmappable:
+        print(
+            f"Dropped {unmappable} demonstration sample(s) whose action index "
+            f"is outside the current {n_actions}-action table; re-record the "
+            "behavior they represent.",
+            flush=True,
+        )
+        observations = observations[mappable]
+        actions = actions[mappable]
+        previous_actions = previous_actions[mappable]
+    if len(actions) == 0:
+        print(
+            "No demonstration sample maps to the current action table.",
+            flush=True,
+        )
+        return 1
+    counts = Counter(
+        MarioKartEnvironment.RACE_ACTIONS[int(index) // duration_count]
+        for index in actions
+    )
+    print(f"Usable demonstration actions: {dict(counts)}", flush=True)
 
     device = resolve_device(args.device)
     settings = PPOSettings(features_dim=args.features_dim)
@@ -271,9 +319,17 @@ def train(args):
             batch_obs = torch.as_tensor(
                 observations[batch_indices], device=device, dtype=torch.float32
             ).div_(255.0).unsqueeze_(1)
+            batch_history = nn.functional.one_hot(
+                torch.as_tensor(
+                    previous_actions[batch_indices],
+                    device=device,
+                    dtype=torch.long,
+                ),
+                num_classes=network.n_actions,
+            ).to(dtype=torch.float32)
             batch_actions = tensor_actions[batch_indices]
             combination_logits, duration_logits, _ = network.separate_logits(
-                batch_obs
+                batch_obs, batch_history
             )
             batch_combinations = combination_labels[batch_indices]
             batch_durations = duration_labels[batch_indices]
@@ -324,6 +380,7 @@ def train(args):
         "n_actions": network.n_actions,
         "n_combinations": network.n_combinations,
         "n_durations": network.n_durations,
+        "action_history_size": network.action_history_size,
         "factorized_actor": True,
         "observation_shape": config.OBSERVATION_SHAPE,
         "settings": vars(settings),

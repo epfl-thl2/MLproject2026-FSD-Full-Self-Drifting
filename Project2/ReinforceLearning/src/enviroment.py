@@ -6,7 +6,7 @@ import time
 import automatic
 import config
 from observation import ObservationReader, max_frames, write_lua_bridge
-from reward import RewardCalculator
+from reward import RewardCalculator, repeat_steering_penalty
 
 
 TAP_ACTIONS = {
@@ -27,6 +27,8 @@ HOLD_ACTIONS = {
     "turn_right": automatic.turn_right,
     "brake": automatic.brake,
     "reverse": automatic.reverse,
+    "reverse_left_turn": automatic.reverse_left_turn,
+    "reverse_right_turn": automatic.reverse_right_turn,
     "drift_left": automatic.drift_left,
     "drift_right": automatic.drift_right,
 }
@@ -60,20 +62,24 @@ class MarioKartEnvironment:
         "accelerate",
         "turn_left",
         "turn_right",
-        "reverse",
-        "drift_left",
-        "drift_right",
+        "reverse_left_turn",
+        "reverse_right_turn",
+        "disabled",
     )
     ACTION_DURATIONS = config.ACTION_DURATIONS
     ACTION_DURATION_FORMULAS = config.ACTION_DURATION_FORMULAS
     ACTION_DURATION_MULTIPLIERS = config.ACTION_DURATION_MULTIPLIERS
-    # accelerate index 0 -> level 1 -> 0.5 + 1 * 0.15 = 0.65 s.
-    FORCED_FIRST_ACTION_INDEX = 0
+    # accelerate uses the fixed level configured in config.py.
+    FORCED_FIRST_ACTION_INDEX = (
+        config.FIXED_ACTION_DURATION_LEVELS["accelerate"] - 1
+    )
 
     def __init__(self, hold_seconds=0.2, show_window=True, reader=None,
                  reward_calculator=None, connect_timeout=config.CONNECT_TIMEOUT,
                  action_seconds=config.ACTION_SECONDS, force_first_action=True,
-                 prestart_action_mask=True):
+                 prestart_action_mask=True, target_cp=None):
+        self.target_cp = target_cp
+        self.target_progress = target_cp
         self.hold_seconds = hold_seconds
         self.action_seconds = action_seconds
         self.force_first_action = bool(force_first_action)
@@ -87,9 +93,14 @@ class MarioKartEnvironment:
         self.connected = bool(reader is not None and reader.client is not None)
         self._last_frame = None
         self._last_steering_direction = None
+        self._steering_streak = 0
         self._episode_steps = 0
+        self._last_executed_action = None
         self.last_state = None
         self.last_info = None
+        self.last_features = np.zeros(
+            config.OBSERVATION_FEATURE_DIM, dtype=np.float32
+        )
 
     def _check_window_mode(self):
         if not self.show_window:
@@ -199,9 +210,13 @@ class MarioKartEnvironment:
         self.reward.reset(state)
         self._last_frame = second
         self._last_steering_direction = None
+        self._steering_streak = 0
         self._episode_steps = 0
+        # A new episode has no predecessor, so its first throttle is 0.8 s.
+        self._last_executed_action = None
         self.last_state = state
         self.last_info = None
+        self.last_features = self.reward.features(state)
         return max_frames(first, second)
 
     def reset_via_menu(self, paused=False):
@@ -268,11 +283,33 @@ class MarioKartEnvironment:
         return self.force_first_action and self._episode_steps == 0
 
     def available_action_indices(self):
-        """Restrict the launch phase to accelerating and normal steering."""
-        if not self.prestart_action_mask or not self.is_prestart():
-            return tuple(range(self.action_count))
-        combinations = len(self.RACE_ACTIONS) - 3  # accelerate/left/right
-        return tuple(range(combinations * len(self.ACTION_DURATIONS)))
+        """Force the launch action, then expose every enabled race action."""
+        if self.first_action_pending:
+            return (self.FORCED_FIRST_ACTION_INDEX,)
+        return self.racing_action_indices()
+
+    def racing_action_indices(self):
+        """Return enabled race actions independently of temporary masks."""
+        combinations = range(len(self.RACE_ACTIONS))
+        duration_count = len(self.ACTION_DURATIONS)
+        fixed_offset = config.FIXED_STEERING_DURATION_LEVEL - 1
+        allowed = []
+        for combination in combinations:
+            action = self.RACE_ACTIONS[combination]
+            if action not in config.ENABLED_ACTIONS:
+                continue
+            if action in config.FIXED_ACTION_DURATION_LEVELS:
+                offsets = (
+                    config.FIXED_ACTION_DURATION_LEVELS[action] - 1,
+                )
+            elif action in config.STEERING_ACTIONS:
+                offsets = (fixed_offset,)
+            else:
+                offsets = range(duration_count)
+            allowed.extend(
+                combination * duration_count + offset for offset in offsets
+            )
+        return tuple(allowed)
 
     def exploration_action_weights(self):
         """Return weighted random-action probabilities for allowed actions."""
@@ -280,11 +317,18 @@ class MarioKartEnvironment:
         durations = len(self.ACTION_DURATIONS)
         weights = {}
         for combination_index, action in enumerate(self.RACE_ACTIONS):
+            if action not in config.ENABLED_ACTIONS:
+                continue
             group_weight = config.EXPLORATION_ACTION_WEIGHTS.get(action, 0.0)
-            for duration_index in range(durations):
-                action_index = combination_index * durations + duration_index
-                if action_index in allowed:
-                    weights[action_index] = group_weight / durations
+            group_indices = [
+                combination_index * durations + duration_index
+                for duration_index in range(durations)
+                if combination_index * durations + duration_index in allowed
+            ]
+            if not group_indices:
+                continue
+            for action_index in group_indices:
+                weights[action_index] = group_weight / len(group_indices)
         if not any(weights.values()):
             return {action_index: 1.0 for action_index in allowed}
         total = sum(weights.values())
@@ -308,26 +352,42 @@ class MarioKartEnvironment:
                 f"allowed={self.available_action_indices()}"
             )
         prestart = self.is_prestart()
-        action, duration = self.decode_action(executed_action_index)
+        # Resolve the duration only after the forced-launch substitution, so the
+        # timing rule sees the action that will really run.
+        action, duration = self.decode_action(
+            executed_action_index, self._last_executed_action
+        )
         duration_level = self.duration_level(executed_action_index)
         self.hold(action, seconds=duration, interrupt=interrupt)
         state = self.reader.read()
-        reward, terminated, truncated, info = self.reward.update(state)
-        if action.endswith("left"):
-            steering_direction = "left"
-        elif action.endswith("right"):
-            steering_direction = "right"
-        else:
-            steering_direction = None
-        repeated = (
-            steering_direction is not None
-            and steering_direction == self._last_steering_direction
+        reward, terminated, truncated, info = self.reward.update(
+            state, action=action
         )
-        repeat_penalty = (
-            config.REWARD_WEIGHTS["repeat_action"]
-            if config.REWARD_MODE != "reference" and repeated else 0.0
+        repeat_penalty, repeated, steering_direction, steering_streak = (
+            repeat_steering_penalty(
+                self._last_steering_direction,
+                self._steering_streak,
+                action,
+            )
         )
         reward = float(reward) + repeat_penalty
+        progress = self.reward.progress_tracker.progress
+        target_reached = (
+            self.target_progress is not None
+            and progress is not None
+            and progress >= self.target_progress
+        )
+        if not terminated and not truncated and target_reached:
+            reward += config.CURRICULUM_TARGET_REWARD
+            terminated = True
+            info = dict(info)
+            info["reason"] = "target_cp_reached"
+            info["curriculum_reward"] = config.CURRICULUM_TARGET_REWARD
+            components_with_target = dict(info.get("components", {}))
+            components_with_target["curriculum"] = (
+                config.CURRICULUM_TARGET_REWARD
+            )
+            info["components"] = components_with_target
         current_frame = self.reader.capture_gray()
         observation = max_frames(self._last_frame, current_frame)
         self._last_frame = current_frame
@@ -346,26 +406,45 @@ class MarioKartEnvironment:
         )
         info["repeat_action"] = repeated
         info["steering_direction"] = steering_direction
+        info["steering_streak"] = steering_streak
+        info["target_cp"] = self.target_cp
+        info["target_progress"] = self.target_progress
+        info["target_reached"] = target_reached
+        info["progress"] = progress
+        info["lap"] = state.get("lap")
+        info["cp"] = state.get("cp")
+        info["requested_frames"] = config.action_frames(duration)
+        info["previous_action"] = self._last_executed_action
+        info["features"] = self.reward.features(state)
         info["components"]["repeat_action"] = repeat_penalty
         self.last_info = info
         self._last_steering_direction = steering_direction
+        self._steering_streak = steering_streak
+        self._last_executed_action = action
+        self.last_features = info["features"]
         self._episode_steps += 1
         return observation, reward, terminated, truncated, info
+
+    def advance_target(self, increment=config.CURRICULUM_CP_INCREMENT):
+        if self.target_progress is None:
+            self.target_progress = increment
+        else:
+            self.target_progress += int(increment)
+        self.target_cp = self.target_progress
+        return self.target_progress
 
     @property
     def action_count(self):
         return len(self.RACE_ACTIONS) * len(self.ACTION_DURATIONS)
 
-    def decode_action(self, action_index):
+    def decode_action(self, action_index, previous_action=None):
         """Map a flat Q-value index to (action name, duration in seconds)."""
         if not 0 <= action_index < self.action_count:
             raise IndexError(f"Action index out of range: {action_index}")
         action_index = int(action_index)
         durations = len(self.ACTION_DURATIONS)
         action = self.RACE_ACTIONS[action_index // durations]
-        level = self.ACTION_DURATIONS[action_index % durations]
-        base, step = self.ACTION_DURATION_FORMULAS[action]
-        duration = base + level * step
+        duration = config.resolve_action_duration(action, previous_action)
         return action, duration
 
     def duration_level(self, action_index):

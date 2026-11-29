@@ -136,11 +136,13 @@ def main():
     deadline = start + args.seconds
     try:
         observation = env.reset()
+        agent.reset_history()
         while time.monotonic() < deadline:
             if _key_down("q"):
                 print("Q pressed; stopping.", flush=True)
                 break
             allowed = env.available_action_indices()
+            teacher_allowed_mask = agent.history_allowed_mask(allowed)
             student_action = agent.act(
                 observation,
                 allowed_actions=allowed,
@@ -155,7 +157,7 @@ def main():
                     teacher_held,
                 )
                 teacher_index = action_index(env, teacher_action, level)
-                if teacher_index in allowed:
+                if teacher_index in allowed and teacher_allowed_mask[teacher_index]:
                     action = teacher_index
                     teacher_override = True
 
@@ -167,6 +169,7 @@ def main():
             )
             actual_action = int(info["action_index"])
             forced = bool(info.get("forced_action", False))
+            agent.commit_action(actual_action)
             observations.append(observation.copy())
             actions.append(actual_action)
             student_actions.append(int(student_action))
@@ -182,6 +185,7 @@ def main():
 
             if terminated or truncated:
                 observation = env.reset()
+                agent.reset_history()
             else:
                 observation = next_observation
     except KeyboardInterrupt:

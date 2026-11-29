@@ -586,6 +586,229 @@ python fixed_mgba_test.py --steps 5 --action 0
 
 2026-11-27 已验证：5 步动作、64 步 PPO 更新和 10 步 PPO 评估均通过 fixed-frame 后端。
 
+每次启动新的训练或评估 Python 进程前，应先完全退出旧 mGBA 实例，再从 ROM 重新启动。mGBA 重新加载 Lua 时可能保留旧脚本回调；复用旧实例会导致存档 `LOAD` 后连接被重置。
+
+### PPO 动作先验与动作历史
+
+PPO actor 的初始组合动作概率为：
+
+```text
+accelerate   0.50
+turn_left    0.20
+turn_right   0.10
+drift_left   0.10
+drift_right  0.05
+reverse      0.05
+```
+
+当前有效动作空间为 5 个：
+
+```text
+accelerate          A
+turn_left           A + Left
+turn_right          A + Right
+reverse_left_turn   Down + B + Right（倒车反打，形成左转）
+reverse_right_turn  Down + B + Left（倒车反打，形成右转）
+```
+
+`accelerate` 固定 `0.8 s`；四种转向固定 `0.6 s`。
+
+每轮 reset 后的第一次决策只允许 `accelerate`，这是永久起跑动作。执行第一步后立即开放全部 5 个动作，不再根据 `lap=2005` 的 prestart 遥测长期限制动作集合。
+
+为避免坏起步污染整轮训练，fixed-mGBA 环境增加两项早停：
+
+- 强制起跑后速度低于 100，或方向仍不向前，立即以 `launch_failed` 截断 episode；
+- 连续 20 个决策方向错误，立即以 `too_many_backwards_decisions` 截断 episode。
+
+独立的 reverse、drift_left、drift_right 动作均已禁用。前进转向和倒车反打是两个不同策略动作，不能共享概率。底层仍使用 18 维 one-hot/checkpoint 编号，但无效动作会被 action mask 永久禁止。初始动作先验为 `accelerate=0.40`，其余四种转向各 `0.15`。
+
+训练行为策略不再直接裁剪网络概率，而是使用：
+
+```text
+behavior_probability
+    = 50% × model_probability
+    + 50% × uniform_probability
+```
+
+五个动作全部合法时，该混合自然保证单动作范围 `[0.10, 0.60]`，同时保留模型输出的梯度。该混合分布同时用于采样和 PPO 更新；确定性评估使用同一混合分布的 argmax。
+
+在新终端查看最新训练日志的实时动作概率：
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\src
+python watch_action_probabilities.py
+```
+
+脚本自动选择最新的 `ppo_train_*.jsonl`，并持续输出类似：
+
+```text
+step=3012 selected=turn_left
+model=[accelerate:0.80s=0.6000 turn_left:0.60s=0.1000 ...]
+behavior=[accelerate:0.80s=0.4000 turn_left:0.60s=0.1500 ...]
+```
+
+只查看当前最近一条：
+
+```powershell
+python watch_action_probabilities.py --once
+```
+
+网络输入现在是：
+
+```text
+CNN(image_features) + one_hot(previous_action, 18)
+```
+
+这里的“上一动作”指上一次 0.5–0.95 秒的决策，不是模拟器单帧。硬性动作掩码会：
+
+- 上一次为 `turn_left` 或 `drift_left` 时，禁止 `turn_right` 和 `drift_right`；
+- 上一次为 `turn_right` 或 `drift_right` 时，禁止 `turn_left` 和 `drift_left`。
+
+该规则同时作用于采样训练、确定性评估和 DAgger teacher 接管。旧版 image-only checkpoint 会自动把新增的 18 个历史输入权重初始化为 0，因此仍可加载；checkpoint v13 对应模型输出与均匀探索混合的五动作策略。加载旧 checkpoint 时会保留视觉主干和 critic，但 actor 会按当前动作先验重新初始化。
+
+为避免高额 checkpoint 奖励让策略连续重复转向，任意一次转向后的下一步都只能是 `accelerate`；执行一次加速后才重新开放转向。因此动作序列被限制为：
+
+```text
+turn -> accelerate -> turn -> accelerate
+```
+
+该约束在训练采样、确定性评估和 DAgger 中共用，不依赖 `repeat_action` 的软惩罚。
+
+### 后台训练
+
+每次新开训练前，先完全退出所有旧 mGBA 实例，再执行：
+
+```powershell
+Start-Process `
+  -FilePath "E:\exchange-epfl\Machine_Learning\Project2\Mario_install\mGBA.exe" `
+  -ArgumentList '-C pauseOnFocusLost=0 -C pauseOnMinimize=0 -t "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" "E:\exchange-epfl\Machine_Learning\Project2\Mario Kart - Super Circuit (USA).gba"'
+```
+
+后台启动训练：
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\src
+
+.\start_ppo_background.ps1 `
+  -ResumeCheckpoint E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage0\ppo_latest.pt `
+  -Timesteps 1000 `
+  -SaveDir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage1 `
+  -CheckpointInterval 500 `
+  -Device cuda
+```
+
+脚本会立即返回训练进程 PID，并生成 stdout/stderr 日志。查看启动和实时日志：
+
+```powershell
+Get-Content -LiteralPath "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\log\ppo_background_TIMESTAMP.out.log" -Wait -Tail 30
+```
+
+看到：
+
+```text
+Listening on 127.0.0.1:8765
+```
+
+后在 mGBA 中执行：
+
+1. 打开 `Tools → Scripting`。
+2. 加载 `E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\src\state_reader.lua`。
+3. 关闭 Scripting 窗口。
+4. 点回赛道，确认计时器变化。
+
+mGBA 可以最小化到后台。训练 checkpoint 默认每增加 500 步保存一次，结束时还会强制保存最终 checkpoint：
+
+```text
+ReinforceLearning\checkpoints\ppo_history_stage1\ppo_latest.pt
+```
+
+继续训练时，先按上述方式彻底重启 mGBA，然后用最新 checkpoint 启动下一累计里程碑：
+
+```powershell
+.\start_ppo_background.ps1 `
+  -ResumeCheckpoint E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage1\ppo_latest.pt `
+  -Timesteps 2000 `
+  -SaveDir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage1 `
+  -CheckpointInterval 500 `
+  -Device cuda
+```
+
+`-Timesteps` 表示累计目标，不是本次额外增加步数。停止后台训练：
+
+```powershell
+$state = Get-Content "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage1\background_training.json" -Raw | ConvertFrom-Json
+Stop-Process -Id $state.process_id
+```
+
+后台进程被 `Stop-Process` 强制结束时不会执行 `finally` 的最终保存；请从最近一次 500 步周期 checkpoint 继续。
+
+### Checkpoint 课程训练
+
+训练目标不再要求一次跑完整圈，而是分段通过 checkpoint。默认目标：
+
+```text
+absolute checkpoint progress >= 4，也就是第一个 cp 门 cp=4
+```
+
+达到目标时：
+
+- episode 以成功状态终止；
+- 额外获得 `+20` 阶段目标奖励；
+- 当前目标连续成功 3 次后才视为掌握；
+- 每一次成功都原子覆盖同一个 `ppo_latest.pt`，相当于更新当前模型；
+- 掌握 `cp=4` 后把下一目标设为 `cp=8`；
+- `cp=8` 也连续成功 3 次后目标继续变为 `cp=12`；
+- 如果连上一 checkpoint 都退不回来，立即回退一级；
+- 如果只能回到上一 checkpoint、但连续 3 次到不了新目标，也回退一级；
+- 目标最低回退到初始 `cp=4`，模型权重不回滚；
+- 环境 reset；
+- 日志 reason 为 `target_cp_reached`。
+
+第一阶段后台训练：
+
+```powershell
+.\start_ppo_background.ps1 `
+  -ResumeCheckpoint E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_history_stage1\ppo_latest.pt `
+  -Timesteps 10000 `
+  -SaveDir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_curriculum_cp1 `
+  -CheckpointInterval 500 `
+  -TargetCp 4 `
+  -Device cuda
+```
+
+从全新网络开始第一阶段训练，不加载旧 checkpoint：
+
+```powershell
+.\start_ppo_background.ps1 `
+  -Timesteps 10000 `
+  -SaveDir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_curriculum_cp1_fresh `
+  -CheckpointInterval 500 `
+  -TargetCp 1 `
+  -Device cuda
+```
+
+`-ResumeCheckpoint` 现在是可选参数。省略时，actor、value 网络和 optimizer 全部从随机初始化开始。
+
+确定性评估：
+
+```powershell
+python evaluate_ppo.py `
+  --backend fixedmgba `
+  --checkpoint E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\ppo_curriculum_cp1\ppo_latest.pt `
+  --episodes 3 `
+  --max-steps 500 `
+  --target-cp 1 `
+  --device cuda
+```
+
+自动课程不需要手动停止。所有成功和目标回退都只原子覆盖同一个 `ppo_latest.pt`，不会生成额外模型文件。当前目标保存在 checkpoint metadata 和训练 JSON 日志中。
+
+单次侥幸到达不会升级；任何失败都会把当前目标的连续成功计数清零。
+
+PPO 的训练更新与 episode 是否成功无关。成功、超时和 early-stop 的 transition 都会进入 rollout buffer，并在累计到 `rollout_steps` 后更新 actor、critic 和 optimizer。成功 checkpoint 用于课程晋级和恢复，不会取代失败轨迹的训练更新。
+
+`terminated` 和 `truncated` 都作为 GAE 的 episode 边界；`truncated` 仍使用终止状态的 value 进行 bootstrap，但 advantage 不会跨越到下一个 episode。
+
 用固定帧 mGBA backend 训练 PPO：
 
 ```powershell
@@ -607,3 +830,98 @@ BC 初始化仍然使用 `demonstration.py` 生成的 checkpoint，然后加：
 ```
 
 目前旧 mGBA backend 仍保留，用 `--backend mgba` 可做对照，但方案 A 的默认训练/评估入口是 `fixedmgba`。
+
+---
+
+# DQN v2
+
+DQN v2 使用固定帧 mGBA 后端，并与当前五动作、动作历史和课程目标保持一致。
+
+网络输入为：
+
+```text
+单帧灰度图
++ 上一动作 18 维 one-hot
+```
+
+CNN 提取图像特征后，与动作历史拼接，再输出 18 个 Q-value。其中只有当前环境的 5 个有效动作可以被选择，其余动作永久屏蔽。
+
+每次决策执行以下步骤：
+
+1. 从环境取得当前临时合法动作，例如起跑首步只允许 accelerate。
+2. 与动作历史规则合并：
+   - 左转或左倒车反打后，禁止右转类动作；
+   - 右转或右倒车反打后，禁止左转类动作；
+   - 任意转向后，下一个决策只允许 accelerate；
+   - accelerate 后重新开放合法转向。
+3. epsilon-greedy 只在最终合法动作中探索。
+4. 环境执行动作后，将真实动作写入动作历史。
+5. 计算执行动作后的下一状态历史与下一状态合法掩码。
+6. 将以下内容一起存入 ReplayBuffer：
+
+```text
+当前观察
+当前动作历史
+执行动作
+reward
+下一观察
+下一动作历史
+下一动作掩码
+done
+```
+
+训练使用 Double DQN：
+
+```text
+next_action =
+    online_network(next_observation, next_history)
+    在 next_action_mask 允许的动作中取 argmax
+
+target =
+    reward
+    + gamma × target_network(next_observation, next_history)[next_action]
+```
+
+非法动作不会参与下一状态 argmax。`terminated` 和 `truncated` 都写入 `done=True`，避免失败 episode 的目标值跨越 reset。
+
+课程训练：
+
+- 默认目标 `cp=4`；
+- 同一目标连续成功 3 次后，目标自动增加 4；
+- 连上一 checkpoint 都没达到时立即回退一级；
+- 连续失败 3 次时也回退一级；
+- 最低目标保持 `cp=4`；
+- 每次成功以及目标晋级/回退都覆盖同一个 `dqn_latest.pt`；
+- checkpoint 保存固定动作时长、动作组合、历史输入大小、目标 progress 和 reward 配置；
+- 旧 DQN 网络如果缺少历史输入列，会自动把新增列补零，但缺少完整兼容 metadata 的 checkpoint 不能用于正式续训。
+
+启动示例：
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\src
+
+python train.py `
+  --backend fixedmgba `
+  --timesteps 10000 `
+  --target-cp 4 `
+  --save-dir E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\dqn_v2 `
+  --device cuda
+```
+
+评估示例：
+
+```powershell
+python evaluate.py `
+  --backend fixedmgba `
+  --checkpoint E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\dqn_v2\dqn_latest.pt `
+  --episodes 3 `
+  --max-steps 200 `
+  --target-cp 4 `
+  --device cuda
+```
+
+DQN v2 CPU smoke test：
+
+```powershell
+python dqn_test.py
+```

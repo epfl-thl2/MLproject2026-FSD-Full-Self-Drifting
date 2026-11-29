@@ -18,9 +18,12 @@ import numpy as np
 import torch
 
 import config
-from agent import DQNAgent, DQNSettings
+import curriculum
+from agent import DQN_CHECKPOINT_VERSION, DQNAgent, DQNSettings
 from enviroment import MarioKartEnvironment
+from fixed_mgba_env import FixedMGBAMarioKartEnv
 from observation import clear_temp_screenshots
+from retro_env import RetroMarioKartEnv
 
 
 def parse_args():
@@ -31,6 +34,10 @@ def parse_args():
     parser.add_argument("--episodes", type=int, default=0,
                         help="Stop after this many episodes; 0 means no limit")
     parser.add_argument("--device", default=config.TRAINING["device"])
+    parser.add_argument("--backend", choices=("fixedmgba", "retro", "mgba"),
+                        default="fixedmgba")
+    parser.add_argument("--target-cp", type=int, default=None,
+                        help="Initial target; resume restores checkpoint target")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--save-dir", default=str(config.CHECKPOINT_DIR))
     parser.add_argument("--log-interval", type=int,
@@ -106,7 +113,16 @@ def main():
         features_dim=args.features_dim,
         total_timesteps=args.timesteps,
     )
-    env = MarioKartEnvironment()
+    initial_target = (
+        config.CURRICULUM_TARGET_CP
+        if args.target_cp is None else args.target_cp
+    )
+    if args.backend == "retro":
+        env = RetroMarioKartEnv(target_cp=initial_target)
+    elif args.backend == "fixedmgba":
+        env = FixedMGBAMarioKartEnv(target_cp=initial_target)
+    else:
+        env = MarioKartEnvironment(target_cp=initial_target)
     agent = DQNAgent(
         n_actions=env.action_count,
         settings=settings,
@@ -120,9 +136,13 @@ def main():
         "signed_speed": True,
         "wall_any_speed": True,
         "direction_gated_progress": True,
-        "prestart_action_mask": env.prestart_action_mask,
+        "prestart_action_mask": getattr(
+            env, "prestart_action_mask", True
+        ),
+        "target_cp": initial_target,
+        "action_history_size": agent.online.action_history_size,
         "weights": dict(config.REWARD_WEIGHTS),
-        "speed_wrong_penalty": config.SPEED_WRONG_PENALTY,
+        "speed_non_heading_penalty": config.SPEED_NON_HEADING_PENALTY,
         "backwards_threshold": config.BACKWARDS_THRESHOLD,
     }
     if args.resume:
@@ -196,11 +216,46 @@ def main():
                 flush=True,
             )
             return 1
+        resumed_fixed = resumed.get("extra", {}).get(
+            "fixed_action_durations"
+        )
+        if (
+            resumed_fixed is not None
+            and dict(resumed_fixed) != dict(config.FIXED_ACTION_DURATIONS)
+        ):
+            env.close()
+            print(
+                "Checkpoint fixed action durations do not match the environment.",
+                flush=True,
+            )
+            return 1
+        checkpoint_version = int(
+            resumed.get("checkpoint_version", 0)
+        )
+        if (
+            checkpoint_version >= DQN_CHECKPOINT_VERSION
+            and int(resumed.get("action_history_size", -1))
+            != agent.online.action_history_size
+        ):
+            env.close()
+            print(
+                "Checkpoint action-history size does not match the environment.",
+                flush=True,
+            )
+            return 1
         print(f"Resumed from {args.resume} at step {agent.steps_done}", flush=True)
         print("Replay buffer starts empty on resume; it will refill from new transitions.",
               flush=True)
         remaining = max(1, args.timesteps - agent.steps_done)
         agent.reset_epsilon(epsilon_start, remaining)
+        resumed_target = resumed.get("extra", {}).get("target_progress")
+        if resumed_target is not None:
+            env.target_progress = int(resumed_target)
+            env.target_cp = int(resumed_target)
+            print(
+                f"Restored curriculum target: {resumed_target}",
+                flush=True,
+            )
     print(f"Target total timesteps: {args.timesteps}", flush=True)
     print(
         f"Epsilon: start={agent.epsilon_start:.2f}, "
@@ -225,35 +280,128 @@ def main():
     print(f"Device: {agent.device}", flush=True)
     print(f"Actions: {env.action_count}", flush=True)
 
+    duration_count = len(env.ACTION_DURATIONS)
+
+    def exploration_action_weights():
+        allowed = set(env.racing_action_indices())
+        weights = {}
+        for combination, action in enumerate(env.RACE_ACTIONS):
+            if action not in config.ENABLED_ACTIONS:
+                continue
+            group_indices = [
+                combination * duration_count + offset
+                for offset in range(duration_count)
+                if combination * duration_count + offset in allowed
+            ]
+            if not group_indices:
+                continue
+            weight = config.EXPLORATION_ACTION_WEIGHTS[action]
+            for action_index in group_indices:
+                weights[action_index] = weight / len(group_indices)
+        total = sum(weights.values())
+        return {
+            action: weight / total
+            for action, weight in weights.items()
+        }
+
+    action_weights = exploration_action_weights()
+
+    def checkpoint_extra(episode_index, reward):
+        return {
+            "episode": episode_index,
+            "episode_reward": reward,
+            "best_episode_reward": best_episode_reward,
+            "timesteps": args.timesteps,
+            "action_durations": list(env.ACTION_DURATIONS),
+            "fixed_action_durations": dict(config.FIXED_ACTION_DURATIONS),
+            "action_duration_formulas": {
+                name: list(formula)
+                for name, formula in env.ACTION_DURATION_FORMULAS.items()
+            },
+            "action_duration_multipliers": dict(
+                env.ACTION_DURATION_MULTIPLIERS
+            ),
+            "action_combinations": list(env.RACE_ACTIONS),
+            "action_duration_rule_version": (
+                config.ACTION_DURATION_RULE_VERSION
+            ),
+            "post_turn_accel_seconds": config.POST_TURN_ACCEL_SECONDS,
+            "reward_config": reward_config,
+        }
+        extra.update(curriculum.to_extra(curriculum_state))
+        return extra
+
     episode = 0
     episode_reward = 0.0
     episode_steps = 0
     episode_component_totals = {}
+    episode_max_progress = None
+    curriculum_state = curriculum.initial_state()
+    if args.resume:
+        # The DQN checkpoint must restore the phase and streaks, not only the
+        # numeric target, or a full-race run would resume mid-curriculum.
+        curriculum_state = curriculum.restore(
+            resumed.get("extra", {}), config.CURRICULUM_TARGET_CP
+        )
+    curriculum.apply_to_env(curriculum_state, env)
+    print(
+        f"DQN curriculum phase={curriculum_state['phase']} "
+        f"target={curriculum_state['target']} "
+        f"floor={curriculum_state['floor']} "
+        f"successes={curriculum_state['successes']} "
+        f"failures={curriculum_state['failures']}",
+        flush=True,
+    )
     last_loss = None
+    updates_done = 0
     last_metrics_time = None
     last_metrics_step = agent.steps_done
     try:
         observation = env.reset()
+        agent.reset_history()
         last_metrics_time = time.monotonic()
         while agent.steps_done < args.timesteps:
             step = agent.steps_done
             action = agent.select_action(
                 observation,
                 allowed_actions=env.available_action_indices(),
-                action_weights=env.exploration_action_weights(),
+                action_weights=action_weights,
             )
+            decision_history = agent.last_action_history.copy()
             next_observation, reward, terminated, truncated, info = env.step(action)
             done = bool(terminated or truncated)
-            # Truncation ends the rollout for reset purposes, but it is not a
-            # true terminal state: keep bootstrapping from next_observation.
+            # Replay stores "do not bootstrap". That is not the same as "episode
+            # ended": a time or stuck limit still has a usable future value,
+            # while a real termination or an external reset does not.
+            bootstrap = not terminated
+            if truncated and info.get("reason") == (
+                    "external_reset_or_track_change"):
+                bootstrap = False
             executed_action = int(info["action_index"])
+            if executed_action != action:
+                raise RuntimeError(
+                    "Environment executed a different action than DQN "
+                    f"selected: selected={action}, actual={executed_action}"
+                )
+            agent.commit_action(executed_action)
+            next_action_mask = agent.decision_mask(
+                env.available_action_indices()
+            )
+            next_action_history = agent.last_action_history.copy()
             agent.observe(
-                observation, executed_action, reward, next_observation,
-                bool(terminated),
+                observation,
+                decision_history,
+                executed_action,
+                reward,
+                next_observation,
+                next_action_history,
+                next_action_mask,
+                not bootstrap,
             )
             loss = agent.train_step()
             if loss is not None:
                 last_loss = loss
+                updates_done += 1
 
             episode_reward += float(reward)
             episode_steps += 1
@@ -262,6 +410,12 @@ def main():
                     episode_component_totals.get(name, 0.0) + float(value)
                 )
             state = info.get("telemetry", {})
+            progress = info.get("progress")
+            if progress is not None:
+                episode_max_progress = (
+                    progress if episode_max_progress is None
+                    else max(episode_max_progress, progress)
+                )
             if step % args.log_interval == 0:
                 now = time.monotonic()
                 elapsed = max(1e-9, now - last_metrics_time)
@@ -291,6 +445,8 @@ def main():
                     "episode_components": dict(episode_component_totals),
                     "epsilon": agent.epsilon(),
                     "loss": last_loss,
+                    "grad_updates": updates_done,
+                    "replay_size": agent.replay.size,
                     "speed": state.get("speed"),
                     "lap": state.get("lap"),
                     "cp": state.get("cp"),
@@ -315,6 +471,8 @@ def main():
                 )
 
             if done:
+                finished_max_progress = episode_max_progress
+                target_reached = bool(info.get("target_reached"))
                 write_event({
                     "type": "episode",
                     "step": agent.steps_done,
@@ -322,6 +480,8 @@ def main():
                     "reward": episode_reward,
                     "steps": episode_steps,
                     "components": dict(episode_component_totals),
+                    "max_progress": finished_max_progress,
+                    "target_reached": target_reached,
                     "terminated": bool(terminated),
                     "truncated": bool(truncated),
                     "reason": info.get("reason"),
@@ -333,28 +493,58 @@ def main():
                 print(
                     f"episode={episode} reward={episode_reward:.3f} "
                     f"steps={episode_steps} terminated={terminated} "
-                    f"truncated={truncated}",
+                    f"truncated={truncated} "
+                    f"max_progress={finished_max_progress}",
                     flush=True,
                 )
+                if config.CURRICULUM_AUTO_ADVANCE:
+                    success = curriculum.is_success(
+                        curriculum_state,
+                        terminated,
+                        truncated,
+                        info.get("reason"),
+                        target_reached,
+                    )
+                    curriculum_state, event = curriculum.record(
+                        curriculum_state, success
+                    )
+                    curriculum.apply_to_env(curriculum_state, env)
+                    write_event({
+                        "type": "curriculum",
+                        "step": agent.steps_done,
+                        "episode": episode,
+                        "episode_success": success,
+                        "reason": info.get("reason"),
+                        "max_progress": finished_max_progress,
+                        "event": event,
+                        "phase": curriculum_state["phase"],
+                        "target": curriculum_state["target"],
+                        "successes": curriculum_state["successes"],
+                        "failures": curriculum_state["failures"],
+                    })
+                    print(
+                        f"DQN curriculum phase={curriculum_state['phase']} "
+                        f"target={curriculum_state['target']} "
+                        f"success={success} event={event['type']}",
+                        flush=True,
+                    )
+                    if event["type"] in (
+                        "advance", "rollback", "full_race_streak"
+                    ):
+                        # Samples recorded under the old stage treat reaching
+                        # the previous gate as terminal.
+                        agent.replay.clear()
+                        agent.save(
+                            save_dir / "dqn_latest.pt",
+                            extra=checkpoint_extra(episode, episode_reward),
+                        )
                 if episode_reward > best_episode_reward:
                     best_episode_reward = episode_reward
                     best_path = save_dir / "dqn_best.pt"
-                    agent.save(best_path, extra={
-                        "episode": episode,
-                        "episode_reward": episode_reward,
-                        "best_episode_reward": best_episode_reward,
-                        "timesteps": args.timesteps,
-                        "action_durations": list(env.ACTION_DURATIONS),
-                        "action_duration_formulas": {
-                            name: list(formula)
-                            for name, formula in env.ACTION_DURATION_FORMULAS.items()
-                        },
-                        "action_duration_multipliers": dict(
-                            env.ACTION_DURATION_MULTIPLIERS
-                        ),
-                        "action_combinations": list(env.RACE_ACTIONS),
-                        "reward_config": reward_config,
-                    })
+                    agent.save(
+                        best_path,
+                        extra=checkpoint_extra(episode, episode_reward),
+                    )
                     print(f"Saved best checkpoint: {best_path}", flush=True)
                 episode += 1
                 if args.episodes and episode >= args.episodes:
@@ -362,28 +552,18 @@ def main():
                 episode_reward = 0.0
                 episode_steps = 0
                 episode_component_totals = {}
+                episode_max_progress = None
                 observation = env.reset()
+                agent.reset_history()
             else:
                 observation = next_observation
 
             if step and step % args.checkpoint_interval == 0:
                 checkpoint = save_dir / "dqn_latest.pt"
-                agent.save(checkpoint, extra={
-                    "episode": episode,
-                    "episode_reward": episode_reward,
-                    "best_episode_reward": best_episode_reward,
-                    "timesteps": args.timesteps,
-                    "action_durations": list(env.ACTION_DURATIONS),
-                    "action_duration_formulas": {
-                        name: list(formula)
-                        for name, formula in env.ACTION_DURATION_FORMULAS.items()
-                    },
-                    "action_duration_multipliers": dict(
-                        env.ACTION_DURATION_MULTIPLIERS
-                    ),
-                    "action_combinations": list(env.RACE_ACTIONS),
-                    "reward_config": reward_config,
-                })
+                agent.save(
+                    checkpoint,
+                    extra=checkpoint_extra(episode, episode_reward),
+                )
                 print(f"Saved checkpoint: {checkpoint}", flush=True)
     except KeyboardInterrupt:
         print("\nTraining interrupted.", flush=True)
@@ -393,22 +573,10 @@ def main():
     finally:
         if agent.steps_done:
             checkpoint = save_dir / "dqn_latest.pt"
-            agent.save(checkpoint, extra={
-                "episode": episode,
-                "episode_reward": episode_reward,
-                "best_episode_reward": best_episode_reward,
-                "timesteps": args.timesteps,
-                "action_durations": list(env.ACTION_DURATIONS),
-                "action_duration_formulas": {
-                    name: list(formula)
-                    for name, formula in env.ACTION_DURATION_FORMULAS.items()
-                },
-                "action_duration_multipliers": dict(
-                    env.ACTION_DURATION_MULTIPLIERS
-                ),
-                "action_combinations": list(env.RACE_ACTIONS),
-                "reward_config": reward_config,
-            })
+            agent.save(
+                checkpoint,
+                extra=checkpoint_extra(episode, episode_reward),
+            )
             print(f"Final checkpoint: {checkpoint}", flush=True)
         env.close()
         if not args.keep_temp_images:
