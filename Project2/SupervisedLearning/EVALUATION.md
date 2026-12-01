@@ -71,6 +71,26 @@ unset. The tool still records perturbation start, exact duration, control
 return, stability inputs and next-gate events, but does not claim a recovery
 success rate.
 
+## Batch run on macOS
+
+After opening the ROM once, the evaluator can run the normal episode and all
+configured perturbations in one Python/Lua session. Later episodes restore the
+same native state through the bridge, so mGBA and the Scripting window are not
+reopened between cases.
+
+```bash
+../../.venv/bin/python baseline_eval.py \
+  --checkpoint checkpoints/bc_model_v8.pt \
+  --auto-load-lua --no-wait \
+  --cases evaluation_cases.example.json \
+  --batch-all-cases --batch-repeats 1 \
+  --run-id baseline_batch_01
+```
+
+For exact perturbations, `control_return.frame` is the Lua release frame and
+`control_return.observed_frame` is the next frame observed by Python. This
+keeps transport/telemetry latency separate from the injected duration.
+
 ## Aggregate existing runs
 
 ```bash

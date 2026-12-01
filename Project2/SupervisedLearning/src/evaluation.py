@@ -148,6 +148,36 @@ class PerturbationCase:
         return case
 
 
+@dataclass(frozen=True)
+class EvaluationEpisode:
+    """One deterministic episode in a baseline batch."""
+
+    episode_id: str
+    case: PerturbationCase | None
+    repeat_index: int
+
+
+def build_episode_plan(cases: list[PerturbationCase], repeats: int = 1,
+                       include_normal: bool = True) -> list[EvaluationEpisode]:
+    """Return a stable normal-then-perturbation execution plan."""
+    if repeats < 1:
+        raise ValueError("repeats must be positive")
+    plan: list[EvaluationEpisode] = []
+    for repeat_index in range(1, repeats + 1):
+        suffix = f"repeat_{repeat_index:02d}"
+        if include_normal:
+            plan.append(EvaluationEpisode(
+                episode_id=f"normal_{suffix}", case=None,
+                repeat_index=repeat_index,
+            ))
+        for case in cases:
+            plan.append(EvaluationEpisode(
+                episode_id=f"{case.case_id}_{suffix}", case=case,
+                repeat_index=repeat_index,
+            ))
+    return plan
+
+
 @dataclass
 class PerturbationScheduler:
     case: PerturbationCase
@@ -184,14 +214,13 @@ class PerturbationScheduler:
                 "perturbation", self.case.action_mask, frames, events
             )
         if self.control_return_frame is None:
-            self.control_return_frame = frame
+            self.control_return_frame = perturbation_end
             events.append({
                 "type": "control_return",
                 "case_id": self.case.case_id,
-                "frame": frame,
-                "actual_duration_frames": (
-                    frame - int(self.perturbation_start_frame)
-                ),
+                "frame": perturbation_end,
+                "observed_frame": frame,
+                "actual_duration_frames": self.case.duration_frames,
             })
         return "model", int(student_mask), normal_step_frames, events
 

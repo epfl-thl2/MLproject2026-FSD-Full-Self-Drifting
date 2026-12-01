@@ -153,7 +153,8 @@ class FixedFrameReader(observation.ObservationReader):
     HOLD_FRAMES = 300
 
     def step_keys(self, mask: int, frames: int,
-                  start_frame: int | None = None) -> tuple[int, dict]:
+                  start_frame: int | None = None,
+                  continuous: bool = True) -> tuple[int, dict]:
         frames = int(frames)
         if frames < 1:
             raise ValueError("frames must be positive")
@@ -161,7 +162,7 @@ class FixedFrameReader(observation.ObservationReader):
             start = int(self.read()["frame"])
         else:
             start = int(start_frame)
-        hold = max(frames, self.HOLD_FRAMES)
+        hold = max(frames, self.HOLD_FRAMES) if continuous else frames
         acknowledgement = self._receive(self._send(f"STEP {int(mask)} {hold}"))
         target = start + frames
         deadline = time.monotonic() + max(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import platform
 import subprocess
@@ -18,6 +19,10 @@ import torch
 from . import common, evaluation, model, steering
 
 DEFAULT_CALIBRATION = Path(__file__).resolve().parents[1] / "evaluation_calibration.json"
+_BATCH_ACTIVE = False
+_SHARED_READER = None
+_CASE_OVERRIDE = None
+_CASE_OVERRIDE_SET = False
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--cases", default=None, help="Perturbation cases JSON")
     parser.add_argument("--case-id", default=None)
+    parser.add_argument("--batch-all-cases", action="store_true",
+                        help="Run a normal episode followed by every case")
+    parser.add_argument("--batch-repeats", type=int, default=1)
     parser.add_argument("--calibration", default=str(DEFAULT_CALIBRATION))
     parser.add_argument("--max-decisions", type=int, default=4000)
     parser.add_argument("--max-seconds", type=float, default=300.0)
@@ -77,6 +85,19 @@ def select_case(args) -> evaluation.PerturbationCase | None:
     if not matches:
         raise ValueError(f"Unknown case_id {args.case_id!r}")
     return matches[0]
+
+
+def batch_plan(args) -> list[evaluation.EvaluationEpisode]:
+    """Resolve episode order without loading the model or touching mGBA."""
+    if not args.batch_all_cases:
+        return []
+    if not args.cases:
+        raise ValueError("--batch-all-cases requires --cases")
+    if args.case_id:
+        raise ValueError("--case-id cannot be combined with --batch-all-cases")
+    return evaluation.build_episode_plan(
+        evaluation.load_cases(args.cases), repeats=args.batch_repeats,
+    )
 
 
 def telemetry(state: dict) -> dict:
@@ -139,7 +160,10 @@ def as_case_dict(case: evaluation.PerturbationCase) -> dict:
 
 
 def run(args) -> int:
-    if platform.system() == "Darwin" and not args.no_reset and not args.auto_load_state:
+    global _SHARED_READER
+    if (platform.system() == "Darwin" and _SHARED_READER is None
+            and not args.no_reset and not args.auto_load_state
+            and not args.auto_load_lua):
         print(
             "On macOS, load checkpoints/mgba_start.ss0 in mGBA first and "
             "pass --no-reset; Lua state loading resets the scripting socket.",
@@ -155,7 +179,7 @@ def run(args) -> int:
     decision_frames = int(payload.get("decision_frames", common.DECISION_FRAMES))
     if tuple(payload.get("observation_shape", common.OBSERVATION_SHAPE)) != common.OBSERVATION_SHAPE:
         raise ValueError("Checkpoint observation shape differs from the live recorder")
-    case = select_case(args)
+    case = _CASE_OVERRIDE if _CASE_OVERRIDE_SET else select_case(args)
     calibration_path = Path(args.calibration)
     calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
     if case and case.drivable_terrain is None:
@@ -165,7 +189,7 @@ def run(args) -> int:
     state_path = common.resolve_state_path(
         case.state_path if case and case.state_path else args.state
     )
-    if args.launch_macos:
+    if args.launch_macos and _SHARED_READER is None:
         if platform.system() != "Darwin":
             raise ValueError("--launch-macos is only available on macOS")
         if not args.rom:
@@ -174,8 +198,8 @@ def run(args) -> int:
             str(Path(args.mgba).resolve()), "-t", str(state_path.resolve()),
             str(Path(args.rom).resolve()),
         ])
-        time.sleep(1.0)
-    if args.auto_load_state:
+        common.automatic.wait_for_mgba_ui()
+    if args.auto_load_state and _SHARED_READER is None:
         if platform.system() != "Darwin":
             raise ValueError("--auto-load-state is only available on macOS")
         common.automatic.load_mgba_state(state_path)
@@ -203,10 +227,15 @@ def run(args) -> int:
     limiter = steering.SteeringLimiter.from_class_masks(
         class_masks, args.max_steer_seconds
     )
-    reader = common.open_bridge(
-        state_path=state_path, port=args.port,
-        auto_load_lua=args.auto_load_lua,
-    )
+    if _SHARED_READER is None:
+        reader = common.open_bridge(
+            state_path=state_path, port=args.port,
+            auto_load_lua=args.auto_load_lua,
+        )
+        if _BATCH_ACTIVE:
+            _SHARED_READER = reader
+    else:
+        reader = _SHARED_READER
     event_file = event_path.open("w", encoding="utf-8", buffering=1)
     scheduler = None
     recovery = None
@@ -274,7 +303,8 @@ def run(args) -> int:
                         release_cp=before.get("cp"),
                     )
             frame_start, after = reader.step_keys(
-                executed_mask, step_frames, start_frame=frame_now
+                executed_mask, step_frames, start_frame=frame_now,
+                continuous=(source == "model"),
             )
             last_state = after
             segments += 1
@@ -353,7 +383,10 @@ def run(args) -> int:
         emit({"type": "error", "message": str(error)})
         print(f"Evaluation stopped: {error}", flush=True)
     finally:
-        reader.close()
+        if _BATCH_ACTIVE:
+            reader.release()
+        else:
+            reader.close()
         event_file.close()
 
     summary = {
@@ -410,6 +443,7 @@ def build_reports(summaries: list[dict], output_dir: Path) -> dict:
 
 
 def main() -> int:
+    global _BATCH_ACTIVE, _SHARED_READER, _CASE_OVERRIDE, _CASE_OVERRIDE_SET
     args = build_parser().parse_args()
     if args.report_only is not None:
         inputs = args.report_only or [args.output_root]
@@ -418,7 +452,46 @@ def main() -> int:
         build_reports(summaries, output)
         print(f"Report written to {output}", flush=True)
         return 0
-    return run(args)
+    plan = batch_plan(args)
+    if not plan:
+        return run(args)
+
+    prefix = args.run_id or datetime.now().strftime("batch_%Y%m%d_%H%M%S")
+    summaries: list[Path] = []
+    status = 0
+    _BATCH_ACTIVE = True
+    try:
+        for index, episode in enumerate(plan):
+            episode_args = copy.copy(args)
+            episode_args.run_id = f"{prefix}_{episode.episode_id}"
+            episode_args.batch_all_cases = False
+            episode_args.case_id = None
+            _CASE_OVERRIDE = episode.case
+            _CASE_OVERRIDE_SET = True
+            if index:
+                # The Lua bridge stays connected; restore the embedded state
+                # through its LOAD command before each later episode.
+                episode_args.launch_macos = False
+                episode_args.auto_load_state = False
+                episode_args.auto_load_lua = False
+                episode_args.no_reset = False
+            status = run(episode_args)
+            summaries.append(Path(episode_args.output_root) / episode_args.run_id)
+            if status:
+                break
+    finally:
+        if _SHARED_READER is not None:
+            _SHARED_READER.close()
+        _SHARED_READER = None
+        _BATCH_ACTIVE = False
+        _CASE_OVERRIDE = None
+        _CASE_OVERRIDE_SET = False
+
+    if summaries:
+        report_dir = Path(args.output_root) / f"{prefix}_report"
+        build_reports(discover_summaries([str(path) for path in summaries]), report_dir)
+        print(f"Batch report: {report_dir}", flush=True)
+    return status
 
 
 if __name__ == "__main__":

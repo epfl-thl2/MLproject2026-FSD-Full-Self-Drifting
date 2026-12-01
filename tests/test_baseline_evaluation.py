@@ -84,6 +84,21 @@ class PerturbationTests(unittest.TestCase):
         self.assertEqual((source, mask, frames), ("model", 1, 4))
         self.assertEqual(events[0]["type"], "control_return")
         self.assertEqual(events[0]["actual_duration_frames"], 6)
+        self.assertEqual(events[0]["frame"], 111)
+        self.assertEqual(events[0]["observed_frame"], 111)
+
+    def test_control_return_separates_exact_and_observed_frame(self):
+        case = evaluation.PerturbationCase(
+            case_id="left6", action_mask=33, duration_frames=6,
+            trigger_after_frames=0,
+        )
+        scheduler = evaluation.PerturbationScheduler(case, start_frame=100)
+        scheduler.choose(100, 1, 4)
+        scheduler.choose(104, 1, 2)
+        _, _, _, events = scheduler.choose(107, 1, 4)
+        self.assertEqual(events[0]["frame"], 106)
+        self.assertEqual(events[0]["observed_frame"], 107)
+        self.assertEqual(events[0]["actual_duration_frames"], 6)
 
 
 class RecoveryTests(unittest.TestCase):
@@ -188,6 +203,34 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(calibration["game_time"]["seconds_per_raw_unit"], 0.01)
         self.assertEqual(calibration["terrain"]["drivable_values"], [2])
         self.assertIn(3, calibration["terrain"]["unknown_values"])
+
+
+class BatchPlanTests(unittest.TestCase):
+    def test_normal_then_cases_order_is_reproducible(self):
+        cases = [
+            evaluation.PerturbationCase(
+                case_id="left", action_mask=33, duration_frames=6,
+                trigger_after_frames=300,
+            ),
+            evaluation.PerturbationCase(
+                case_id="right", action_mask=17, duration_frames=12,
+                trigger_after_frames=300,
+            ),
+        ]
+        plan = evaluation.build_episode_plan(cases, repeats=2)
+        self.assertEqual(
+            [episode.episode_id for episode in plan],
+            [
+                "normal_repeat_01", "left_repeat_01", "right_repeat_01",
+                "normal_repeat_02", "left_repeat_02", "right_repeat_02",
+            ],
+        )
+        self.assertIsNone(plan[0].case)
+        self.assertEqual(plan[1].case.case_id, "left")
+
+    def test_batch_repeats_must_be_positive(self):
+        with self.assertRaisesRegex(ValueError, "repeats"):
+            evaluation.build_episode_plan([], repeats=0)
 
 
 if __name__ == "__main__":

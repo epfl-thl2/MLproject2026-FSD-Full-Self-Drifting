@@ -176,6 +176,34 @@ def focus_mgba():
     _focus_mgba()
 
 
+def wait_for_mgba_ui(timeout=20.0):
+    """Wait until the macOS game window and scripting menu are usable."""
+    if platform.system() != "Darwin":
+        return
+    script = r'''
+tell application "System Events"
+    if not (exists process "mGBA") then return "WAIT"
+    tell process "mGBA"
+        if not (exists menu "Tools" of menu bar 1) then return "WAIT"
+        if not (exists first window whose name does not contain "Scripting") then return "WAIT"
+    end tell
+end tell
+return "READY"
+'''
+    deadline = time.monotonic() + float(timeout)
+    last_detail = "mGBA process not visible"
+    while time.monotonic() < deadline:
+        result = subprocess.run(
+            ["osascript", "-e", script], capture_output=True, text=True,
+            check=False,
+        )
+        if result.returncode == 0 and result.stdout.strip() == "READY":
+            return
+        last_detail = result.stderr.strip() or result.stdout.strip() or last_detail
+        time.sleep(0.25)
+    raise TimeoutError(f"mGBA UI did not become ready: {last_detail}")
+
+
 def load_mgba_script(path):
     """Load a Lua file through the macOS mGBA UI.
 
@@ -204,13 +232,18 @@ on run argv
             end if
             set scriptingWindow to first window whose name contains "Scripting"
             set scriptPane to splitter group 1 of scriptingWindow
+            set value of text field 1 of scriptPane to "if MKSC_reader then MKSC_reader.stop() end"
+            click button "Run" of scriptPane
+            delay 0.5
             set value of text field 1 of scriptPane to luaCommand
             click button "Run" of scriptPane
             delay 0.4
-            set gameWindow to first window whose name does not contain "Scripting"
-            perform action "AXRaise" of gameWindow
-            set gamePosition to position of gameWindow
-            click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
+            try
+                set gameWindow to first window whose name does not contain "Scripting"
+                perform action "AXRaise" of gameWindow
+                set gamePosition to position of gameWindow
+                click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
+            end try
         end tell
     end tell
 end run
@@ -253,10 +286,12 @@ on run argv
             set value of text field 1 of scriptPane to stateCommand
             click button "Run" of scriptPane
             delay 0.4
-            set gameWindow to first window whose name does not contain "Scripting"
-            perform action "AXRaise" of gameWindow
-            set gamePosition to position of gameWindow
-            click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
+            try
+                set gameWindow to first window whose name does not contain "Scripting"
+                perform action "AXRaise" of gameWindow
+                set gamePosition to position of gameWindow
+                click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
+            end try
         end tell
     end tell
 end run
