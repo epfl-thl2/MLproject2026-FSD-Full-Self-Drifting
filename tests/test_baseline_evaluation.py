@@ -8,7 +8,7 @@ from pathlib import Path
 SUPERVISED = Path(__file__).resolve().parents[1] / "Project2" / "SupervisedLearning"
 sys.path.insert(0, str(SUPERVISED))
 
-from src import eval_states, evaluation  # noqa: E402
+from src import common, eval_states, evaluation  # noqa: E402
 
 
 def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
@@ -26,6 +26,14 @@ def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
 
 
 class FinishTrackerTests(unittest.TestCase):
+    def test_race_state_81_is_only_valid_for_prestart_sentinel(self):
+        self.assertTrue(common.is_valid_start_state(
+            state(1, lap=2005, race_state=81)
+        ))
+        self.assertFalse(common.is_valid_start_state(
+            state(1, lap=3, race_state=81)
+        ))
+
     def test_prestart_and_pause_like_state_do_not_finish(self):
         tracker = evaluation.FinishTracker()
         self.assertEqual(tracker.update(state(1, lap=2005, race_state=4)), [])

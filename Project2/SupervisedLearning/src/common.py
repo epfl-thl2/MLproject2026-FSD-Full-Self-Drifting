@@ -220,7 +220,6 @@ class MacFixedFrameReader(FixedFrameReader):
             f"{self.host}:{self.port}: {last_error}"
         )
 
-
 def open_bridge(
     state_path: str | Path,
     host: str = HOST,
@@ -260,6 +259,13 @@ def open_bridge(
     return reader
 
 
+def is_valid_start_state(state: dict) -> bool:
+    """Accept known race states plus the prestart lap sentinel transition."""
+    race_state = int(state.get("race_state", -1))
+    lap = state.get("lap")
+    return race_state in (113, 115, 117) or (race_state == 81 and lap == 2005)
+
+
 def load_start_state(reader: FixedFrameReader,
                      state_path: str | Path | None = None) -> dict:
     """Load the embedded start state and validate that it is a race snapshot."""
@@ -270,7 +276,7 @@ def load_start_state(reader: FixedFrameReader,
     time.sleep(0.15)
     state = reader.read()
     race_state = int(state.get("race_state", -1))
-    if race_state not in (113, 115, 117):
+    if not is_valid_start_state(state):
         raise RuntimeError(
             "Loaded state is not a race/countdown snapshot: "
             f"race_state={race_state}"

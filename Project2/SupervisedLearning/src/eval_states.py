@@ -13,6 +13,8 @@ from . import common, evaluation
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Generate controlled start variants")
     parser.add_argument("--base-state", default=None)
+    parser.add_argument("--capture-current-base", default=None,
+                        help="Save current emulator state here before generation")
     parser.add_argument("--output-dir", default=str(common.CHECKPOINT_DIR / "eval_states"))
     parser.add_argument("--manifest", default=str(common.LOG_DIR / "baseline" / "eval_states_manifest.json"))
     parser.add_argument("--count", type=int, default=20)
@@ -42,6 +44,12 @@ def generate(args) -> Path:
     )
     rows = []
     try:
+        if args.capture_current_base:
+            captured = Path(args.capture_current_base).resolve()
+            captured.parent.mkdir(parents=True, exist_ok=True)
+            reader.save_state_path(captured)
+            time.sleep(0.1)
+            base_state = captured
         for index, delay in enumerate(delays, start=1):
             common.load_start_state(reader, state_path=base_state)
             state = reader.read()
