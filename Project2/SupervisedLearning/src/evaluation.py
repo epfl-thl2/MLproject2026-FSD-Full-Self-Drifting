@@ -155,6 +155,8 @@ class EvaluationEpisode:
     episode_id: str
     case: PerturbationCase | None
     repeat_index: int
+    state_path: str | None = None
+    condition_id: str | None = None
 
 
 def build_episode_plan(cases: list[PerturbationCase], repeats: int = 1,
@@ -176,6 +178,28 @@ def build_episode_plan(cases: list[PerturbationCase], repeats: int = 1,
                 repeat_index=repeat_index,
             ))
     return plan
+
+
+def load_state_conditions(path: str | Path) -> list[dict[str, Any]]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    rows = payload.get("conditions", [])
+    if not rows:
+        raise ValueError("State manifest has no conditions")
+    ids = [row.get("condition_id") for row in rows]
+    if any(not value for value in ids) or len(ids) != len(set(ids)):
+        raise ValueError("State conditions require unique non-empty IDs")
+    return rows
+
+
+def build_state_episode_plan(conditions: list[dict[str, Any]]) -> list[EvaluationEpisode]:
+    return [
+        EvaluationEpisode(
+            episode_id=f"normal_{row['condition_id']}", case=None,
+            repeat_index=1, state_path=row["state_path"],
+            condition_id=row["condition_id"],
+        )
+        for row in conditions
+    ]
 
 
 @dataclass

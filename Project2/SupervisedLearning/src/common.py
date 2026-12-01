@@ -260,9 +260,13 @@ def open_bridge(
     return reader
 
 
-def load_start_state(reader: FixedFrameReader) -> dict:
+def load_start_state(reader: FixedFrameReader,
+                     state_path: str | Path | None = None) -> dict:
     """Load the embedded start state and validate that it is a race snapshot."""
-    reader.load_state()
+    if state_path is None:
+        reader.load_state()
+    else:
+        reader.load_state_path(state_path)
     time.sleep(0.15)
     state = reader.read()
     race_state = int(state.get("race_state", -1))

@@ -293,6 +293,16 @@ class ObservationReader:
         self.client.sendall(f"{command} {self.request_id}\n".encode("ascii"))
         return self.request_id
 
+    def _send_path(self, command, path):
+        """Send an operation with an absolute UTF-8 path payload."""
+        path = str(Path(path).resolve())
+        if "\n" in path or "\r" in path:
+            raise ValueError("State path must not contain newlines")
+        self.request_id += 1
+        message = f"{command} {self.request_id} {path}\n"
+        self.client.sendall(message.encode("utf-8"))
+        return self.request_id
+
     def _receive(self, request_id):
         """Read one matching snapshot, acknowledgement or error line."""
         deadline = time.monotonic() + self.timeout
@@ -393,6 +403,14 @@ class ObservationReader:
     def load_state(self):
         """Load config.MGBA_STATE_PATH without sending game controls."""
         return self._receive(self._send("LOAD"))
+
+    def save_state_path(self, path):
+        """Save emulator state to a caller-selected path."""
+        return self._receive(self._send_path("SAVE_PATH", path))
+
+    def load_state_path(self, path):
+        """Load emulator state from a caller-selected path."""
+        return self._receive(self._send_path("LOAD_PATH", path))
 
     def read_screenshot(self):
         """Ask mGBA to write its native 240x160 frame to config.SCREENSHOT_PATH."""
@@ -804,6 +822,26 @@ local function retryable_socket_error(err)
 end
 
 local function handle(command)
+    local pathOp, pathRequest, requestedPath = command:match(
+        "^(%u+_PATH)%s+(%d+)%s+(.+)$"
+    )
+    if pathOp then
+        local ok, changed
+        if pathOp == "SAVE_PATH" then
+            ok, changed = pcall(function() return emu:saveStateFile(requestedPath) end)
+        elseif pathOp == "LOAD_PATH" then
+            ok, changed = pcall(function() return emu:loadStateFile(requestedPath) end)
+        else
+            respond("MKSC_ERR " .. pathRequest .. " unknown_path_command")
+            return
+        end
+        if ok and changed then
+            respond("MKSC_ACK " .. pathRequest .. " " .. pathOp .. " " .. bridge.generation)
+        else
+            respond("MKSC_ERR " .. pathRequest .. " " .. string.lower(pathOp) .. "_failed")
+        end
+        return
+    end
     local step_keys, step_frames, step_request = command:match(
         "^STEP%s+(%d+)%s+(%d+)%s+(%d+)$"
     )

@@ -217,8 +217,6 @@ def load_mgba_script(path):
 on run argv
     set luaPath to item 1 of argv
     set luaCommand to "dofile(" & quote & luaPath & quote & ")"
-    tell application "mGBA" to activate
-    delay 0.2
     tell application "System Events"
         tell process "mGBA"
             set frontmost to true
@@ -268,8 +266,6 @@ def load_mgba_state(path):
 on run argv
     set statePath to item 1 of argv
     set stateCommand to "emu:loadStateFile(" & quote & statePath & quote & ")"
-    tell application "mGBA" to activate
-    delay 0.2
     tell application "System Events"
         tell process "mGBA"
             set frontmost to true

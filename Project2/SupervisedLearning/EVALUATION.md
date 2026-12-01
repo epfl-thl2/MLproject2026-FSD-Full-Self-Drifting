@@ -91,6 +91,11 @@ For exact perturbations, `control_return.frame` is the Lua release frame and
 `control_return.observed_frame` is the next frame observed by Python. This
 keeps transport/telemetry latency separate from the injected duration.
 
+Full-race budgets use `--max-game-seconds` and the calibrated in-game timer.
+`--max-wall-seconds` is only a safety limit for a paused or unresponsive
+emulator. Normal and perturbed full races must use the same values. The legacy
+`--max-seconds` option is retained only as a wall-clock compatibility alias.
+
 ## Aggregate existing runs
 
 ```bash

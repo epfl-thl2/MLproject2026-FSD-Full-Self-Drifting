@@ -1,0 +1,94 @@
+"""Generate auditable evaluation states without collecting training data."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from . import common, evaluation
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Generate controlled start variants")
+    parser.add_argument("--base-state", default=None)
+    parser.add_argument("--output-dir", default=str(common.CHECKPOINT_DIR / "eval_states"))
+    parser.add_argument("--manifest", default=str(common.LOG_DIR / "baseline" / "eval_states_manifest.json"))
+    parser.add_argument("--count", type=int, default=20)
+    parser.add_argument("--delay-step", type=int, default=3)
+    parser.add_argument("--takeover-frame", type=int, default=300)
+    parser.add_argument("--port", type=int, default=common.PORT)
+    parser.add_argument("--auto-load-lua", action="store_true")
+    return parser
+
+
+def variant_delays(count: int, step: int, takeover_frame: int) -> list[int]:
+    if count < 1 or step < 1:
+        raise ValueError("count and delay-step must be positive")
+    delays = [index * step for index in range(count)]
+    if delays[-1] >= takeover_frame:
+        raise ValueError("largest delay must be smaller than takeover-frame")
+    return delays
+
+
+def generate(args) -> Path:
+    base_state = common.resolve_state_path(args.base_state)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    delays = variant_delays(args.count, args.delay_step, args.takeover_frame)
+    reader = common.open_bridge(
+        state_path=base_state, port=args.port, auto_load_lua=args.auto_load_lua,
+    )
+    rows = []
+    try:
+        for index, delay in enumerate(delays, start=1):
+            common.load_start_state(reader, state_path=base_state)
+            state = reader.read()
+            frame = int(state["frame"])
+            if delay:
+                _, state = reader.step_keys(
+                    0, delay, start_frame=frame, continuous=False,
+                )
+                frame = int(state["frame"])
+            accelerate_frames = args.takeover_frame - delay
+            _, state = reader.step_keys(
+                1, accelerate_frames, start_frame=frame, continuous=False,
+            )
+            path = output_dir / f"start_delay_{delay:03d}.state"
+            reader.save_state_path(path)
+            time.sleep(0.05)
+            final = reader.read()
+            rows.append({
+                "condition_id": f"start_delay_{delay:03d}",
+                "state_path": str(path.resolve()),
+                "sha256": evaluation.sha256_file(path),
+                "parent_state_sha256": evaluation.sha256_file(base_state),
+                "parent_group": "standard_state_controlled_derivatives_v1",
+                "independence": "controlled_derivative_not_independent_random_race",
+                "release_delay_frames": delay,
+                "scripted_acceleration_frames": accelerate_frames,
+                "takeover_target_frames": args.takeover_frame,
+                "telemetry": common.telemetry_snapshot(final),
+                "split": (
+                    "training_candidate" if index <= 12
+                    else "tuning" if index <= 16 else "sealed_test"
+                ),
+            })
+    finally:
+        reader.close()
+    payload = {
+        "schema": "baseline_eval_state_manifest_v1",
+        "base_state": str(base_state.resolve()),
+        "base_state_sha256": evaluation.sha256_file(base_state),
+        "condition_count": len(rows),
+        "conditions": rows,
+    }
+    return evaluation.write_json(args.manifest, payload)
+
+
+def main() -> int:
+    path = generate(build_parser().parse_args())
+    print(f"Evaluation state manifest: {path}", flush=True)
+    return 0
+

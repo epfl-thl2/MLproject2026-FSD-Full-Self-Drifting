@@ -8,7 +8,7 @@ from pathlib import Path
 SUPERVISED = Path(__file__).resolve().parents[1] / "Project2" / "SupervisedLearning"
 sys.path.insert(0, str(SUPERVISED))
 
-from src import evaluation  # noqa: E402
+from src import eval_states, evaluation  # noqa: E402
 
 
 def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
@@ -172,6 +172,18 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(enriched["official_game_time_seconds"], 564.21)
         self.assertNotIn("official_game_time_raw", summary)
 
+    def test_unfinished_live_place_is_not_an_official_place(self):
+        summary = {
+            "case_id": None,
+            "end_reason": "max_game_seconds",
+            "last_state": {"place": 7, "lap": 2, "cp": 28},
+            "lap3_crossing": None,
+            "official_finish": None,
+        }
+        report = evaluation.build_report([summary], fps=60)
+        self.assertEqual(report["place_display_candidates"], [])
+        self.assertEqual(report["official_finish_rate"], 0.0)
+
     def test_report_denominators_and_percentiles(self):
         summaries = [
             {
@@ -250,6 +262,36 @@ class ReportTests(unittest.TestCase):
 
 
 class BatchPlanTests(unittest.TestCase):
+    def test_stage14_case_catalog_has_required_coverage(self):
+        cases = evaluation.load_cases(
+            SUPERVISED / "evaluation_cases_stage1_4.json"
+        )
+        self.assertGreaterEqual(len(cases), 20)
+        self.assertEqual(
+            {case.split for case in cases},
+            {"training_candidate", "tuning", "sealed_test"},
+        )
+        self.assertTrue({0, 16, 17, 32, 33}.issubset(
+            {case.action_mask for case in cases}
+        ))
+        self.assertTrue({6, 12, 18, 24, 30, 45}.issubset(
+            {case.duration_frames for case in cases}
+        ))
+
+    def test_controlled_variant_delays_are_distinct(self):
+        self.assertEqual(eval_states.variant_delays(4, 3, 20), [0, 3, 6, 9])
+        with self.assertRaisesRegex(ValueError, "smaller"):
+            eval_states.variant_delays(4, 10, 30)
+
+    def test_state_episode_plan_preserves_condition_identity(self):
+        conditions = [
+            {"condition_id": "a", "state_path": "/tmp/a.state"},
+            {"condition_id": "b", "state_path": "/tmp/b.state"},
+        ]
+        plan = evaluation.build_state_episode_plan(conditions)
+        self.assertEqual([row.condition_id for row in plan], ["a", "b"])
+        self.assertEqual(plan[1].state_path, "/tmp/b.state")
+
     def test_normal_then_cases_order_is_reproducible(self):
         cases = [
             evaluation.PerturbationCase(

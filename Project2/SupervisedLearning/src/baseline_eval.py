@@ -40,9 +40,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--batch-all-cases", action="store_true",
                         help="Run a normal episode followed by every case")
     parser.add_argument("--batch-repeats", type=int, default=1)
+    parser.add_argument("--state-manifest", default=None,
+                        help="Controlled evaluation-state manifest")
+    parser.add_argument("--condition-id", default=None,
+                        help=argparse.SUPPRESS)
+    parser.add_argument("--batch-states-only", action="store_true",
+                        help="Run one normal episode for every manifest state")
+    parser.add_argument("--no-batch-normal", action="store_true",
+                        help="Do not prepend a normal episode to case batches")
     parser.add_argument("--calibration", default=str(DEFAULT_CALIBRATION))
-    parser.add_argument("--max-decisions", type=int, default=4000)
-    parser.add_argument("--max-seconds", type=float, default=300.0)
+    parser.add_argument("--max-decisions", type=int, default=12000)
+    parser.add_argument("--max-game-seconds", type=float, default=900.0,
+                        help="Per-race budget measured by the in-game timer")
+    parser.add_argument("--max-wall-seconds", type=float, default=1200.0,
+                        help="Safety budget measured by Python monotonic time")
+    parser.add_argument("--max-seconds", type=float, default=None,
+                        help="Deprecated alias for --max-wall-seconds")
     parser.add_argument("--frame-every", type=int, default=30)
     parser.add_argument("--progress-every", type=int, default=15)
     parser.add_argument("--max-steer-seconds", type=float, default=0.3)
@@ -89,15 +102,54 @@ def select_case(args) -> evaluation.PerturbationCase | None:
 
 def batch_plan(args) -> list[evaluation.EvaluationEpisode]:
     """Resolve episode order without loading the model or touching mGBA."""
+    if args.batch_states_only:
+        if not args.state_manifest:
+            raise ValueError("--batch-states-only requires --state-manifest")
+        if args.batch_all_cases or args.case_id:
+            raise ValueError("State-only batch cannot include perturbation cases")
+        return evaluation.build_state_episode_plan(
+            evaluation.load_state_conditions(args.state_manifest)
+        )
     if not args.batch_all_cases:
         return []
     if not args.cases:
         raise ValueError("--batch-all-cases requires --cases")
     if args.case_id:
         raise ValueError("--case-id cannot be combined with --batch-all-cases")
-    return evaluation.build_episode_plan(
-        evaluation.load_cases(args.cases), repeats=args.batch_repeats,
+    cases = evaluation.load_cases(args.cases)
+    conditions = (
+        evaluation.load_state_conditions(args.state_manifest)
+        if args.state_manifest else []
     )
+    if conditions:
+        cases = [
+            replace(
+                case,
+                state_path=conditions[index % len(conditions)]["state_path"],
+            )
+            for index, case in enumerate(cases)
+        ]
+    plan = evaluation.build_episode_plan(
+        cases, repeats=args.batch_repeats,
+        include_normal=not args.no_batch_normal,
+    )
+    if conditions:
+        condition_by_path = {
+            str(Path(row["state_path"]).resolve()): row["condition_id"]
+            for row in conditions
+        }
+        plan = [
+            replace(
+                episode,
+                state_path=(episode.case.state_path if episode.case else None),
+                condition_id=(
+                    condition_by_path.get(str(Path(episode.case.state_path).resolve()))
+                    if episode.case and episode.case.state_path else None
+                ),
+            )
+            for episode in plan
+        ]
+    return plan
 
 
 def telemetry(state: dict) -> dict:
@@ -143,12 +195,22 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
             "settlement_timeout_frames": args.settlement_timeout_frames,
             "rule_status": calibration["official_finish"]["status"],
         },
+        "budget": {
+            "max_decisions": args.max_decisions,
+            "max_game_seconds": args.max_game_seconds,
+            "max_wall_seconds": (
+                args.max_seconds if args.max_seconds is not None
+                else args.max_wall_seconds
+            ),
+            "game_time_unit": calibration["game_time"]["unit"],
+        },
         "calibration": calibration,
         "case": None if case is None else as_case_dict(case),
         "platform": platform.platform(),
         "macos_launch": bool(args.launch_macos),
         "auto_load_lua": bool(args.auto_load_lua),
         "auto_load_state": bool(args.auto_load_state),
+        "condition_id": args.condition_id,
     }
 
 
@@ -163,7 +225,8 @@ def run(args) -> int:
     global _SHARED_READER
     if (platform.system() == "Darwin" and _SHARED_READER is None
             and not args.no_reset and not args.auto_load_state
-            and not args.auto_load_lua):
+            and not args.auto_load_lua
+            and not _BATCH_ACTIVE):
         print(
             "On macOS, load checkpoints/mgba_start.ss0 in mGBA first and "
             "pass --no-reset; Lua state loading resets the scripting socket.",
@@ -264,7 +327,7 @@ def run(args) -> int:
         if args.no_reset:
             state = reader.read()
         else:
-            state = common.load_start_state(reader)
+            state = common.load_start_state(reader, state_path=state_path)
         last_state = state
         start_frame = int(state["frame"])
         scheduler = (
@@ -272,7 +335,14 @@ def run(args) -> int:
             if case else None
         )
         emit({"type": "run_start", "run_id": run_id, "state": telemetry(state)})
-        deadline = start_wall + args.max_seconds
+        wall_budget = (
+            args.max_seconds if args.max_seconds is not None
+            else args.max_wall_seconds
+        )
+        deadline = start_wall + wall_budget
+        start_game_time_raw = int(state.get("time", 0) or 0)
+        seconds_per_raw = float(calibration["game_time"]["seconds_per_raw_unit"])
+        max_game_raw = int(args.max_game_seconds / seconds_per_raw)
         while decisions < args.max_decisions and time.monotonic() < deadline:
             observation = common.capture_observation(reader)
             before = reader.read()
@@ -372,9 +442,14 @@ def run(args) -> int:
                     else "settlement_timeout"
                 )
                 break
+            current_game_raw = int(after.get("time", start_game_time_raw) or 0)
+            if current_game_raw - start_game_time_raw >= max_game_raw:
+                end_reason = "max_game_seconds"
+                break
         else:
             end_reason = (
-                "max_decisions" if decisions >= args.max_decisions else "max_seconds"
+                "max_decisions" if decisions >= args.max_decisions
+                else "max_wall_seconds"
             )
     except KeyboardInterrupt:
         end_reason = "keyboard_interrupt"
@@ -397,6 +472,14 @@ def run(args) -> int:
         "decisions": decisions,
         "segments": segments,
         "wall_seconds": time.monotonic() - start_wall,
+        "budget": {
+            "max_decisions": args.max_decisions,
+            "max_game_seconds": args.max_game_seconds,
+            "max_wall_seconds": (
+                args.max_seconds if args.max_seconds is not None
+                else args.max_wall_seconds
+            ),
+        },
         "action_counts": dict(counts),
         "last_state": telemetry(last_state) if last_state else None,
         "lap3_crossing": finish.crossing,
@@ -417,6 +500,8 @@ def run(args) -> int:
     evaluation.write_json(run_dir / "summary.json", summary)
     build_reports([summary], run_dir)
     print(f"Evaluation output: {run_dir}", flush=True)
+    if end_reason == "keyboard_interrupt":
+        return 130
     return 0 if end_reason != "error" else 1
 
 
@@ -470,7 +555,11 @@ def main() -> int:
             episode_args = copy.copy(args)
             episode_args.run_id = f"{prefix}_{episode.episode_id}"
             episode_args.batch_all_cases = False
+            episode_args.batch_states_only = False
             episode_args.case_id = None
+            if episode.state_path:
+                episode_args.state = episode.state_path
+            episode_args.condition_id = episode.condition_id
             _CASE_OVERRIDE = episode.case
             _CASE_OVERRIDE_SET = True
             if index:
@@ -481,7 +570,9 @@ def main() -> int:
                 episode_args.auto_load_lua = False
                 episode_args.no_reset = False
             status = run(episode_args)
-            summaries.append(Path(episode_args.output_root) / episode_args.run_id)
+            episode_dir = Path(episode_args.output_root) / episode_args.run_id
+            if (episode_dir / "summary.json").exists():
+                summaries.append(episode_dir)
             if status:
                 break
     finally:
