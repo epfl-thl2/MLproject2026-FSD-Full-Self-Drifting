@@ -1,10 +1,11 @@
-"""Atomic controls for Mario Kart: Super Circuit in mGBA on Windows.
+"""Atomic controls for Mario Kart: Super Circuit in mGBA.
 
 Confirm selections with Enter. Menu directions and other one-shot actions
 use a fixed short tap. Driving actions accept a hold duration in seconds.
 """
 
 import ctypes
+import platform
 import subprocess
 import time
 from pathlib import Path
@@ -29,6 +30,46 @@ KEYS = {
     "start": 0x0D,
     "select": 0x08,
 }
+
+# Hardware key codes used by CGEventSourceKeyState on macOS.  These describe
+# the physical keys used by the existing mGBA mapping, not Unicode characters.
+MAC_KEY_CODES = {
+    "up": 126,
+    "down": 125,
+    "left": 123,
+    "right": 124,
+    "a": 7,       # X key -> GBA A
+    "b": 6,       # Z key -> GBA B
+    "l": 0,       # A key -> GBA L
+    "r": 1,       # S key -> GBA R
+    "start": 36,  # Return
+    "select": 51, # Delete/Backspace
+    "q": 12,
+    "t": 17,
+}
+
+
+def key_down(name):
+    """Return whether a physical control key is held on Windows or macOS."""
+    if platform.system() == "Windows":
+        virtual_key = KEYS.get(name, name)
+        if isinstance(virtual_key, str):
+            virtual_key = ord(virtual_key.upper())
+        return bool(ctypes.windll.user32.GetAsyncKeyState(int(virtual_key)) & 0x8000)
+    if platform.system() == "Darwin":
+        key_code = MAC_KEY_CODES.get(str(name).lower())
+        if key_code is None:
+            raise ValueError(f"No macOS key code configured for {name!r}")
+        application_services = ctypes.CDLL(
+            "/System/Library/Frameworks/ApplicationServices.framework/"
+            "ApplicationServices"
+        )
+        application_services.CGEventSourceKeyState.argtypes = [
+            ctypes.c_uint32, ctypes.c_uint16
+        ]
+        application_services.CGEventSourceKeyState.restype = ctypes.c_bool
+        return bool(application_services.CGEventSourceKeyState(0, int(key_code)))
+    raise RuntimeError("Physical key state is supported only on Windows and macOS")
 
 
 class _MouseInput(ctypes.Structure):
@@ -70,6 +111,13 @@ class _Input(ctypes.Structure):
 
 def _focus_mgba():
     """Bring the visible mGBA window to the foreground."""
+    if platform.system() == "Darwin":
+        # Fixed-frame controls are injected by the Lua bridge and do not need
+        # application focus.  `open -a mGBA` can send an open event to an
+        # existing macOS instance and tear down its active scripting socket.
+        return
+    if platform.system() != "Windows":
+        raise RuntimeError("Focusing mGBA is supported only on Windows and macOS")
     user32 = ctypes.windll.user32
     callback_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
     windows = []

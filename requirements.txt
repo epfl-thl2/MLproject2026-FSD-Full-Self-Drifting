@@ -1,2 +1,4 @@
 numpy==2.5.5
+Pillow>=11,<13
 stable-retro==1.0.1
+torch>=2.7,<3

@@ -12,8 +12,9 @@ telemetry decoding and the fixed-frame ``STEP`` command.
 
 from __future__ import annotations
 
-import ctypes
 import json
+import platform
+import socket
 import sys
 import time
 from pathlib import Path
@@ -41,6 +42,7 @@ DECISION_FRAMES = 4              # ~15 decisions per emulator second at 60 fps
 FPS = rl_config.FPS              # 59.7275 on the PAL/NTSC clock used by mGBA
 HOST = "127.0.0.1"
 PORT = 8766
+CONNECT_TIMEOUT = 600.0        # allow time to load the Lua script by hand
 SCREENSHOT_PATH = TMP_DIR / "mgba_frame.png"
 LUA_PATH = TMP_DIR / "state_reader.lua"
 DEFAULT_LOCAL_STATE = CHECKPOINT_DIR / "mgba_start.state"
@@ -108,10 +110,7 @@ def is_ambiguous_mask(mask: int) -> bool:
 
 
 def _key_down(name: str) -> bool:
-    vk = automatic.KEYS.get(name, name)
-    if isinstance(vk, str):
-        vk = ord(vk.upper())
-    return bool(ctypes.windll.user32.GetAsyncKeyState(int(vk)) & 0x8000)
+    return automatic.key_down(name)
 
 
 def read_driving_mask() -> int:
@@ -182,6 +181,8 @@ class FixedFrameReader(observation.ObservationReader):
         )
 
     def release(self) -> None:
+        if self.client is None:
+            return
         try:
             self._receive(self._send("RELEASE"))
         except (OSError, RuntimeError, TimeoutError, ValueError):
@@ -192,11 +193,38 @@ class FixedFrameReader(observation.ObservationReader):
         super().close()
 
 
+class MacFixedFrameReader(FixedFrameReader):
+    """Connect to a Lua listener, avoiding mGBA's unstable client socket."""
+
+    def start(self):
+        return self
+
+    def wait_for_mgba(self, timeout=CONNECT_TIMEOUT):
+        deadline = time.monotonic() + float(timeout)
+        last_error = None
+        while time.monotonic() < deadline:
+            try:
+                self.client = socket.create_connection(
+                    (self.host, self.port), timeout=min(1.0, self.timeout)
+                )
+                self.client.settimeout(self.timeout)
+                self.client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                self.buffer = b""
+                return
+            except OSError as error:
+                last_error = error
+                time.sleep(0.1)
+        raise TimeoutError(
+            f"Could not connect to the mGBA Lua listener at "
+            f"{self.host}:{self.port}: {last_error}"
+        )
+
+
 def open_bridge(
     state_path: str | Path,
     host: str = HOST,
     port: int = PORT,
-    connect_timeout: float = rl_config.CONNECT_TIMEOUT,
+    connect_timeout: float = CONNECT_TIMEOUT,
     screenshot_path: str | Path = SCREENSHOT_PATH,
 ) -> FixedFrameReader:
     """Start the Python listener and generate the matching mGBA Lua script."""
@@ -204,7 +232,9 @@ def open_bridge(
     screenshot_path = Path(screenshot_path).resolve()
     state_path.parent.mkdir(parents=True, exist_ok=True)
     screenshot_path.parent.mkdir(parents=True, exist_ok=True)
-    reader = FixedFrameReader(host=host, port=port, screenshot_path=screenshot_path)
+    macos = platform.system() == "Darwin"
+    reader_class = MacFixedFrameReader if macos else FixedFrameReader
+    reader = reader_class(host=host, port=port, screenshot_path=screenshot_path)
     reader.start()
     lua_path = observation.write_lua_bridge(
         path=LUA_PATH,
@@ -212,8 +242,12 @@ def open_bridge(
         port=reader.port,
         state_path=state_path,
         screenshot_path=screenshot_path,
+        listen=macos,
     )
-    print(f"Listening on {reader.host}:{reader.port}", flush=True)
+    if macos:
+        print(f"Waiting for mGBA Lua listener on {reader.host}:{reader.port}", flush=True)
+    else:
+        print(f"Listening on {reader.host}:{reader.port}", flush=True)
     print("Load this script in mGBA: Tools > Scripting", flush=True)
     print(f"Lua script: {lua_path}", flush=True)
     print(f"Start state: {state_path}", flush=True)
