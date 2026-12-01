@@ -1,0 +1,395 @@
+"""Pure baseline-evaluation state machines and report generation.
+
+This module intentionally has no torch or mGBA dependency.  The live runner
+feeds telemetry into these classes; unit tests can therefore validate finish,
+perturbation and recovery semantics without an emulator.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import statistics
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+
+def sha256_file(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def json_ready(value: Any) -> Any:
+    if isinstance(value, Path):
+        return str(value)
+    if hasattr(value, "item"):
+        return value.item()
+    if isinstance(value, dict):
+        return {str(key): json_ready(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_ready(item) for item in value]
+    return value
+
+
+def write_json(path: str | Path, payload: Any) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(json_ready(payload), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+    return path
+
+
+@dataclass(frozen=True)
+class FinishConfig:
+    total_laps: int = 3
+    official_race_states: tuple[int, ...] = (4,)
+    settlement_timeout_frames: int = 600
+    rule_status: str = "pending_calibration"
+
+
+@dataclass
+class FinishTracker:
+    config: FinishConfig = field(default_factory=FinishConfig)
+    crossing: dict[str, Any] | None = None
+    official: dict[str, Any] | None = None
+    timed_out: dict[str, Any] | None = None
+
+    def update(self, state: dict[str, Any]) -> list[dict[str, Any]]:
+        frame = int(state.get("frame", -1))
+        lap = state.get("lap")
+        events: list[dict[str, Any]] = []
+        if (
+            self.crossing is None
+            and isinstance(lap, int)
+            and lap == self.config.total_laps
+        ):
+            self.crossing = self._result("lap3_crossing", state)
+            events.append(dict(self.crossing))
+
+        race_state = state.get("race_state")
+        if (
+            self.crossing is not None
+            and self.official is None
+            and self.timed_out is None
+            and isinstance(race_state, int)
+            and race_state in self.config.official_race_states
+        ):
+            self.official = self._result("official_finish_candidate", state)
+            self.official["rule_status"] = self.config.rule_status
+            events.append(dict(self.official))
+
+        if (
+            self.crossing is not None
+            and self.official is None
+            and self.timed_out is None
+            and frame - int(self.crossing["frame"])
+            >= self.config.settlement_timeout_frames
+        ):
+            self.timed_out = self._result("settlement_timeout", state)
+            events.append(dict(self.timed_out))
+        return events
+
+    @staticmethod
+    def _result(event_type: str, state: dict[str, Any]) -> dict[str, Any]:
+        place = state.get("place")
+        return {
+            "type": event_type,
+            "frame": int(state.get("frame", -1)),
+            "lap": state.get("lap"),
+            "cp": state.get("cp"),
+            "place_raw": place,
+            "place_display_candidate": (
+                int(place) + 1 if isinstance(place, int) else None
+            ),
+            "game_time_raw": state.get("time"),
+            "race_state": state.get("race_state"),
+        }
+
+    @property
+    def done(self) -> bool:
+        return self.official is not None or self.timed_out is not None
+
+
+@dataclass(frozen=True)
+class PerturbationCase:
+    case_id: str
+    action_mask: int
+    duration_frames: int
+    trigger_after_frames: int
+    recovery_window_frames: int = 180
+    stable_frames: int = 30
+    gate_deadline_frames: int = 600
+    drivable_terrain: tuple[int, ...] | None = None
+    description: str = ""
+    split: str = "baseline"
+    state_path: str | None = None
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "PerturbationCase":
+        values = dict(payload)
+        terrain = values.get("drivable_terrain")
+        values["drivable_terrain"] = (
+            None if terrain is None else tuple(int(value) for value in terrain)
+        )
+        case = cls(**values)
+        if not case.case_id:
+            raise ValueError("case_id must not be empty")
+        if case.duration_frames < 1 or case.trigger_after_frames < 0:
+            raise ValueError("duration_frames must be positive and trigger non-negative")
+        return case
+
+
+@dataclass
+class PerturbationScheduler:
+    case: PerturbationCase
+    start_frame: int
+    perturbation_start_frame: int | None = None
+    control_return_frame: int | None = None
+
+    @property
+    def trigger_frame(self) -> int:
+        return self.start_frame + self.case.trigger_after_frames
+
+    def choose(self, frame: int, student_mask: int,
+               normal_step_frames: int) -> tuple[str, int, int, list[dict[str, Any]]]:
+        frame = int(frame)
+        events: list[dict[str, Any]] = []
+        if frame < self.trigger_frame:
+            frames = min(normal_step_frames, self.trigger_frame - frame)
+            return "model", int(student_mask), frames, events
+        if self.perturbation_start_frame is None:
+            self.perturbation_start_frame = frame
+            events.append({
+                "type": "perturbation_start",
+                "case_id": self.case.case_id,
+                "frame": frame,
+                "requested_mask": self.case.action_mask,
+                "requested_duration_frames": self.case.duration_frames,
+            })
+        perturbation_end = (
+            self.perturbation_start_frame + self.case.duration_frames
+        )
+        if frame < perturbation_end:
+            frames = min(normal_step_frames, perturbation_end - frame)
+            return (
+                "perturbation", self.case.action_mask, frames, events
+            )
+        if self.control_return_frame is None:
+            self.control_return_frame = frame
+            events.append({
+                "type": "control_return",
+                "case_id": self.case.case_id,
+                "frame": frame,
+                "actual_duration_frames": (
+                    frame - int(self.perturbation_start_frame)
+                ),
+            })
+        return "model", int(student_mask), normal_step_frames, events
+
+
+@dataclass
+class RecoveryTracker:
+    case: PerturbationCase
+    release_frame: int
+    release_lap: int | None
+    release_cp: int | None
+    stable_accumulated_frames: int = 0
+    stable_frame: int | None = None
+    gate_frame: int | None = None
+    recovered_frame: int | None = None
+    timeout_frame: int | None = None
+
+    def update(self, state: dict[str, Any], elapsed_frames: int,
+               official_finish: bool = False) -> list[dict[str, Any]]:
+        frame = int(state.get("frame", -1))
+        events: list[dict[str, Any]] = []
+        if self.done:
+            return events
+
+        if self.case.drivable_terrain is not None and self.stable_frame is None:
+            terrain_ok = state.get("terrainType") in self.case.drivable_terrain
+            backwards = state.get("isGoingBackwards")
+            forward = isinstance(backwards, int) and backwards <= 15
+            if terrain_ok and forward:
+                self.stable_accumulated_frames += max(0, int(elapsed_frames))
+                if self.stable_accumulated_frames >= self.case.stable_frames:
+                    self.stable_frame = frame
+                    events.append({"type": "stable_recovery", "frame": frame})
+            else:
+                self.stable_accumulated_frames = 0
+
+        if self.gate_frame is None and (
+            official_finish or self._passed_next_gate(state)
+        ):
+            self.gate_frame = frame
+            events.append({"type": "post_release_gate", "frame": frame})
+
+        if self.stable_frame is not None and self.gate_frame is not None:
+            self.recovered_frame = max(self.stable_frame, self.gate_frame)
+            events.append({
+                "type": "recovery_success",
+                "frame": self.recovered_frame,
+                "recovery_frames": self.recovered_frame - self.release_frame,
+            })
+        elif (
+            self.stable_frame is None
+            and frame - self.release_frame >= self.case.recovery_window_frames
+        ) or (
+            self.stable_frame is not None
+            and self.gate_frame is None
+            and frame - self.release_frame >= self.case.gate_deadline_frames
+        ):
+            self.timeout_frame = frame
+            events.append({
+                "type": "recovery_timeout",
+                "frame": frame,
+                "reason": (
+                    "terrain_calibration_missing"
+                    if self.case.drivable_terrain is None
+                    else (
+                        "stability_window_exceeded"
+                        if self.stable_frame is None
+                        else "gate_deadline_exceeded"
+                    )
+                ),
+            })
+        return events
+
+    def _passed_next_gate(self, state: dict[str, Any]) -> bool:
+        lap, cp = state.get("lap"), state.get("cp")
+        if not isinstance(lap, int) or not isinstance(cp, int):
+            return False
+        if self.release_lap is None or self.release_cp is None:
+            return False
+        if lap > self.release_lap:
+            return True
+        return lap == self.release_lap and cp != self.release_cp
+
+    @property
+    def done(self) -> bool:
+        return self.recovered_frame is not None or self.timeout_frame is not None
+
+    def result(self) -> dict[str, Any]:
+        if self.case.drivable_terrain is None:
+            status = "pending_calibration"
+        elif self.recovered_frame is not None:
+            status = "success"
+        elif self.timeout_frame is not None:
+            status = "failed"
+        else:
+            status = "incomplete"
+        return {
+            "status": status,
+            "release_frame": self.release_frame,
+            "stable_frame": self.stable_frame,
+            "gate_frame": self.gate_frame,
+            "recovered_frame": self.recovered_frame,
+            "timeout_frame": self.timeout_frame,
+            "recovery_frames": (
+                None if self.recovered_frame is None
+                else self.recovered_frame - self.release_frame
+            ),
+        }
+
+
+def load_cases(path: str | Path) -> list[PerturbationCase]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    rows = payload.get("cases", payload) if isinstance(payload, dict) else payload
+    cases = [PerturbationCase.from_dict(row) for row in rows]
+    ids = [case.case_id for case in cases]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate perturbation case_id")
+    return cases
+
+
+def percentile(values: list[float], fraction: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = max(0, math.ceil(fraction * len(ordered)) - 1)
+    return float(ordered[index])
+
+
+def build_report(summaries: Iterable[dict[str, Any]], fps: float) -> dict[str, Any]:
+    runs = list(summaries)
+    attempts = len(runs)
+    crossings = [row for row in runs if row.get("lap3_crossing")]
+    official = [row for row in runs if row.get("official_finish")]
+    recovery_rows = [
+        row["recovery"] for row in runs
+        if isinstance(row.get("recovery"), dict)
+    ]
+    scoreable = [row for row in recovery_rows if row.get("status") != "pending_calibration"]
+    successes = [row for row in scoreable if row.get("status") == "success"]
+    recovery_frames = [
+        float(row["recovery_frames"]) for row in successes
+        if row.get("recovery_frames") is not None
+    ]
+    places = [row["official_finish"].get("place_display_candidate") for row in official]
+    places = [int(value) for value in places if isinstance(value, int)]
+    return {
+        "schema": "baseline_evaluation_report_v1",
+        "attempts": attempts,
+        "lap3_crossings": len(crossings),
+        "lap3_crossing_rate": len(crossings) / attempts if attempts else None,
+        "official_finish_candidates": len(official),
+        "official_finish_rate": len(official) / attempts if attempts else None,
+        "official_rule_status": "pending_calibration",
+        "place_display_candidates": places,
+        "top4_candidate_rate_all_attempts": (
+            sum(place <= 4 for place in places) / attempts if attempts else None
+        ),
+        "game_times_raw": [
+            row["official_finish"].get("game_time_raw") for row in official
+        ],
+        "game_time_unit": "pending_calibration",
+        "recovery": {
+            "attempts": len(recovery_rows),
+            "scoreable_attempts": len(scoreable),
+            "pending_calibration": len(recovery_rows) - len(scoreable),
+            "successes": len(successes),
+            "rate": len(successes) / len(scoreable) if scoreable else None,
+            "median_frames": (
+                statistics.median(recovery_frames) if recovery_frames else None
+            ),
+            "p90_frames": percentile(recovery_frames, 0.9),
+            "median_seconds": (
+                statistics.median(recovery_frames) / fps
+                if recovery_frames else None
+            ),
+            "p90_seconds": (
+                percentile(recovery_frames, 0.9) / fps
+                if recovery_frames else None
+            ),
+        },
+    }
+
+
+def markdown_report(report: dict[str, Any]) -> str:
+    recovery = report["recovery"]
+    def pct(value):
+        return "待校准/无样本" if value is None else f"{100 * value:.1f}%"
+    return "\n".join([
+        "# Baseline Evaluation Report",
+        "",
+        f"- 尝试数：{report['attempts']}",
+        f"- 第三圈冲线率：{pct(report['lap3_crossing_rate'])}",
+        f"- 正式结算候选率：{pct(report['official_finish_rate'])}",
+        "- 正式结束规则：待 Stage 1.3 校准",
+        f"- 扰动案例：{recovery['attempts']}",
+        f"- 可计分扰动：{recovery['scoreable_attempts']}",
+        f"- 恢复率：{pct(recovery['rate'])}",
+        f"- 恢复耗时中位数（帧）：{recovery['median_frames']}",
+        f"- 恢复耗时 P90（帧）：{recovery['p90_frames']}",
+        "- 游戏计时单位：待 Stage 1.3 校准",
+        "",
+    ])

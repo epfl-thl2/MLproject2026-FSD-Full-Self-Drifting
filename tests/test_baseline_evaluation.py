@@ -1,0 +1,180 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SUPERVISED = Path(__file__).resolve().parents[1] / "Project2" / "SupervisedLearning"
+sys.path.insert(0, str(SUPERVISED))
+
+from src import evaluation  # noqa: E402
+
+
+def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
+          backwards=0, terrain=1):
+    return {
+        "frame": frame,
+        "lap": lap,
+        "cp": cp,
+        "place": place,
+        "time": game_time,
+        "race_state": race_state,
+        "isGoingBackwards": backwards,
+        "terrainType": terrain,
+    }
+
+
+class FinishTrackerTests(unittest.TestCase):
+    def test_prestart_and_pause_like_state_do_not_finish(self):
+        tracker = evaluation.FinishTracker()
+        self.assertEqual(tracker.update(state(1, lap=2005, race_state=4)), [])
+        self.assertFalse(tracker.done)
+
+    def test_lap_three_is_crossing_not_official_finish(self):
+        tracker = evaluation.FinishTracker()
+        events = tracker.update(state(100, lap=3, race_state=113))
+        self.assertEqual([row["type"] for row in events], ["lap3_crossing"])
+        self.assertFalse(tracker.done)
+        self.assertEqual(tracker.crossing["place_raw"], 5)
+        self.assertEqual(tracker.crossing["place_display_candidate"], 6)
+
+    def test_official_candidate_requires_prior_crossing(self):
+        tracker = evaluation.FinishTracker()
+        tracker.update(state(10, lap=2, race_state=4))
+        self.assertIsNone(tracker.official)
+        tracker.update(state(20, lap=3, race_state=113))
+        events = tracker.update(state(30, lap=3, race_state=4, place=2))
+        self.assertEqual(events[0]["type"], "official_finish_candidate")
+        self.assertEqual(tracker.official["place_display_candidate"], 3)
+        self.assertTrue(tracker.done)
+
+    def test_settlement_timeout(self):
+        tracker = evaluation.FinishTracker(evaluation.FinishConfig(
+            settlement_timeout_frames=20
+        ))
+        tracker.update(state(100, lap=3))
+        events = tracker.update(state(120, lap=3))
+        self.assertEqual(events[0]["type"], "settlement_timeout")
+
+    def test_repeated_official_state_emits_once(self):
+        tracker = evaluation.FinishTracker()
+        tracker.update(state(10, lap=3, race_state=113))
+        self.assertEqual(len(tracker.update(state(20, lap=3, race_state=4))), 1)
+        self.assertEqual(tracker.update(state(30, lap=3, race_state=4)), [])
+
+
+class PerturbationTests(unittest.TestCase):
+    def test_exact_non_multiple_duration_and_control_return(self):
+        case = evaluation.PerturbationCase(
+            case_id="left6", action_mask=33, duration_frames=6,
+            trigger_after_frames=5,
+        )
+        scheduler = evaluation.PerturbationScheduler(case, start_frame=100)
+        source, mask, frames, _ = scheduler.choose(100, 1, 4)
+        self.assertEqual((source, mask, frames), ("model", 1, 4))
+        source, mask, frames, _ = scheduler.choose(104, 1, 4)
+        self.assertEqual((source, frames), ("model", 1))
+        source, mask, frames, events = scheduler.choose(105, 1, 4)
+        self.assertEqual((source, mask, frames), ("perturbation", 33, 4))
+        self.assertEqual(events[0]["type"], "perturbation_start")
+        source, mask, frames, _ = scheduler.choose(109, 1, 4)
+        self.assertEqual((source, frames), ("perturbation", 2))
+        source, mask, frames, events = scheduler.choose(111, 1, 4)
+        self.assertEqual((source, mask, frames), ("model", 1, 4))
+        self.assertEqual(events[0]["type"], "control_return")
+        self.assertEqual(events[0]["actual_duration_frames"], 6)
+
+
+class RecoveryTests(unittest.TestCase):
+    def test_success_requires_stability_and_next_gate(self):
+        case = evaluation.PerturbationCase(
+            case_id="case", action_mask=33, duration_frames=6,
+            trigger_after_frames=0, stable_frames=8,
+            drivable_terrain=(1,), recovery_window_frames=20,
+        )
+        tracker = evaluation.RecoveryTracker(case, 100, 0, 4)
+        tracker.update(state(104, cp=4), 4)
+        events = tracker.update(state(108, cp=4), 4)
+        self.assertEqual(events[0]["type"], "stable_recovery")
+        self.assertFalse(tracker.done)
+        events = tracker.update(state(112, cp=8), 4)
+        self.assertEqual([row["type"] for row in events], [
+            "post_release_gate", "recovery_success"
+        ])
+        self.assertEqual(tracker.result()["recovery_frames"], 12)
+
+    def test_wrong_way_resets_stability(self):
+        case = evaluation.PerturbationCase(
+            case_id="case", action_mask=33, duration_frames=6,
+            trigger_after_frames=0, stable_frames=8,
+            drivable_terrain=(1,), recovery_window_frames=20,
+        )
+        tracker = evaluation.RecoveryTracker(case, 100, 0, 4)
+        tracker.update(state(104, backwards=0), 4)
+        tracker.update(state(108, backwards=16), 4)
+        self.assertEqual(tracker.stable_accumulated_frames, 0)
+
+    def test_missing_terrain_is_pending_calibration(self):
+        case = evaluation.PerturbationCase(
+            case_id="case", action_mask=0, duration_frames=6,
+            trigger_after_frames=0, recovery_window_frames=8,
+        )
+        tracker = evaluation.RecoveryTracker(case, 100, 0, 4)
+        tracker.update(state(108, cp=8), 8)
+        self.assertEqual(tracker.result()["status"], "pending_calibration")
+
+    def test_gate_has_independent_deadline_after_stability(self):
+        case = evaluation.PerturbationCase(
+            case_id="case", action_mask=33, duration_frames=6,
+            trigger_after_frames=0, stable_frames=4,
+            recovery_window_frames=8, gate_deadline_frames=20,
+            drivable_terrain=(1,),
+        )
+        tracker = evaluation.RecoveryTracker(case, 100, 0, 4)
+        tracker.update(state(104, cp=4), 4)
+        self.assertIsNotNone(tracker.stable_frame)
+        self.assertFalse(tracker.done)
+        tracker.update(state(120, cp=4), 16)
+        self.assertEqual(tracker.result()["status"], "failed")
+
+
+class ReportTests(unittest.TestCase):
+    def test_report_denominators_and_percentiles(self):
+        summaries = [
+            {
+                "lap3_crossing": {"frame": 1},
+                "official_finish": {"place_display_candidate": 3, "game_time_raw": 100},
+                "recovery": {"status": "success", "recovery_frames": 10},
+            },
+            {
+                "lap3_crossing": None,
+                "official_finish": None,
+                "recovery": {"status": "failed", "recovery_frames": None},
+            },
+            {
+                "lap3_crossing": {"frame": 2},
+                "official_finish": None,
+                "recovery": {"status": "pending_calibration"},
+            },
+        ]
+        report = evaluation.build_report(summaries, fps=10)
+        self.assertEqual(report["attempts"], 3)
+        self.assertAlmostEqual(report["lap3_crossing_rate"], 2 / 3)
+        self.assertAlmostEqual(report["official_finish_rate"], 1 / 3)
+        self.assertEqual(report["recovery"]["scoreable_attempts"], 2)
+        self.assertEqual(report["recovery"]["rate"], 0.5)
+        self.assertEqual(report["recovery"]["median_seconds"], 1.0)
+
+    def test_case_loader_rejects_duplicate_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cases.json"
+            row = {"case_id": "x", "action_mask": 1,
+                   "duration_frames": 6, "trigger_after_frames": 1}
+            path.write_text(json.dumps({"cases": [row, row]}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                evaluation.load_cases(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
