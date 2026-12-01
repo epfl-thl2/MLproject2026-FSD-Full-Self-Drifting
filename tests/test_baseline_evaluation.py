@@ -155,6 +155,23 @@ class RecoveryTests(unittest.TestCase):
 
 
 class ReportTests(unittest.TestCase):
+    def test_calibration_enriches_old_verified_finish_log(self):
+        summary = {
+            "official_finish": {"place_display_candidate": 8},
+            "lap3_crossing": {"game_time_raw": 56421},
+            "official_rule_status": "pending_calibration",
+        }
+        calibration = json.loads(
+            (SUPERVISED / "evaluation_calibration.json").read_text(encoding="utf-8")
+        )
+        enriched = evaluation.apply_calibration(summary, calibration)
+        self.assertEqual(
+            enriched["official_rule_status"], "verified_single_recorded_race"
+        )
+        self.assertEqual(enriched["official_game_time_raw"], 56421)
+        self.assertAlmostEqual(enriched["official_game_time_seconds"], 564.21)
+        self.assertNotIn("official_game_time_raw", summary)
+
     def test_report_denominators_and_percentiles(self):
         summaries = [
             {
@@ -179,6 +196,8 @@ class ReportTests(unittest.TestCase):
         ]
         report = evaluation.build_report(summaries, fps=10)
         self.assertEqual(report["attempts"], 3)
+        self.assertEqual(report["normal_attempts"], 3)
+        self.assertEqual(report["perturbation_attempts"], 0)
         self.assertAlmostEqual(report["lap3_crossing_rate"], 2 / 3)
         self.assertAlmostEqual(report["official_finish_rate"], 1 / 3)
         self.assertEqual(report["recovery"]["scoreable_attempts"], 2)
@@ -186,6 +205,31 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report["recovery"]["median_seconds"], 1.0)
         self.assertEqual(report["game_times_seconds"], [1.0])
         self.assertEqual(report["game_time_unit"], "centisecond")
+
+    def test_short_perturbations_do_not_reduce_normal_finish_rate(self):
+        summaries = [
+            {
+                "case_id": None,
+                "lap3_crossing": {"frame": 1},
+                "official_finish": {"place_display_candidate": 8},
+                "official_rule_status": "verified_single_recorded_race",
+                "official_game_time_raw": 56421,
+                "official_game_time_seconds": 564.21,
+                "game_time_unit": "centisecond",
+            },
+            {
+                "case_id": "wrong_left_6",
+                "lap3_crossing": None,
+                "official_finish": None,
+                "recovery": {"status": "success", "recovery_frames": 100},
+            },
+        ]
+        report = evaluation.build_report(summaries, fps=50)
+        self.assertEqual(report["attempts"], 2)
+        self.assertEqual(report["normal_attempts"], 1)
+        self.assertEqual(report["perturbation_attempts"], 1)
+        self.assertEqual(report["official_finish_rate"], 1.0)
+        self.assertEqual(report["recovery"]["rate"], 1.0)
 
     def test_case_loader_rejects_duplicate_ids(self):
         with tempfile.TemporaryDirectory() as directory:

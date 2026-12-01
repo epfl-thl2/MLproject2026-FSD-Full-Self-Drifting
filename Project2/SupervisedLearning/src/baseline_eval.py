@@ -434,7 +434,12 @@ def discover_summaries(paths: list[str]) -> list[dict]:
 
 
 def build_reports(summaries: list[dict], output_dir: Path) -> dict:
-    report = evaluation.build_report(summaries, common.FPS)
+    calibration = json.loads(DEFAULT_CALIBRATION.read_text(encoding="utf-8"))
+    calibrated = [
+        evaluation.apply_calibration(summary, calibration)
+        for summary in summaries
+    ]
+    report = evaluation.build_report(calibrated, common.FPS)
     evaluation.write_json(output_dir / "baseline_report.json", report)
     (output_dir / "baseline_report.md").write_text(
         evaluation.markdown_report(report), encoding="utf-8"

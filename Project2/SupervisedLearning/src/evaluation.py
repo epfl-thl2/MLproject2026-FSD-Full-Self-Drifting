@@ -348,11 +348,37 @@ def percentile(values: list[float], fraction: float) -> float | None:
     return float(ordered[index])
 
 
+def apply_calibration(summary: dict[str, Any],
+                      calibration: dict[str, Any]) -> dict[str, Any]:
+    """Enrich an immutable historical summary with current verified rules."""
+    row = dict(summary)
+    if not row.get("official_finish"):
+        return row
+    crossing = row.get("lap3_crossing") or {}
+    raw_time = row.get("official_game_time_raw")
+    if raw_time is None:
+        raw_time = crossing.get("game_time_raw")
+    seconds_per_unit = float(calibration["game_time"]["seconds_per_raw_unit"])
+    row["official_rule_status"] = calibration["official_finish"]["status"]
+    row["official_game_time_raw"] = raw_time
+    row["official_game_time_seconds"] = (
+        None if raw_time is None else float(raw_time) * seconds_per_unit
+    )
+    row["game_time_unit"] = calibration["game_time"]["unit"]
+    return row
+
+
 def build_report(summaries: Iterable[dict[str, Any]], fps: float) -> dict[str, Any]:
     runs = list(summaries)
     attempts = len(runs)
-    crossings = [row for row in runs if row.get("lap3_crossing")]
-    official = [row for row in runs if row.get("official_finish")]
+    normal_runs = [row for row in runs if not row.get("case_id")]
+    perturbation_runs = [row for row in runs if row.get("case_id")]
+    normal_attempts = len(normal_runs)
+    crossings = [row for row in normal_runs if row.get("lap3_crossing")]
+    official = [row for row in normal_runs if row.get("official_finish")]
+    perturbation_official = [
+        row for row in perturbation_runs if row.get("official_finish")
+    ]
     recovery_rows = [
         row["recovery"] for row in runs
         if isinstance(row.get("recovery"), dict)
@@ -368,17 +394,29 @@ def build_report(summaries: Iterable[dict[str, Any]], fps: float) -> dict[str, A
     return {
         "schema": "baseline_evaluation_report_v1",
         "attempts": attempts,
+        "normal_attempts": normal_attempts,
+        "perturbation_attempts": len(perturbation_runs),
         "lap3_crossings": len(crossings),
-        "lap3_crossing_rate": len(crossings) / attempts if attempts else None,
+        "lap3_crossing_rate": (
+            len(crossings) / normal_attempts if normal_attempts else None
+        ),
         "official_finish_candidates": len(official),
-        "official_finish_rate": len(official) / attempts if attempts else None,
+        "official_finish_rate": (
+            len(official) / normal_attempts if normal_attempts else None
+        ),
+        "perturbation_official_finishes": len(perturbation_official),
+        "perturbation_official_finish_rate": (
+            len(perturbation_official) / len(perturbation_runs)
+            if perturbation_runs else None
+        ),
         "official_rule_status": (
             official[0].get("official_rule_status", "pending_calibration")
             if official else "pending_calibration"
         ),
         "place_display_candidates": places,
         "top4_candidate_rate_all_attempts": (
-            sum(place <= 4 for place in places) / attempts if attempts else None
+            sum(place <= 4 for place in places) / normal_attempts
+            if normal_attempts else None
         ),
         "game_times_raw": [row.get("official_game_time_raw") for row in official],
         "game_times_seconds": [
@@ -418,6 +456,8 @@ def markdown_report(report: dict[str, Any]) -> str:
         "# Baseline Evaluation Report",
         "",
         f"- 尝试数：{report['attempts']}",
+        f"- 正常驾驶局：{report['normal_attempts']}",
+        f"- 扰动局：{report['perturbation_attempts']}",
         f"- 第三圈冲线率：{pct(report['lap3_crossing_rate'])}",
         f"- 正式结算候选率：{pct(report['official_finish_rate'])}",
         f"- 正式结束规则：{report['official_rule_status']}",
