@@ -226,6 +226,7 @@ def open_bridge(
     port: int = PORT,
     connect_timeout: float = CONNECT_TIMEOUT,
     screenshot_path: str | Path = SCREENSHOT_PATH,
+    auto_load_lua: bool = False,
 ) -> FixedFrameReader:
     """Start the Python listener and generate the matching mGBA Lua script."""
     state_path = Path(state_path).resolve()
@@ -251,6 +252,8 @@ def open_bridge(
     print("Load this script in mGBA: Tools > Scripting", flush=True)
     print(f"Lua script: {lua_path}", flush=True)
     print(f"Start state: {state_path}", flush=True)
+    if auto_load_lua:
+        automatic.load_mgba_script(lua_path)
     reader.wait_for_mgba(timeout=connect_timeout)
     automatic.focus_mgba()
     return reader

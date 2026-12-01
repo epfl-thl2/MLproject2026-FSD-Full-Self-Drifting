@@ -16,12 +16,12 @@ Each run writes an isolated directory containing:
 
 `lap == 3` is recorded as `lap3_crossing`. It is not treated as an official
 result. A later configured `race_state` is recorded separately as an
-`official_finish_candidate`. Until Stage 1.3 validates that state against the
-results screen, the manifest and report retain `pending_calibration`.
+`official_finish_candidate`. `evaluation_calibration.json` contains the
+scope and evidence for rules validated during Stage 1.3.
 
-Game `time` is recorded only as `game_time_raw`. No unit conversion is applied
-until Stage 1.3. Recovery scoring also remains `pending_calibration` when a
-case has no calibrated `drivable_terrain` list.
+Game `time` is always retained as `game_time_raw`; the calibrated conversion is
+also reported without discarding the source value. A case can override the
+calibration profile's conservative `drivable_terrain` list.
 
 ## macOS normal run
 
@@ -45,7 +45,9 @@ cd Project2/SupervisedLearning
 with the selected state via mGBA's `-t` option. mGBA 0.10.5 has no documented
 command-line option for loading a Lua script, so one **Load Script** action is
 still required for each fresh emulator process. Automating that UI would need
-macOS Accessibility permission and is deliberately not assumed by the tool.
+macOS Accessibility permission. Pass `--auto-load-lua` to opt into that UI
+automation; after the terminal/Python host has been authorized once, the
+evaluator performs **Tools > Scripting > Load Script** automatically.
 
 ## Perturbation run
 

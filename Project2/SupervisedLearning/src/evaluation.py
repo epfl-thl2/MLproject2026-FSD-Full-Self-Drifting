@@ -343,15 +343,22 @@ def build_report(summaries: Iterable[dict[str, Any]], fps: float) -> dict[str, A
         "lap3_crossing_rate": len(crossings) / attempts if attempts else None,
         "official_finish_candidates": len(official),
         "official_finish_rate": len(official) / attempts if attempts else None,
-        "official_rule_status": "pending_calibration",
+        "official_rule_status": (
+            official[0].get("official_rule_status", "pending_calibration")
+            if official else "pending_calibration"
+        ),
         "place_display_candidates": places,
         "top4_candidate_rate_all_attempts": (
             sum(place <= 4 for place in places) / attempts if attempts else None
         ),
-        "game_times_raw": [
-            row["official_finish"].get("game_time_raw") for row in official
+        "game_times_raw": [row.get("official_game_time_raw") for row in official],
+        "game_times_seconds": [
+            row.get("official_game_time_seconds") for row in official
         ],
-        "game_time_unit": "pending_calibration",
+        "game_time_unit": (
+            official[0].get("game_time_unit", "pending_calibration")
+            if official else "pending_calibration"
+        ),
         "recovery": {
             "attempts": len(recovery_rows),
             "scoreable_attempts": len(scoreable),
@@ -384,12 +391,13 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"- 尝试数：{report['attempts']}",
         f"- 第三圈冲线率：{pct(report['lap3_crossing_rate'])}",
         f"- 正式结算候选率：{pct(report['official_finish_rate'])}",
-        "- 正式结束规则：待 Stage 1.3 校准",
+        f"- 正式结束规则：{report['official_rule_status']}",
         f"- 扰动案例：{recovery['attempts']}",
         f"- 可计分扰动：{recovery['scoreable_attempts']}",
         f"- 恢复率：{pct(recovery['rate'])}",
         f"- 恢复耗时中位数（帧）：{recovery['median_frames']}",
         f"- 恢复耗时 P90（帧）：{recovery['p90_frames']}",
-        "- 游戏计时单位：待 Stage 1.3 校准",
+        f"- 游戏计时单位：{report['game_time_unit']}",
+        f"- 正式游戏用时（秒）：{report['game_times_seconds']}",
         "",
     ])

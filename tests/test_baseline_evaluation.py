@@ -145,6 +145,10 @@ class ReportTests(unittest.TestCase):
             {
                 "lap3_crossing": {"frame": 1},
                 "official_finish": {"place_display_candidate": 3, "game_time_raw": 100},
+                "official_rule_status": "verified_single_recorded_race",
+                "official_game_time_raw": 100,
+                "official_game_time_seconds": 1.0,
+                "game_time_unit": "centisecond",
                 "recovery": {"status": "success", "recovery_frames": 10},
             },
             {
@@ -165,6 +169,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report["recovery"]["scoreable_attempts"], 2)
         self.assertEqual(report["recovery"]["rate"], 0.5)
         self.assertEqual(report["recovery"]["median_seconds"], 1.0)
+        self.assertEqual(report["game_times_seconds"], [1.0])
+        self.assertEqual(report["game_time_unit"], "centisecond")
 
     def test_case_loader_rejects_duplicate_ids(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -174,6 +180,14 @@ class ReportTests(unittest.TestCase):
             path.write_text(json.dumps({"cases": [row, row]}), encoding="utf-8")
             with self.assertRaises(ValueError):
                 evaluation.load_cases(path)
+
+    def test_committed_calibration_keeps_unknown_terrain_unclassified(self):
+        path = SUPERVISED / "evaluation_calibration.json"
+        calibration = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(calibration["official_finish"]["states"], [4])
+        self.assertEqual(calibration["game_time"]["seconds_per_raw_unit"], 0.01)
+        self.assertEqual(calibration["terrain"]["drivable_values"], [2])
+        self.assertIn(3, calibration["terrain"]["unknown_values"])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import platform
 import subprocess
 import time
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -15,6 +16,8 @@ import numpy as np
 import torch
 
 from . import common, evaluation, model, steering
+
+DEFAULT_CALIBRATION = Path(__file__).resolve().parents[1] / "evaluation_calibration.json"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--cases", default=None, help="Perturbation cases JSON")
     parser.add_argument("--case-id", default=None)
+    parser.add_argument("--calibration", default=str(DEFAULT_CALIBRATION))
     parser.add_argument("--max-decisions", type=int, default=4000)
     parser.add_argument("--max-seconds", type=float, default=300.0)
     parser.add_argument("--frame-every", type=int, default=30)
@@ -37,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--settlement-timeout-frames", type=int, default=600)
     parser.add_argument("--official-finish-states", type=int, nargs="+", default=[4])
     parser.add_argument("--no-wait", action="store_true")
+    parser.add_argument("--auto-load-lua", action="store_true",
+                        help="Use macOS Accessibility UI automation to load Lua")
     parser.add_argument("--launch-macos", action="store_true",
                         help="Launch a fresh mGBA process with --state before connecting")
     parser.add_argument("--rom", default=None, help="ROM used with --launch-macos")
@@ -83,7 +89,8 @@ def save_gray(path: Path, observation: np.ndarray) -> None:
 def build_manifest(args, checkpoint: Path, state_path: Path,
                    class_masks: list[int], class_labels: list[str],
                    decision_frames: int,
-                   case: evaluation.PerturbationCase | None) -> dict:
+                   case: evaluation.PerturbationCase | None,
+                   calibration: dict) -> dict:
     return {
         "schema": "baseline_evaluation_manifest_v1",
         "created_at": datetime.now().astimezone().isoformat(),
@@ -108,16 +115,13 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
             "lap3_crossing": "lap == 3",
             "official_finish_state_candidates": args.official_finish_states,
             "settlement_timeout_frames": args.settlement_timeout_frames,
-            "rule_status": "pending_calibration",
+            "rule_status": calibration["official_finish"]["status"],
         },
-        "calibration": {
-            "place_display": "candidate place_raw + 1; verify against results screen",
-            "game_time_unit": "pending_calibration; raw value only",
-            "terrain_types": "pending_calibration unless supplied by case",
-        },
+        "calibration": calibration,
         "case": None if case is None else as_case_dict(case),
         "platform": platform.platform(),
         "macos_launch": bool(args.launch_macos),
+        "auto_load_lua": bool(args.auto_load_lua),
     }
 
 
@@ -146,6 +150,12 @@ def run(args) -> int:
     if tuple(payload.get("observation_shape", common.OBSERVATION_SHAPE)) != common.OBSERVATION_SHAPE:
         raise ValueError("Checkpoint observation shape differs from the live recorder")
     case = select_case(args)
+    calibration_path = Path(args.calibration)
+    calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+    if case and case.drivable_terrain is None:
+        verified_terrain = calibration.get("terrain", {}).get("drivable_values")
+        if verified_terrain:
+            case = replace(case, drivable_terrain=tuple(verified_terrain))
     state_path = common.resolve_state_path(
         case.state_path if case and case.state_path else args.state
     )
@@ -169,7 +179,7 @@ def run(args) -> int:
     event_path = run_dir / "events.jsonl"
     manifest = build_manifest(
         args, checkpoint, state_path, class_masks, class_labels,
-        decision_frames, case,
+        decision_frames, case, calibration,
     )
     evaluation.write_json(run_dir / "manifest.json", manifest)
 
@@ -180,7 +190,10 @@ def run(args) -> int:
     limiter = steering.SteeringLimiter.from_class_masks(
         class_masks, args.max_steer_seconds
     )
-    reader = common.open_bridge(state_path=state_path, port=args.port)
+    reader = common.open_bridge(
+        state_path=state_path, port=args.port,
+        auto_load_lua=args.auto_load_lua,
+    )
     event_file = event_path.open("w", encoding="utf-8", buffering=1)
     scheduler = None
     recovery = None
@@ -343,8 +356,16 @@ def run(args) -> int:
         "lap3_crossing": finish.crossing,
         "official_finish": finish.official,
         "settlement_timeout": finish.timed_out,
-        "official_rule_status": "pending_calibration",
-        "game_time_unit": "pending_calibration",
+        "official_rule_status": calibration["official_finish"]["status"],
+        "official_game_time_raw": (
+            finish.crossing.get("game_time_raw") if finish.official and finish.crossing else None
+        ),
+        "official_game_time_seconds": (
+            finish.crossing.get("game_time_raw")
+            * float(calibration["game_time"]["seconds_per_raw_unit"])
+            if finish.official and finish.crossing else None
+        ),
+        "game_time_unit": calibration["game_time"]["unit"],
         "recovery": recovery.result() if recovery else None,
     }
     evaluation.write_json(run_dir / "summary.json", summary)

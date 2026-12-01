@@ -176,6 +176,55 @@ def focus_mgba():
     _focus_mgba()
 
 
+def load_mgba_script(path):
+    """Load a Lua file through the macOS mGBA UI.
+
+    mGBA 0.10.5 exposes no command-line script option.  This opt-in helper is
+    used by the evaluator to avoid repeating Tools > Scripting > Load Script.
+    It requires the terminal/Python host to have macOS Accessibility access.
+    """
+    if platform.system() != "Darwin":
+        raise RuntimeError("Automatic Lua loading is currently supported on macOS only")
+    apple_script = r'''
+on run argv
+    set luaPath to item 1 of argv
+    set luaCommand to "dofile(" & quote & luaPath & quote & ")"
+    tell application "mGBA" to activate
+    delay 0.2
+    tell application "System Events"
+        tell process "mGBA"
+            set frontmost to true
+            if not (exists window "Scripting") then
+                if exists menu item "Scripting…" of menu "Tools" of menu bar 1 then
+                    click menu item "Scripting…" of menu "Tools" of menu bar 1
+                else
+                    click menu item "Scripting..." of menu "Tools" of menu bar 1
+                end if
+                delay 0.4
+            end if
+            set scriptingWindow to first window whose name contains "Scripting"
+            set scriptPane to splitter group 1 of scriptingWindow
+            set value of text field 1 of scriptPane to luaCommand
+            click button "Run" of scriptPane
+            delay 0.4
+            set gameWindow to first window whose name does not contain "Scripting"
+            perform action "AXRaise" of gameWindow
+        end tell
+    end tell
+end run
+'''
+    result = subprocess.run(
+        ["osascript", "-e", apple_script, str(Path(path).resolve())],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+        raise RuntimeError(
+            "Could not load the mGBA Lua script automatically. Grant "
+            f"Accessibility access to the terminal/Python host, then retry: {detail}"
+        )
+
+
 def _tap_buttons(*buttons):
     """Press and release once using the fixed TAP_SECONDS pulse."""
     _focus_mgba()
