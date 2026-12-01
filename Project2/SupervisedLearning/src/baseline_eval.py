@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import platform
+import shutil
 import subprocess
 import time
 from collections import Counter
@@ -252,6 +253,11 @@ def run(args) -> int:
     state_path = common.resolve_state_path(
         case.state_path if case and case.state_path else args.state
     )
+    bridge_state_path = state_path
+    if _BATCH_ACTIVE:
+        bridge_state_path = common.TMP_DIR / "baseline_runtime.state"
+        bridge_state_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(state_path, bridge_state_path)
     if args.launch_macos and _SHARED_READER is None:
         if platform.system() != "Darwin":
             raise ValueError("--launch-macos is only available on macOS")
@@ -292,7 +298,7 @@ def run(args) -> int:
     )
     if _SHARED_READER is None:
         reader = common.open_bridge(
-            state_path=state_path, port=args.port,
+            state_path=bridge_state_path, port=args.port,
             auto_load_lua=args.auto_load_lua,
         )
         if _BATCH_ACTIVE:
@@ -327,7 +333,7 @@ def run(args) -> int:
         if args.no_reset:
             state = reader.read()
         else:
-            state = common.load_start_state(reader, state_path=state_path)
+            state = common.load_start_state(reader)
         last_state = state
         start_frame = int(state["frame"])
         scheduler = (

@@ -36,6 +36,7 @@ def variant_delays(count: int, step: int, takeover_frame: int) -> list[int]:
 
 def generate(args) -> Path:
     base_state = common.resolve_state_path(args.base_state)
+    embedded_state = base_state.resolve()
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     delays = variant_delays(args.count, args.delay_step, args.takeover_frame)
@@ -51,7 +52,10 @@ def generate(args) -> Path:
             time.sleep(0.1)
             base_state = captured
         for index, delay in enumerate(delays, start=1):
-            common.load_start_state(reader, state_path=base_state)
+            common.load_start_state(
+                reader,
+                state_path=(None if base_state.resolve() == embedded_state else base_state),
+            )
             state = reader.read()
             frame = int(state["frame"])
             if delay:

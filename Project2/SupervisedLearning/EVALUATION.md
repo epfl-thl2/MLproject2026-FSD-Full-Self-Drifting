@@ -96,6 +96,11 @@ Full-race budgets use `--max-game-seconds` and the calibrated in-game timer.
 emulator. Normal and perturbed full races must use the same values. The legacy
 `--max-seconds` option is retained only as a wall-clock compatibility alias.
 
+On mGBA 0.10.5, changing the path passed to `emu:loadStateFile()` can break the
+Lua socket. Batch evaluation therefore copies each selected state to one fixed,
+ignored `tmp/baseline_runtime.state` and uses the already validated `LOAD`
+command. Manifests continue to hash and identify the original source state.
+
 ## Aggregate existing runs
 
 ```bash
