@@ -43,6 +43,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-wait", action="store_true")
     parser.add_argument("--auto-load-lua", action="store_true",
                         help="Use macOS Accessibility UI automation to load Lua")
+    parser.add_argument("--auto-load-state", action="store_true",
+                        help="Use macOS UI automation to restore --state before connecting")
     parser.add_argument("--launch-macos", action="store_true",
                         help="Launch a fresh mGBA process with --state before connecting")
     parser.add_argument("--rom", default=None, help="ROM used with --launch-macos")
@@ -101,7 +103,10 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
         "start_state": {
             "path": str(state_path.resolve()),
             "sha256": evaluation.sha256_file(state_path),
-            "load_mode": "manual_before_connect" if args.no_reset else "lua_load",
+            "load_mode": (
+                "macos_ui_automation" if args.auto_load_state
+                else "manual_before_connect" if args.no_reset else "lua_load"
+            ),
         },
         "policy": {
             "class_masks": class_masks,
@@ -122,6 +127,7 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
         "platform": platform.platform(),
         "macos_launch": bool(args.launch_macos),
         "auto_load_lua": bool(args.auto_load_lua),
+        "auto_load_state": bool(args.auto_load_state),
     }
 
 
@@ -133,7 +139,7 @@ def as_case_dict(case: evaluation.PerturbationCase) -> dict:
 
 
 def run(args) -> int:
-    if platform.system() == "Darwin" and not args.no_reset:
+    if platform.system() == "Darwin" and not args.no_reset and not args.auto_load_state:
         print(
             "On macOS, load checkpoints/mgba_start.ss0 in mGBA first and "
             "pass --no-reset; Lua state loading resets the scripting socket.",
@@ -169,6 +175,12 @@ def run(args) -> int:
             str(Path(args.rom).resolve()),
         ])
         time.sleep(1.0)
+    if args.auto_load_state:
+        if platform.system() != "Darwin":
+            raise ValueError("--auto-load-state is only available on macOS")
+        common.automatic.load_mgba_state(state_path)
+        args.no_reset = True
+        time.sleep(0.5)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_id = args.run_id or (case.case_id if case else f"normal_{stamp}")
     run_dir = Path(args.output_root) / run_id
@@ -186,6 +198,7 @@ def run(args) -> int:
     finish = evaluation.FinishTracker(evaluation.FinishConfig(
         official_race_states=tuple(args.official_finish_states),
         settlement_timeout_frames=args.settlement_timeout_frames,
+        rule_status=calibration["official_finish"]["status"],
     ))
     limiter = steering.SteeringLimiter.from_class_masks(
         class_masks, args.max_steer_seconds

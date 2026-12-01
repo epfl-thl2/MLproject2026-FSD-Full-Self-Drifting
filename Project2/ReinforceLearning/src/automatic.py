@@ -209,6 +209,8 @@ on run argv
             delay 0.4
             set gameWindow to first window whose name does not contain "Scripting"
             perform action "AXRaise" of gameWindow
+            set gamePosition to position of gameWindow
+            click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
         end tell
     end tell
 end run
@@ -222,6 +224,51 @@ end run
         raise RuntimeError(
             "Could not load the mGBA Lua script automatically. Grant "
             f"Accessibility access to the terminal/Python host, then retry: {detail}"
+        )
+
+
+def load_mgba_state(path):
+    """Load an mGBA state file through the macOS scripting console."""
+    if platform.system() != "Darwin":
+        raise RuntimeError("Automatic state loading is currently supported on macOS only")
+    apple_script = r'''
+on run argv
+    set statePath to item 1 of argv
+    set stateCommand to "emu:loadStateFile(" & quote & statePath & quote & ")"
+    tell application "mGBA" to activate
+    delay 0.2
+    tell application "System Events"
+        tell process "mGBA"
+            set frontmost to true
+            if not (exists window "Scripting") then
+                if exists menu item "Scripting…" of menu "Tools" of menu bar 1 then
+                    click menu item "Scripting…" of menu "Tools" of menu bar 1
+                else
+                    click menu item "Scripting..." of menu "Tools" of menu bar 1
+                end if
+                delay 0.4
+            end if
+            set scriptingWindow to first window whose name contains "Scripting"
+            set scriptPane to splitter group 1 of scriptingWindow
+            set value of text field 1 of scriptPane to stateCommand
+            click button "Run" of scriptPane
+            delay 0.4
+            set gameWindow to first window whose name does not contain "Scripting"
+            perform action "AXRaise" of gameWindow
+            set gamePosition to position of gameWindow
+            click at {(item 1 of gamePosition) + 120, (item 2 of gamePosition) + 120}
+        end tell
+    end tell
+end run
+'''
+    result = subprocess.run(
+        ["osascript", "-e", apple_script, str(Path(path).resolve())],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+        raise RuntimeError(
+            f"Could not load the mGBA state through the scripting console: {detail}"
         )
 
 

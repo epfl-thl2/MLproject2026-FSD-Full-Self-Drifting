@@ -48,6 +48,9 @@ still required for each fresh emulator process. Automating that UI would need
 macOS Accessibility permission. Pass `--auto-load-lua` to opt into that UI
 automation; after the terminal/Python host has been authorized once, the
 evaluator performs **Tools > Scripting > Load Script** automatically.
+Pass `--auto-load-state --auto-load-lua --no-reset` together to automate both
+state restoration and script loading in an existing mGBA instance. This is the
+preferred Stage 1.4 workflow because it minimizes and stabilizes pre-race delay.
 
 ## Perturbation run
 
