@@ -46,6 +46,12 @@ MAC_KEY_CODES = {
     "select": 51, # Delete/Backspace
     "q": 12,
     "t": 17,
+    # Stage 2 control keys (not mapped to GBA buttons).
+    "e": 14,      # end-teaching
+    "c": 8,       # confirm resume
+    "y": 16,      # save
+    "n": 45,      # retry (new attempt)
+    "d": 2,       # discard
 }
 
 
@@ -301,6 +307,54 @@ end run
         raise RuntimeError(
             f"Could not load the mGBA state through the scripting console: {detail}"
         )
+
+
+def _set_mgba_paused(paused: bool, timeout: float = 5.0):
+    """Set mGBA's pause state via the Emulation menu (macOS only).
+
+    In mGBA 0.10.5 the item remains labelled *Pause* in both states and uses
+    ``AXMenuItemMarkChar`` (a check mark) to expose whether it is active.  Read
+    that mark before clicking so pause/resume are genuinely idempotent.  Focus
+    is not changed because physical-key polling is global on macOS.
+    """
+    if platform.system() != "Darwin":
+        raise RuntimeError("mGBA pause/resume is supported on macOS only")
+    desired = "true" if paused else "false"
+    apple_script = f'''
+tell application "System Events"
+    tell process "mGBA"
+        if not (exists menu item "Pause" of menu "Emulation" of menu bar 1) then
+            error "mGBA Pause menu item is unavailable"
+        end if
+        set pauseItem to menu item "Pause" of menu "Emulation" of menu bar 1
+        set markValue to value of attribute "AXMenuItemMarkChar" of pauseItem
+        set isPaused to (markValue is not missing value and markValue is not "")
+        set wantPaused to {desired}
+        if isPaused is not wantPaused then click pauseItem
+    end tell
+end tell
+'''
+    try:
+        result = subprocess.run(
+            ["osascript", "-e", apple_script],
+            capture_output=True, text=True, check=False,
+            timeout=timeout,
+        )
+        if result.returncode:
+            detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+            raise RuntimeError(f"Could not change mGBA pause state: {detail}")
+    except subprocess.TimeoutExpired:
+        raise TimeoutError("Timed out while changing mGBA pause state")
+
+
+def pause_mgba():
+    """Pause the mGBA emulator (macOS)."""
+    _set_mgba_paused(True)
+
+
+def resume_mgba():
+    """Resume the mGBA emulator (macOS)."""
+    _set_mgba_paused(False)
 
 
 def _tap_buttons(*buttons):

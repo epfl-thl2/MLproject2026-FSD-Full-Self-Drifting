@@ -78,18 +78,27 @@ def load_run(path: str | Path) -> Run:
         else:
             frame_numbers = np.arange(len(masks), dtype=np.int64)
         run_id = _as_scalar(data["run_id"] if "run_id" in data else None, path.stem)
-        # DAgger files may contain both student and teacher-controlled steps.
-        # Only teacher-corrected samples carry a useful imitation label.
-        if "teacher_mask" in data:
-            teacher = np.asarray(data["teacher_mask"], dtype=np.bool_)
-            if len(teacher) != len(masks):
+        # Stage 2 collect.py files carry a ``supervisable`` bool array that is
+        # True only for teacher steps whose mask is in the V8 action table and
+        # was not rewritten by the steering limiter.  When present, it is the
+        # authoritative filter for V8 supervision labels.  Old DAgger files
+        # only have ``teacher_mask`` — fall back to it for backward
+        # compatibility so existing training pipelines are unchanged.
+        if "supervisable" in data:
+            label_filter = np.asarray(data["supervisable"], dtype=np.bool_)
+        elif "teacher_mask" in data:
+            label_filter = np.asarray(data["teacher_mask"], dtype=np.bool_)
+        else:
+            label_filter = None
+        if label_filter is not None:
+            if len(label_filter) != len(masks):
                 raise ValueError(
-                    f"{path} teacher_mask length {len(teacher)} does not match "
+                    f"{path} filter array length {len(label_filter)} does not match "
                     f"{len(masks)} samples"
                 )
-            frames = frames[teacher]
-            masks = masks[teacher]
-            frame_numbers = frame_numbers[teacher]
+            frames = frames[label_filter]
+            masks = masks[label_filter]
+            frame_numbers = frame_numbers[label_filter]
         if np.any(masks < 0):
             raise ValueError(f"{path} contains negative key masks")
         # Only driving bits are part of the supervised action table.  This also
@@ -100,10 +109,8 @@ def load_run(path: str | Path) -> Run:
         for name in ("speeds", "laps", "cps", "times", "race_states"):
             if name in data:
                 values = np.asarray(data[name])
-                if "teacher_mask" in data:
-                    teacher = np.asarray(data["teacher_mask"], dtype=np.bool_)
-                    if values.shape[:1] == teacher.shape:
-                        values = values[teacher]
+                if label_filter is not None and values.shape[:1] == label_filter.shape:
+                    values = values[label_filter]
                 if values.size:
                     extrema[name] = {
                         "min": int(np.min(values)),
@@ -129,14 +136,46 @@ def load_run(path: str | Path) -> Run:
 
 
 def is_correction_run(run_id: str) -> bool:
-    """Whether a run is a targeted recovery/DAgger correction run."""
+    """Whether a run is a targeted recovery/DAgger/Stage 2 correction run."""
     lowered = str(run_id).lower()
     return (
         lowered.startswith("dagger")
+        or lowered.startswith("collect")
         or lowered.startswith("recovery")
         or "correction" in lowered
         or "recovery" in lowered
     )
+
+
+def _load_case_id_from_npz(path: str | Path) -> str | None:
+    """Read the case_id stored inside an NPZ, if any."""
+    try:
+        with np.load(Path(path), allow_pickle=False) as data:
+            if "case_ids" in data.files:
+                ids = data["case_ids"]
+                if ids.size > 0:
+                    return str(ids[0])
+    except Exception:
+        pass
+    return None
+
+
+def assert_no_sealed_in_training(paths) -> None:
+    """Raise if any NPZ in the list belongs to a sealed-test case.
+
+    Sealed-test cases must never enter the training split.  This check
+    inspects both the run_id and the ``case_ids`` array stored inside each
+    NPZ manifest.
+    """
+    for path in discover_runs(paths):
+        run_id = load_run_id(path)
+        case_id = _load_case_id_from_npz(path)
+        for identifier in (run_id, case_id):
+            if identifier and "sealed" in str(identifier).lower():
+                raise ValueError(
+                    f"Sealed-test case '{identifier}' found in {path}. "
+                    "Sealed-test data must never enter the training split."
+                )
 
 
 def split_runs(
@@ -232,6 +271,8 @@ def split_runs(
         raise ValueError(f"Runs appear in more than one split: {sorted(overlap)}")
     if not train:
         raise ValueError("Training split is empty")
+    # Sealed-test protection: no sealed case may enter the training split.
+    assert_no_sealed_in_training(train)
     return {"train": train, "val": val, "test": test}
 
 
