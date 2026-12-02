@@ -222,6 +222,26 @@ def as_case_dict(case: evaluation.PerturbationCase) -> dict:
     return payload
 
 
+def _is_real_outcome(run_dir: Path) -> bool:
+    """True only if a run_dir holds a genuine race outcome.
+
+    A summary with end_reason 'error' or 'keyboard_interrupt' marks an
+    interrupted run (e.g. a Lua disconnect with zero decisions); that is a
+    tooling failure, not a real finish/timeout/budget result, so it may be
+    re-run to complete the episode. Real outcomes (official_finish_candidate,
+    settlement_timeout, max_game_seconds, max_wall_seconds, max_decisions) are
+    kept in the denominator and never replaced.
+    """
+    summary_path = run_dir / "summary.json"
+    if not summary_path.exists():
+        return False
+    try:
+        existing = json.loads(summary_path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return existing.get("end_reason") not in (None, "error", "keyboard_interrupt")
+
+
 def run(args) -> int:
     global _SHARED_READER
     if (platform.system() == "Darwin" and _SHARED_READER is None
@@ -277,8 +297,8 @@ def run(args) -> int:
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_id = args.run_id or (case.case_id if case else f"normal_{stamp}")
     run_dir = Path(args.output_root) / run_id
-    if run_dir.exists() and any(run_dir.iterdir()):
-        raise FileExistsError(f"Run directory is not empty: {run_dir}")
+    if _is_real_outcome(run_dir):
+        raise FileExistsError(f"Run directory already has a completed summary: {run_dir}")
     screenshot_dir = run_dir / "screenshots"
     screenshot_dir.mkdir(parents=True, exist_ok=True)
     event_path = run_dir / "events.jsonl"
@@ -568,6 +588,16 @@ def main() -> int:
             episode_args.condition_id = episode.condition_id
             _CASE_OVERRIDE = episode.case
             _CASE_OVERRIDE_SET = True
+            episode_dir = Path(episode_args.output_root) / episode_args.run_id
+            if _is_real_outcome(episode_dir):
+                # Resume: this episode already produced a genuine result
+                # (finish/timeout/budget). Keep it in the denominator and skip
+                # it so a crashed batch can be continued without replacing prior
+                # results. Interrupted runs (end_reason error/keyboard_interrupt)
+                # are NOT skipped; they are re-run to complete the episode.
+                summaries.append(episode_dir)
+                print(f"resume: {episode_args.run_id} already complete", flush=True)
+                continue
             if index:
                 # The Lua bridge stays connected; restore the embedded state
                 # through its LOAD command before each later episode.
@@ -576,7 +606,6 @@ def main() -> int:
                 episode_args.auto_load_lua = False
                 episode_args.no_reset = False
             status = run(episode_args)
-            episode_dir = Path(episode_args.output_root) / episode_args.run_id
             if (episode_dir / "summary.json").exists():
                 summaries.append(episode_dir)
             if status:

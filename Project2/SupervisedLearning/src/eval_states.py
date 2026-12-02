@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -36,12 +37,17 @@ def variant_delays(count: int, step: int, takeover_frame: int) -> list[int]:
 
 def generate(args) -> Path:
     base_state = common.resolve_state_path(args.base_state)
-    embedded_state = base_state.resolve()
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     delays = variant_delays(args.count, args.delay_step, args.takeover_frame)
+    # Fixed runtime-state trick (same as baseline_eval batches in bad89b7): the
+    # Lua's fixed LOAD always loads baseline_runtime.state, and we copy the
+    # desired source state there before each LOAD. This avoids LOAD_PATH, which
+    # mGBA 0.10.5 rejects on macOS ("receive: unsupported").
+    runtime_state = common.TMP_DIR / "baseline_runtime.state"
+    runtime_state.parent.mkdir(parents=True, exist_ok=True)
     reader = common.open_bridge(
-        state_path=base_state, port=args.port, auto_load_lua=args.auto_load_lua,
+        state_path=runtime_state, port=args.port, auto_load_lua=args.auto_load_lua,
     )
     rows = []
     try:
@@ -52,25 +58,61 @@ def generate(args) -> Path:
             time.sleep(0.1)
             base_state = captured
         for index, delay in enumerate(delays, start=1):
-            common.load_start_state(
-                reader,
-                state_path=(None if base_state.resolve() == embedded_state else base_state),
-            )
-            state = reader.read()
-            frame = int(state["frame"])
-            if delay:
-                _, state = reader.step_keys(
-                    0, delay, start_frame=frame, continuous=False,
-                )
-                frame = int(state["frame"])
-            accelerate_frames = args.takeover_frame - delay
-            _, state = reader.step_keys(
-                1, accelerate_frames, start_frame=frame, continuous=False,
-            )
             path = output_dir / f"start_delay_{delay:03d}.state"
-            reader.save_state_path(path)
-            time.sleep(0.05)
-            final = reader.read()
+            # Resume: a complete derived state already exists on disk. Re-read
+            # its telemetry via the fixed LOAD instead of regenerating it, so a
+            # crashed run can be continued without losing prior work.
+            resume = path.exists() and path.stat().st_size > 1000
+            final = None
+            for attempt in range(3):
+                try:
+                    if resume:
+                        shutil.copy2(path, runtime_state)
+                        reader.load_state()
+                        time.sleep(0.15)
+                        final = reader.read()
+                    else:
+                        shutil.copy2(base_state, runtime_state)
+                        common.load_start_state(reader)
+                        state = reader.read()
+                        frame = int(state["frame"])
+                        if delay:
+                            _, state = reader.step_keys(
+                                0, delay, start_frame=frame, continuous=False,
+                            )
+                            frame = int(state["frame"])
+                        accelerate_frames = args.takeover_frame - delay
+                        _, state = reader.step_keys(
+                            1, accelerate_frames, start_frame=frame, continuous=False,
+                        )
+                        reader.save_state_path(path)
+                        time.sleep(0.05)
+                        final = reader.read()
+                    break
+                except (ConnectionResetError, ConnectionError, OSError,
+                        RuntimeError, TimeoutError) as error:
+                    print(
+                        f"state {index} (delay {delay}) attempt {attempt + 1}/3 "
+                        f"failed: {error}; reconnecting to re-listening Lua",
+                        flush=True,
+                    )
+                    try:
+                        reader.close()
+                    except Exception:
+                        pass
+                    reader = common.open_bridge(
+                        state_path=runtime_state, port=args.port,
+                        auto_load_lua=args.auto_load_lua,
+                    )
+                    time.sleep(0.3)
+                    # A partial file from an interrupted SAVE must not be
+                    # treated as a resume candidate on the next attempt.
+                    resume = path.exists() and path.stat().st_size > 1000
+            if final is None:
+                raise RuntimeError(
+                    f"Could not produce state for delay {delay} after 3 attempts"
+                )
+            accelerate_frames = args.takeover_frame - delay
             rows.append({
                 "condition_id": f"start_delay_{delay:03d}",
                 "state_path": str(path.resolve()),
