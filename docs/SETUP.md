@@ -2,6 +2,13 @@
 
 This guide reproduces the environment verified for Full Self Drifting.
 
+**2026-12-02 update:** Sections 1–10 describe the earlier Stable-Retro setup.
+For the current standalone mGBA + Lua data collector on Windows, use
+[section 11](#11-windows-standalone-mgba--lua-collection-setup).
+The standalone app and local TCP transport are now verified on this machine;
+the supplied ROM now matches the project SHA-1 and reaches the game title screen;
+driving controls and frame synchronization remain pending.
+
 ## Verified environment
 
 | Component | Verified version |
@@ -234,3 +241,102 @@ The expected successful output begins with `PASS:` and reports a `(160, 240, 3)`
 - Windows environment compatibility has not yet been verified.
 
 These are game-integration tasks. Do not compensate for them by guessing memory addresses or redesigning the reward function during environment setup.
+
+## 11. Windows standalone mGBA + Lua collection setup
+
+This path runs `Project2/prediction/collect_branches.py`. It does not
+require Stable-Retro or a trained model. Commands below run from the repository root.
+
+### Installed and checked on 2026-12-02
+
+| Component | Result |
+|---|---|
+| Python | Conda `fsd`, Windows AMD64, Python 3.13.7; original `.venv` used 3.13.6 |
+| NumPy / Pillow | 2.3.4 / 12.0.0; `pip check` passed |
+| mGBA | Official portable Windows x64 0.10.5, commit `26b7884bc25a5933960f3cdcd98bac1ae14d42e2` |
+| Executable | `Project2/Mario_install/mGBA.exe` |
+| GUI | Main window and Tools → Scripting opened successfully |
+| Lua | Console returned `Lua 5.4`, `socket=table`, `connect=function` |
+| Local TCP | mGBA sent `MGBA_SETUP_OK`; Python received the exact 13 bytes on localhost |
+| ROM / real save state | ROM at `emulator/Mario Kart - Super Circuit (USA).gba`, SHA-1 matches; real `prediction_data/anchors/smoke01.state` and JSON saved (79,726 bytes) and reloaded for four action branches |
+| Real single-anchor collection | `prediction_data/smoke_retry01` and `smoke_retry01_slow`: 4 accepted, 0 rejected each, frame 3759 → 3819; delayed-receive comparison identical |
+| Game launch | Confirmed Mario Kart title screen running at approximately 60 FPS |
+
+The archive came from the [official 0.10.5 release](https://github.com/mgba-emu/mgba/releases/tag/0.10.5),
+asset `mGBA-0.10.5-win64.7z`. Its locally recorded SHA-256 is
+`b497a57c7d9093834dadc64f33a90f7c411439c21fdb8a0143255a45ea37563a`.
+This records the downloaded file identity, not a separate publisher-signature check.
+The portable distribution, generated data and virtual environment are ignored by Git.
+
+### Recreate the Python collection environment
+
+```powershell
+conda env create -f Project2/prediction/environment.yml
+conda activate fsd
+python -m pip check
+python Project2/prediction/collect_branches.py --help
+```
+
+On this machine `fsd` lives at `D:\miniconda3\envs\fsd` and is already created;
+only activation in **Miniconda Prompt** is needed for daily use. The current
+PowerShell session does not recognize `conda`, and its script policy blocks the
+activation hook. Instead, use the executable directly without changing that policy:
+
+```powershell
+& 'D:\miniconda3\Scripts\conda.exe' run --no-capture-output -n fsd python Project2/prediction/start_game.py --check
+```
+
+Python 3.13.7 was approved because defaults and conda-forge do not provide Windows
+Python 3.13.6. pip 25.2, NumPy 2.3.4 and Pillow 12.0.0 match the old `.venv`.
+The old `.venv` is retained. The collection environment file is separate from
+the earlier Stable-Retro requirements.
+
+### Open mGBA
+
+```powershell
+& .\Project2\Mario_install\mGBA.exe --scale 4 -C fullscreen=0 -C lockAspectRatio=1 -C pauseOnFocusLost=0 -C pauseOnMinimize=0
+```
+
+The command opens a 4x window with the aspect ratio preserved, and keeps emulation
+running when focus moves to Python or the app is minimized. The prediction launcher
+uses the same window defaults; pass `--scale 3` for a smaller window. An existing
+full-screen window can be switched back with Alt+Enter.
+Without a ROM, the mGBA logo is expected; this is not a running game.
+The program currently uses the system's Chinese UI: Tools → Scripting is **工具 → 脚本**.
+
+### Use the supplied game file
+
+The current file is at **repository-root** `emulator/Mario Kart - Super Circuit (USA).gba`.
+`Project2/emulator` does not currently exist. Its SHA-1 matches the project reference.
+The `mGBA-0.10.5-win32-installer.exe` beside it is an installer; use the already
+installed x64 portable executable at `Project2/Mario_install/mGBA.exe`.
+
+The prediction launcher finds these locations without moving the ROM:
+
+```powershell
+python Project2/prediction/start_game.py --check
+python Project2/prediction/start_game.py
+```
+
+It also supports `--rom` and `--emulator` overrides, and will find a future
+`Project2/emulator` directory if the files are moved there.
+
+Expected SHA-1: `9d327c030c3e2d9007990518594f70c3340ac56f`.
+Check manual input first. The existing recorder expects keyboard X=A, Z=B,
+S=R, arrow keys=direction, Enter=Start. Confirm these in Tools → Settings
+before recording; the bindings have not yet been tested in the game on this machine.
+
+Enter Peach Circuit, cross the start line, and save an anchor:
+
+```powershell
+python Project2/SupervisedLearning/save_state.py --output Project2/prediction/prediction_data/anchors/a01.state
+```
+
+Load the generated Lua script printed by Python in mGBA's scripting window,
+then resume emulation. Follow the [collection README](../Project2/prediction/docs/collection.md)
+to capture the remaining anchors and perform normal/slow-receive validation.
+Use `python` after activating `fsd`, or the `conda run` form above.
+
+**Remaining verification:** systematic key/memory calibration, broader callback
+timing coverage, and the real 10-anchor comparison. The single-anchor normal/slow
+experiment establishes a working collection path, not training-dataset readiness.

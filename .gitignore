@@ -23,6 +23,7 @@ logs/
 runs/
 checkpoints/
 demonstrations/
+prediction_data/
 *.ckpt
 *.pt
 *.pth
@@ -45,6 +46,7 @@ dist/
 build/
 
 # Local mGBA assets and generated bridge files
+emulator/
 Mario_install/
 Windows.zip
 __MACOSX/

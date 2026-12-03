@@ -182,6 +182,8 @@ class FixedFrameReader(observation.ObservationReader):
         )
 
     def release(self) -> None:
+        if self.client is None:
+            return
         try:
             self._receive(self._send("RELEASE"))
         except (OSError, RuntimeError, TimeoutError, ValueError):

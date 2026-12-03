@@ -1,0 +1,14 @@
+# Python 3.13.7 replaces .venv's 3.13.6 with user approval: no Windows
+# Python 3.13.6 package is available in defaults or conda-forge.
+# Installed Python package versions match the original .venv.
+# Scope: data collection only; model training dependencies are separate.
+name: fsd
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13.7
+  - pip=25.2
+  - pip:
+      - numpy==2.3.4
+      - Pillow==12.0.0
