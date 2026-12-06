@@ -126,6 +126,12 @@ class ControlDecision:
     session_decision: SessionDecision
     prompt: str | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
+    # Q stop vs. normal case-complete: only the former ends the whole session.
+    stop_session: bool = False
+    # Fresh post-resume observation/telemetry.  Never reuse the frame captured
+    # before a pause menu was shown.
+    observation: object | None = None
+    telemetry: dict[str, Any] | None = None
 
     @property
     def is_teacher(self) -> bool:
@@ -168,6 +174,11 @@ class ControlStateMachine:
     auto_teacher_on_resume
         Override the mode default: latch teacher mode on when the simulator
         resumes after a perturbation pause.
+    racing_auto_teacher
+        If True, the machine starts with teacher mode latched on.  Used for
+        Racing-mode sessions where the human drives from the first frame
+        (complete human races or local-segment recording) without needing an
+        initial ``T`` press.
     """
 
     def __init__(
@@ -181,6 +192,7 @@ class ControlStateMachine:
         teacher_limiter: _LimiterLike | None = None,
         keep_student: bool = False,
         auto_teacher_on_resume: bool | None = None,
+        racing_auto_teacher: bool = False,
     ) -> None:
         if mode not in ("racing", "recovery"):
             raise ValueError(f"mode must be 'racing' or 'recovery', got {mode!r}")
@@ -198,8 +210,10 @@ class ControlStateMachine:
         self.auto_teacher_on_resume = auto_teacher_on_resume
 
         self.state = ControlState.RACING
-        self.teacher_latched = False
+        self.teacher_latched = bool(racing_auto_teacher)
         self.session_decision = SessionDecision.PENDING
+        self.stop_requested = False
+        self.stop_session = False
         self._prev_keys: dict[str, bool] = {}
 
     # -- public API ---------------------------------------------------------
@@ -216,22 +230,52 @@ class ControlStateMachine:
 
         events: list[dict[str, Any]] = []
 
-        # 1. Already in SESSION_END — wait for save / retry / discard
+        # 1. Already in SESSION_END — wait for save / retry / discard, or a
+        #    cancellation of an explicit Q stop request.
         if self.state == ControlState.SESSION_END:
             return self._handle_session_end(
-                save_pressed, retry_pressed, discard_pressed, events
+                save_pressed, retry_pressed, discard_pressed,
+                confirm_pressed, inputs, events,
             )
 
         # 2. Session-end triggers
         if stop_pressed:
             events.append({"type": "session_end", "reason": "stop_key"})
+            self.stop_requested = True
+            self.stop_session = True
             self._enter_session_end()
-            return self._paused_decision(events=events)
+            return self._paused_decision(
+                prompt=(
+                    "STOP REQUESTED. Nothing is saved and no new case starts.\n"
+                    "  Y = save this attempt, then end the session\n"
+                    "  N = discard this attempt, then end the session\n"
+                    "  C = cancel the stop and keep driving this case"
+                ),
+                events=events,
+            )
 
         if inputs.race_finished:
-            events.append({"type": "session_end", "reason": "race_finished"})
-            self._enter_session_end()
-            return self._paused_decision(events=events)
+            # A finished race is a normal completion, not a stop request: it
+            # must auto-save without pausing for Y/N/D.
+            events.append({"type": "race_finished"})
+            self.state = ControlState.SESSION_END
+            self.teacher_latched = False
+            self.session_decision = SessionDecision.SAVE
+            self._reset_limiters()
+            return ControlDecision(
+                source=ActionSource.NONE,
+                state=ControlState.SESSION_END,
+                intent_mask=0,
+                executed_mask=0,
+                step_frames=0,
+                record=False,
+                supervisable=False,
+                conflict_reason=None,
+                pause_simulator=False,
+                resume_simulator=False,
+                session_decision=SessionDecision.SAVE,
+                events=events,
+            )
 
         # 3. Perturbation handling (recovery mode, RACING or PERTURBATION)
         if (
@@ -335,6 +379,8 @@ class ControlStateMachine:
         self.state = ControlState.RACING
         self.teacher_latched = False
         self.session_decision = SessionDecision.PENDING
+        self.stop_requested = False
+        self.stop_session = False
         self._prev_keys.clear()
         self._reset_limiters()
         if self.perturbation_scheduler is not None:
@@ -342,9 +388,11 @@ class ControlStateMachine:
             self.perturbation_scheduler.control_return_frame = None
 
     def force_session_end(self, reason: str = "external") -> None:
-        """Transition to SESSION_END without a key press (max decisions, timeout)."""
+        """Transition to SESSION_END without a key press (gate, timeout, finish)."""
         if self.state == ControlState.SESSION_END:
             return
+        self.stop_requested = False
+        self.stop_session = False
         self._enter_session_end()
 
     @property
@@ -378,10 +426,10 @@ class ControlStateMachine:
     ) -> ControlDecision:
         if prompt is None:
             prompt = (
-                f"Session ended. Press "
-                f"{CONTROL_KEYS['save'].upper()}=save  "
-                f"{CONTROL_KEYS['retry'].upper()}=retry  "
-                f"{CONTROL_KEYS['discard'].upper()}=discard"
+                "CASE COMPLETE.\n"
+                f"  {CONTROL_KEYS['save'].upper()} = save and go to the next case\n"
+                f"  {CONTROL_KEYS['retry'].upper()} = discard and retry THIS case\n"
+                f"  {CONTROL_KEYS['discard'].upper()} = discard and go to the next case"
             )
         return ControlDecision(
             source=ActionSource.NONE,
@@ -397,6 +445,7 @@ class ControlStateMachine:
             session_decision=self.session_decision,
             prompt=prompt,
             events=events or [],
+            stop_session=self.stop_session,
         )
 
     def _handle_session_end(
@@ -404,8 +453,38 @@ class ControlStateMachine:
         save_pressed: bool,
         retry_pressed: bool,
         discard_pressed: bool,
+        confirm_pressed: bool,
+        inputs: ControlInputs,
         events: list[dict[str, Any]],
     ) -> ControlDecision:
+        if self.stop_requested:
+            if confirm_pressed:
+                self.stop_requested = False
+                self.stop_session = False
+                self.session_decision = SessionDecision.PENDING
+                self.state = ControlState.RACING
+                self._reset_limiters()
+                events.append({"type": "stop_cancelled"})
+                decision = self._handle_model(inputs, events)
+                decision.resume_simulator = True
+                return decision
+            if save_pressed:
+                decision = SessionDecision.SAVE
+            elif retry_pressed or discard_pressed:
+                # Q stop explicitly never retries a case: N/D both mean
+                # "discard this attempt and end the session".
+                decision = SessionDecision.DISCARD
+            else:
+                return self._paused_decision(events=events)
+            self.session_decision = decision
+            self.stop_session = True
+            events.append({
+                "type": "session_decision",
+                "decision": decision.value,
+                "stop_session": True,
+            })
+            return self._paused_decision(events=events)
+
         decision = SessionDecision.PENDING
         if save_pressed:
             decision = SessionDecision.SAVE
@@ -415,7 +494,12 @@ class ControlStateMachine:
             decision = SessionDecision.DISCARD
         if decision != SessionDecision.PENDING:
             self.session_decision = decision
-            events.append({"type": "session_decision", "decision": decision.value})
+            self.stop_session = False
+            events.append({
+                "type": "session_decision",
+                "decision": decision.value,
+                "stop_session": False,
+            })
         return self._paused_decision(events=events)
 
     def _handle_model(

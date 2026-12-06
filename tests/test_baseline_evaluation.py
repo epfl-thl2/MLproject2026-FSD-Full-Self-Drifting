@@ -2,6 +2,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 
@@ -26,9 +27,25 @@ def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
 
 
 class FinishTrackerTests(unittest.TestCase):
+    def test_default_state_prefers_newer_mgba_slot_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            slot = root / "mgba_start.ss0"
+            exported = root / "mgba_start.state"
+            slot.write_bytes(b"slot")
+            exported.write_bytes(b"old-export")
+            with mock.patch.object(common, "DEFAULT_LOCAL_STATE", slot), \
+                    mock.patch.object(common, "DEFAULT_LOCAL_STATE_FALLBACK", exported), \
+                    mock.patch.object(common, "DEFAULT_RL_STATE", root / "missing.ss0"), \
+                    mock.patch.object(common, "DEFAULT_RL_STATE_FALLBACK", root / "missing.state"):
+                self.assertEqual(common.resolve_state_path(None), slot)
+
     def test_race_state_81_is_only_valid_for_prestart_sentinel(self):
         self.assertTrue(common.is_valid_start_state(
             state(1, lap=2005, race_state=81)
+        ))
+        self.assertTrue(common.is_valid_start_state(
+            state(1, lap=0, race_state=81)
         ))
         self.assertFalse(common.is_valid_start_state(
             state(1, lap=3, race_state=81)

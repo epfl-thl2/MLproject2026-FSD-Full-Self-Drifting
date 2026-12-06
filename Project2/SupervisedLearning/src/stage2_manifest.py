@@ -26,6 +26,7 @@ class CollectionManifest:
     schema: str = "stage2_collection_manifest_v1"
     run_id: str = ""
     mode: str = "racing"
+    attempt: int = 1
     checkpoint_path: str = ""
     checkpoint_sha256: str = ""
     class_masks: list[int] = field(default_factory=list)

@@ -324,7 +324,18 @@ class SessionEndTests(unittest.TestCase):
         d = sm.decide(_inputs(0, predicted_mask=1, race_finished=True))
         self.assertEqual(d.state, ControlState.SESSION_END)
 
-    def test_save_retry_discard(self):
+    def test_race_finished_auto_saves_without_pause(self):
+        """Official finish must auto-save, never pause for Y/N/D."""
+        sm = ControlStateMachine(
+            class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+            model_limiter=_limiter(),
+        )
+        d = sm.decide(_inputs(0, predicted_mask=1, race_finished=True))
+        self.assertEqual(d.session_decision, SessionDecision.SAVE)
+        self.assertFalse(d.pause_simulator)
+        self.assertTrue(sm.session_done)
+
+    def test_save_retry_discard_at_case_complete(self):
         for key, expected in [
             ("save_key_held", SessionDecision.SAVE),
             ("retry_key_held", SessionDecision.RETRY),
@@ -335,10 +346,40 @@ class SessionEndTests(unittest.TestCase):
                 model_limiter=_limiter(),
             )
             sm.decide(_inputs(0, predicted_mask=1))
-            sm.decide(_inputs(4, predicted_mask=1, stop_key_held=True))
-            # first press is edge, second call reads the decision
+            sm.force_session_end("post_teacher_gate")
             d = sm.decide(_inputs(8, predicted_mask=1, **{key: True}))
             self.assertEqual(d.session_decision, expected)
+            self.assertFalse(d.stop_session)
+
+    def test_q_stop_never_retries_or_starts_a_new_case(self):
+        for key, expected in [
+            ("save_key_held", SessionDecision.SAVE),
+            ("retry_key_held", SessionDecision.DISCARD),
+            ("discard_key_held", SessionDecision.DISCARD),
+        ]:
+            sm = ControlStateMachine(
+                class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+                model_limiter=_limiter(),
+            )
+            sm.decide(_inputs(0, predicted_mask=1))
+            sm.decide(_inputs(4, predicted_mask=1, stop_key_held=True))
+            d = sm.decide(_inputs(8, predicted_mask=1, **{key: True}))
+            self.assertEqual(d.session_decision, expected)
+            self.assertTrue(d.stop_session)
+
+    def test_q_stop_can_be_cancelled_with_c(self):
+        sm = ControlStateMachine(
+            class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+            model_limiter=_limiter(),
+        )
+        sm.decide(_inputs(0, predicted_mask=1))
+        sm.decide(_inputs(4, predicted_mask=1, stop_key_held=True))
+        self.assertTrue(sm.stop_requested)
+        d = sm.decide(_inputs(8, predicted_mask=1, confirm_key_held=True))
+        self.assertFalse(sm.stop_requested)
+        self.assertEqual(sm.session_decision, SessionDecision.PENDING)
+        self.assertTrue(d.resume_simulator)
+        self.assertEqual(d.state, ControlState.RACING)
 
     def test_session_done_property(self):
         sm = ControlStateMachine(
@@ -474,6 +515,42 @@ class ConstructorValidationTests(unittest.TestCase):
                 class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
                 mode="time_attack",
             )
+
+
+class RacingAutoTeacherTests(unittest.TestCase):
+    """Racing mode with --racing-auto-teacher: starts in teacher control."""
+
+    def test_auto_teacher_starts_latched(self):
+        sm = ControlStateMachine(
+            class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+            mode="racing", model_limiter=_limiter(), teacher_limiter=_limiter(),
+            racing_auto_teacher=True,
+        )
+        self.assertTrue(sm.teacher_latched)
+        d = sm.decide(_inputs(0, predicted_mask=1, teacher_mask=17))
+        self.assertEqual(d.source, ActionSource.TEACHER)
+
+    def test_auto_teacher_unlatches_with_e(self):
+        sm = ControlStateMachine(
+            class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+            mode="racing", model_limiter=_limiter(), teacher_limiter=_limiter(),
+            racing_auto_teacher=True,
+        )
+        sm.decide(_inputs(0, predicted_mask=1, teacher_mask=17))
+        d = sm.decide(_inputs(4, predicted_mask=1, end_teaching_key_held=True))
+        self.assertEqual(d.source, ActionSource.MODEL)
+        self.assertFalse(sm.teacher_latched)
+
+    def test_racing_no_auto_teacher_starts_model(self):
+        """Without --racing-auto-teacher, Racing starts in model mode."""
+        sm = ControlStateMachine(
+            class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
+            mode="racing", model_limiter=_limiter(), teacher_limiter=_limiter(),
+            racing_auto_teacher=False,
+        )
+        self.assertFalse(sm.teacher_latched)
+        d = sm.decide(_inputs(0, predicted_mask=17))
+        self.assertEqual(d.source, ActionSource.MODEL)
 
 
 if __name__ == "__main__":

@@ -236,18 +236,46 @@ def progress_report(tracker):
 
 def write_lua_bridge(path=config.LUA_PATH, host=config.HOST, port=config.PORT,
                      fields=config.MEMORY_FIELDS, state_path=config.MGBA_STATE_PATH,
-                     screenshot_path=config.SCREENSHOT_PATH, listen=False):
-    """Generate the mGBA side from config, keeping addresses in one place."""
+                     screenshot_path=config.SCREENSHOT_PATH, listen=False,
+                     initial_state_path=None, session_token=None,
+                     socket_lifetime_check=False):
+    """Generate the mGBA side from config, keeping addresses in one place.
+
+    ``session_token`` is embedded in the script and returned by HELLO so a new
+    Python process can prove it is talking to this exact generated script, not
+    to a stale Lua from an earlier run.
+    """
     state_path = Path(state_path)
     state_path.parent.mkdir(parents=True, exist_ok=True)
+    if (initial_state_path is not None
+            and state_path.resolve() == Path(initial_state_path).resolve()):
+        raise ValueError(
+            "Lua runtime state must be separate from the read-only source state"
+        )
     screenshot_path = Path(screenshot_path)
     screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+    if session_token is None:
+        session_token = hashlib.sha256(
+            f"{host}:{port}|{state_path}|{initial_state_path}|{time.time_ns()}"
+            .encode("utf-8")
+        ).hexdigest()[:16]
+    if not str(session_token).replace("_", "").isalnum():
+        raise ValueError("session_token must be a plain alphanumeric token")
     rows = [f"    {{0x{address:08X}, {int(dtype[-1])}}},"
             for address, dtype in fields.values()]
     script = LUA_TEMPLATE.replace("@FIELDS@", "\n".join(rows))
+    script = script.replace("@SOCKET_LIFETIME@", LUA_SOCKET_LIFETIME)
+    script = script.replace("@SOCKET_LIFETIME_CHECK@",
+                            LUA_SOCKET_LIFETIME_CHECK if socket_lifetime_check else "")
     script = script.replace("@HOST@", host).replace("@PORT@", str(port))
     script = script.replace("@SCHEMA@", schema_id(fields))
     script = script.replace("@STATE_PATH@", json.dumps(state_path.as_posix()))
+    initial_state = (
+        "nil" if initial_state_path is None
+        else json.dumps(Path(initial_state_path).resolve().as_posix())
+    )
+    script = script.replace("@INITIAL_STATE_PATH@", initial_state)
+    script = script.replace("@SESSION_TOKEN@", json.dumps(str(session_token)))
     script = script.replace("@SCREENSHOT_PATH@", json.dumps(screenshot_path.as_posix()))
     socket_setup = LUA_LISTEN_SETUP if listen else LUA_CONNECT_SETUP
     socket_setup = socket_setup.replace("@HOST@", host).replace("@PORT@", str(port))
@@ -267,6 +295,12 @@ class ObservationReader:
         self.server = self.client = None
         self.buffer = b""
         self.request_id = 0
+        # Bridge-recovery bookkeeping.
+        self.session_token = None
+        self.reconnect_count = 0
+        self.last_completed = None       # last SAVE/LOAD that was acknowledged
+        self.reconnect_attempts = 3
+        self.reconnect_delay = 0.2
 
     def start(self):
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -328,15 +362,18 @@ class ObservationReader:
                     return state
                 continue
             if text.startswith("MKSC_ACK "):
-                if len(parts) != 4:
+                if len(parts) < 4:
                     raise ValueError(f"Malformed mGBA acknowledgement: {text}")
                 response_id, command, generation = int(parts[1]), parts[2], int(parts[3])
                 if response_id == request_id:
-                    return {
+                    response = {
                         "request_id": response_id,
                         "command": command,
                         "generation": generation,
                     }
+                    if len(parts) > 4:
+                        response["payload"] = parts[4]
+                    return response
                 continue
             if text.startswith("MKSC_ERR "):
                 if len(parts) < 3:
@@ -349,8 +386,53 @@ class ObservationReader:
             raise ValueError(f"Unexpected mGBA response: {text}")
 
     def read(self):
-        """Request one decoded telemetry snapshot."""
+        """Request one decoded telemetry snapshot, reconnecting if the bridge drops.
+
+        ``READ`` is retryable: when the socket fails we reconnect to the same
+        listener, re-run HELLO and return a fresh snapshot.
+        """
+        try:
+            return self._read_raw()
+        except (ConnectionError, OSError) as error:
+            return self._recover(error)
+
+    def _read_raw(self):
+        """Send READ without any reconnect handling (used inside STEP polling)."""
         return self._receive(self._send("READ"))
+
+    def reconnect(self):
+        """Re-establish the bridge and return a fresh READ snapshot.
+
+        The base connect-mode bridge cannot be re-established without reloading
+        the Lua script; the macOS listen-mode reader overrides this method.
+        """
+        raise RuntimeError(
+            "Bridge reconnection is not supported in connect mode; reload the "
+            "generated Lua script in mGBA."
+        )
+
+    def _recover(self, original_error):
+        """Reconnect (with limited attempts) and return a fresh READ snapshot."""
+        last_error = original_error
+        for attempt in range(1, self.reconnect_attempts + 1):
+            print(
+                f"BRIDGE RECONNECTING (attempt {attempt}/{self.reconnect_attempts})",
+                flush=True,
+            )
+            try:
+                state = self.reconnect()
+            except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+                last_error = error
+                time.sleep(self.reconnect_delay)
+                continue
+            self.reconnect_count += 1
+            print("BRIDGE RECONNECTED", flush=True)
+            return state
+        print("BRIDGE ERROR", flush=True)
+        raise RuntimeError(
+            f"Bridge reconnection failed after {self.reconnect_attempts} attempts "
+            f"({last_error}). Original error: {original_error}."
+        ) from original_error
 
     def step_input(self, keys, frames, start_frame=None):
         """Hold a key mask for an exact number of real emulator frames."""
@@ -371,7 +453,14 @@ class ObservationReader:
         last_state = None
         try:
             while time.monotonic() < deadline:
-                last_state = self.read()
+                try:
+                    last_state = self._read_raw()
+                except (ConnectionError, OSError) as error:
+                    raise RuntimeError(
+                        "Bridge connection dropped during a fixed-frame STEP. "
+                        "The STEP was not blindly re-sent; this case is marked "
+                        f"as a connection error. ({error})"
+                    ) from error
                 if last_state["generation"] != acknowledgement["generation"]:
                     raise RuntimeError(
                         "mGBA reset while a fixed-frame action was running"
@@ -393,24 +482,49 @@ class ObservationReader:
         return last_state
 
     def ping(self):
-        """Check that the Lua bridge is still processing commands."""
-        return self._receive(self._send("PING"))
+        """Check that the Lua bridge is still processing commands (retryable)."""
+        try:
+            return self._receive(self._send("PING"))
+        except (ConnectionError, OSError) as error:
+            return self._recover(error)
+
+    def _state_command(self, command, path=None):
+        """Send a non-retryable state command and record its completion.
+
+        SAVE/LOAD must never be retried blindly: if the bridge drops before the
+        acknowledgement, the operation may already have completed on the
+        emulator side.  We record the outcome and raise a clear error instead of
+        resending and risking a duplicate save/load.
+        """
+        try:
+            if path is None:
+                ack = self._receive(self._send(command))
+            else:
+                ack = self._receive(self._send_path(command, path))
+        except (ConnectionError, OSError) as error:
+            raise RuntimeError(
+                f"{command} completion unknown: the bridge dropped before the "
+                "acknowledgement arrived. The operation may already have "
+                "completed; not retrying to avoid a duplicate. ({error})"
+            ) from error
+        self.last_completed = command
+        return ack
 
     def save_state(self):
         """Save the current emulator state to config.MGBA_STATE_PATH."""
-        return self._receive(self._send("SAVE"))
+        return self._state_command("SAVE")
 
     def load_state(self):
         """Load config.MGBA_STATE_PATH without sending game controls."""
-        return self._receive(self._send("LOAD"))
+        return self._state_command("LOAD")
 
     def save_state_path(self, path):
         """Save emulator state to a caller-selected path."""
-        return self._receive(self._send_path("SAVE_PATH", path))
+        return self._state_command("SAVE_PATH", path)
 
     def load_state_path(self, path):
         """Load emulator state from a caller-selected path."""
-        return self._receive(self._send_path("LOAD_PATH", path))
+        return self._state_command("LOAD_PATH", path)
 
     def read_screenshot(self):
         """Ask mGBA to write its native 240x160 frame to config.SCREENSHOT_PATH."""
@@ -730,9 +844,39 @@ class ScreenCapture:
         return save_bmp(path, rgb)
 
 
+LUA_SOCKET_LIFETIME = '''-- mGBA 0.10.5 closes the native fd again on garbage collection.
+-- Keep CLOSED wrappers alive across dofile() reloads, and close each only once.
+-- OS sockets ARE closed immediately; only small Lua/native wrappers remain
+-- until the scripting engine exits. Never clear or weaken this table.
+MKSC_closed_sockets = MKSC_closed_sockets or {}
+local function protect_socket(sock, already_closed)
+    if not sock then return nil end
+    if already_closed then MKSC_closed_sockets[sock] = true end
+    if sock._mksc_close_protected then return sock end
+    local original_close = sock.close
+    sock.close = function(self)
+        if MKSC_closed_sockets[self] then return end
+        MKSC_closed_sockets[self] = true
+        return original_close(self)
+    end
+    sock._mksc_close_protected = true
+    return sock
+end
+-- Migrate the previous generated script before its legacy stop() closes
+-- anything. A formerly connected/listening wrapper without _onframecb has
+-- already been closed by mGBA's public socket.close().
+if MKSC_reader then
+    local old = MKSC_reader
+    protect_socket(old.sock, old.sock and old.sock._onframecb == nil)
+    protect_socket(old.server, old.server and old.server._onframecb == nil)
+    old.stop()
+end
+'''
+
 LUA_CONNECT_SETUP = '''local err
 bridge.sock, err = socket.connect("@HOST@", @PORT@)
 if bridge.sock then
+    protect_socket(bridge.sock)
     start_bridge()
     console:log("MKSC reader connected. Resume the game for frame callbacks.")
 else
@@ -745,6 +889,7 @@ LUA_LISTEN_SETUP = '''local function bind_and_accept()
         console:error("MKSC reader bind failed: " .. tostring(bindError))
         return
     end
+    protect_socket(server)
     local ok, listenError = server:listen(1)
     if not ok then
         console:error("MKSC reader listen failed: " .. tostring(listenError))
@@ -762,10 +907,11 @@ LUA_LISTEN_SETUP = '''local function bind_and_accept()
             console:error("MKSC reader accept failed: " .. tostring(acceptError))
             return
         end
+        protect_socket(client)
         if bridge.sock then bridge.sock:close() end
         bridge.sock = client
         bridge.input, bridge.output, bridge.offset = "", "", 1
-        bridge.idle_errors = 0
+        bridge.retry_errors = 0
         start_bridge()
         console:log("MKSC reader connected. Resume the game for frame callbacks.")
     end)
@@ -775,17 +921,72 @@ start_bridge()
 bind_and_accept()'''
 
 
+LUA_SOCKET_LIFETIME_CHECK = '''-- Opt-in live regression, using the production guard above.
+-- Do not start the Python bridge if any newly opened socket dies during GC.
+collectgarbage("collect")
+collectgarbage("collect")
+local function probe_listener()
+    local sock, err = socket.bind("127.0.0.1", 0)
+    assert(sock, "SOCKET FIX bind failed: " .. tostring(err))
+    protect_socket(sock)
+    local ok, why = sock:listen(1)
+    if not ok then sock:close() end
+    assert(ok, "SOCKET FIX listen failed: " .. tostring(why))
+    return sock
+end
+for attempt = 1, 20 do
+    local old = probe_listener()
+    old:close()
+    local live = probe_listener()
+    old:close() -- must not close the reused descriptor
+    old = nil
+    collectgarbage("collect")
+    collectgarbage("collect")
+    local ready, err = live:hasdata()
+    live:close()
+    assert(ready == false and err == nil,
+        "SOCKET FIX failed at " .. attempt .. ": " .. tostring(err))
+end
+console:log("SOCKET FIX: PASS 20/20 (repeated close + forced GC)")
+'''
+
+
 LUA_TEMPLATE = '''-- Generated by observation.py. Edit config.py, then regenerate.
 -- Telemetry plus explicit state save/load; no key injection.
 -- API: https://mgba.io/docs/scripting.html (mGBA 0.10.x)
-if MKSC_reader then MKSC_reader.stop() end
+@SOCKET_LIFETIME@
+@SOCKET_LIFETIME_CHECK@
 
 local fields = {
 @FIELDS@
 }
 local statePath = @STATE_PATH@
+local initialStatePath = @INITIAL_STATE_PATH@
+local sessionToken = @SESSION_TOKEN@
 local screenshotPath = @SCREENSHOT_PATH@
-local bridge = {generation = 0, input = "", output = "", offset = 1, idle_errors = 0}
+
+-- For macOS collection, restore the requested source state before opening the
+-- socket. Loading a native state after Python connects can reset mGBA's
+-- scripting transport. The runtime copy is used for later in-session retries.
+if initialStatePath then
+    local okLoad, loaded = pcall(function()
+        return emu:loadStateFile(initialStatePath)
+    end)
+    if not okLoad or not loaded then
+        console:error("MKSC reader initial state load failed: " .. tostring(initialStatePath))
+        return
+    end
+    local okSave, saved = pcall(function()
+        return emu:saveStateFile(statePath)
+    end)
+    if not okSave or not saved then
+        console:error("MKSC reader runtime state save failed: " .. tostring(statePath))
+        return
+    end
+    console:log("MKSC reader restored start state and prepared retry snapshot.")
+end
+
+local bridge = {generation = 0, input = "", output = "", offset = 1, retry_errors = 0}
 MKSC_reader = bridge
 
 function bridge.stop()
@@ -797,6 +998,7 @@ function bridge.stop()
     pcall(function() emu:setKeys(0) end)
     bridge.frameCallback, bridge.keysReadCallback = nil, nil
     bridge.resetCallback, bridge.sock = nil, nil
+    bridge.server = nil
     bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
     bridge.releaseStepKeys = false
 end
@@ -809,7 +1011,7 @@ local function fail(message)
     bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
     bridge.releaseStepKeys = false
     bridge.input, bridge.output, bridge.offset = "", "", 1
-    bridge.idle_errors = 0
+    bridge.retry_errors = 0
     if bridge.server then
         -- Listen mode: keep the bound server and the frame/keysRead callbacks
         -- alive. The next Python connection is accepted automatically by the
@@ -838,11 +1040,20 @@ local function respond(line)
     bridge.output, bridge.offset = line .. "\\n", 1
 end
 
--- mGBA 0.10.5 on macOS can report a non-blocking socket's would-block state
--- as the text "unknown error" instead of socket.ERRORS.AGAIN.  In both cases
--- the bridge should retry on a later frame rather than tear down the session.
+-- Only AGAIN is a documented would-block result. unknown error/unsupported
+-- can indicate an invalid/reused descriptor; do not silently spin on them.
 local function retryable_socket_error(err)
-    return err == socket.ERRORS.AGAIN or tostring(err) == "unknown error"
+    return err == socket.ERRORS.AGAIN
+end
+
+local function note_socket_error(context, err)
+    -- AGAIN is idle/backpressure, not a dead connection. Python bounds each
+    -- request with a wall-clock timeout and limits reconnection attempts.
+    bridge.retry_errors = (bridge.retry_errors or 0) + 1
+end
+
+local function note_socket_success()
+    bridge.retry_errors = 0
 end
 
 local function handle(command)
@@ -893,6 +1104,11 @@ local function handle(command)
     end
     if op == "READ" then
         bridge.output, bridge.offset = snapshot(request), 1
+    elseif op == "HELLO" then
+        -- Identity handshake: refuses to drive a stale script from a previous
+        -- session even if TCP happens to be connected to the same port.
+        respond("MKSC_ACK " .. request .. " HELLO " ..
+            bridge.generation .. " " .. sessionToken)
     elseif op == "RELEASE" then
         pcall(function() emu:setKeys(0) end)
         bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
@@ -930,9 +1146,14 @@ local function flush_output()
     if bridge.output == "" then return end
     local last, err = bridge.sock:send(bridge.output, bridge.offset)
     if not last then
-        if not retryable_socket_error(err) then fail("send: " .. tostring(err)) end
+        if retryable_socket_error(err) then
+            note_socket_error("send", err)
+        else
+            fail("send: " .. tostring(err))
+        end
         return
     end
+    note_socket_success()
     bridge.offset = last + 1
     if bridge.offset > #bridge.output then bridge.output = "" end
 end
@@ -940,36 +1161,29 @@ end
 local function tick()
     if not bridge.sock then return end
     if bridge.output == "" then
-        -- mGBA sockets require poll() once per frame to refresh their event
-        -- state.  Without it, hasdata()/receive() can report stale or bogus
-        -- errors on macOS even though the TCP connection is healthy.
-        bridge.sock:poll()
+        -- hasdata() calls native select directly; public sockets already
+        -- register their own frame poll. A second poll is unnecessary.
         local ready, err = bridge.sock:hasdata()
         if err then
-            if not retryable_socket_error(err) then
+            if retryable_socket_error(err) then
+                note_socket_error("hasdata", err)
+            else
                 fail("hasdata: " .. tostring(err))
-                return
-            end
-            -- mGBA 0.10.5 on macOS can report a closed peer's would-block state
-            -- as the retryable text "unknown error" indefinitely, so a bare
-            -- socket close (no final command) never surfaces via receive().
-            -- After many consecutive such frames the peer is gone: re-listen
-            -- instead of spinning on a dead socket forever.
-            bridge.idle_errors = (bridge.idle_errors or 0) + 1
-            if bridge.idle_errors > 60 then
-                fail("hasdata: dead socket (60 consecutive idle errors)")
             end
             return
         end
-        bridge.idle_errors = 0
+        note_socket_success()
         if ready then
             local chunk, readError = bridge.sock:receive(1024)
             if not chunk then
-                if not retryable_socket_error(readError) then
+                if retryable_socket_error(readError) then
+                    note_socket_error("receive", readError)
+                else
                     fail("receive: " .. tostring(readError))
                 end
                 return
             end
+            note_socket_success()
             bridge.input = bridge.input .. chunk
         end
         local newline = bridge.input:find("\\n", 1, true)

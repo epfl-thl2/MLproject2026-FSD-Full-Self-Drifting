@@ -78,6 +78,87 @@ def key_down(name):
     raise RuntimeError("Physical key state is supported only on Windows and macOS")
 
 
+def require_operator_input_access():
+    """Fail before starting collection when global keyboard access is denied.
+
+    Read-only preflight: never requests or changes macOS permissions.
+    Accessibility can also authorize keyboard observation on macOS.
+    """
+    if platform.system() != "Darwin":
+        return
+    services = ctypes.CDLL(
+        "/System/Library/Frameworks/ApplicationServices.framework/"
+        "ApplicationServices"
+    )
+    preflight = services.CGPreflightListenEventAccess
+    preflight.argtypes = []
+    preflight.restype = ctypes.c_bool
+    trusted = services.AXIsProcessTrusted
+    trusted.argtypes = []
+    trusted.restype = ctypes.c_bool
+    if not preflight() and not trusted():
+        raise RuntimeError(
+            "KEYBOARD ACCESS REQUIRED: macOS has not authorized this host to "
+            "read operator keys. In System Settings > Privacy & Security > "
+            "Input Monitoring, enable the app launching Python (Codex when "
+            "launched by the agent, Terminal when launched there), then restart "
+            "that app if macOS requests it. Collection has not started."
+        )
+
+
+_FRONTMOST_CACHE = (0.0, None)
+
+
+def frontmost_app_bundle():
+    """Return the foreground application's bundle id without Accessibility.
+
+    On macOS this uses JXA/AppKit rather than System Events, so the query does
+    not require the accessibility permission that the menu-based pause path
+    needs.  Cached briefly because key polling runs every decision step.
+    """
+    global _FRONTMOST_CACHE
+    if platform.system() != "Darwin":
+        return None
+    now = time.monotonic()
+    if now - _FRONTMOST_CACHE[0] < 0.25:
+        return _FRONTMOST_CACHE[1]
+    script = ('ObjC.import("AppKit"); '
+              '$.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier.js')
+    try:
+        result = subprocess.run(
+            ["osascript", "-l", "JavaScript", "-e", script],
+            capture_output=True, text=True, check=False, timeout=2.0,
+        )
+        value = result.stdout.strip() if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        value = None
+    if value is None and not getattr(frontmost_app_bundle, "warned", False):
+        frontmost_app_bundle.warned = True
+        print(
+            "WARNING: cannot identify the frontmost application; Stage 2 "
+            "control keys will be read from the physical keyboard. Keep "
+            "mGBA focused while collecting.",
+            flush=True,
+        )
+    _FRONTMOST_CACHE = (now, value)
+    return value
+
+
+def frontmost_is_mgba():
+    """True only when mGBA owns the keyboard focus (macOS)."""
+    if platform.system() != "Darwin":
+        return True
+    bundle = frontmost_app_bundle()
+    # Some macOS/mGBA combinations expose no frontmostApplication through
+    # the non-Accessibility AppKit query.  Treating that as ``False`` makes
+    # every operator key silently disappear, even when mGBA visibly owns the
+    # screen.  Continue to reject a *known* non-mGBA foreground app, but fail
+    # open when the OS cannot identify one and warn the operator above.
+    if bundle is None:
+        return True
+    return "mgba" in bundle.lower()
+
+
 class _MouseInput(ctypes.Structure):
     _fields_ = [
         ("dx", ctypes.c_long),
@@ -334,17 +415,23 @@ tell application "System Events"
     end tell
 end tell
 '''
-    try:
-        result = subprocess.run(
-            ["osascript", "-e", apple_script],
-            capture_output=True, text=True, check=False,
-            timeout=timeout,
-        )
-        if result.returncode:
-            detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
-            raise RuntimeError(f"Could not change mGBA pause state: {detail}")
-    except subprocess.TimeoutExpired:
-        raise TimeoutError("Timed out while changing mGBA pause state")
+    deadline = time.monotonic() + float(timeout)
+    last_detail = "mGBA Pause menu item is unavailable"
+    while time.monotonic() < deadline:
+        try:
+            result = subprocess.run(
+                ["osascript", "-e", apple_script],
+                capture_output=True, text=True, check=False,
+                timeout=max(0.1, deadline - time.monotonic()),
+            )
+        except subprocess.TimeoutExpired:
+            last_detail = "AppleScript timed out while waiting for the Pause menu"
+            continue
+        if result.returncode == 0:
+            return
+        last_detail = result.stderr.strip() or result.stdout.strip() or last_detail
+        time.sleep(min(0.1, max(0.0, deadline - time.monotonic())))
+    raise TimeoutError(f"Could not change mGBA pause state: {last_detail}")
 
 
 def pause_mgba():
@@ -355,6 +442,28 @@ def pause_mgba():
 def resume_mgba():
     """Resume the mGBA emulator (macOS)."""
     _set_mgba_paused(False)
+
+
+def notify_user(title: str, message: str) -> None:
+    """Emit a short local notification without changing application focus."""
+    if platform.system() == "Darwin":
+        script = r'''
+on run argv
+    display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"
+end run
+'''
+        result = subprocess.run(
+            ["osascript", "-e", script, str(title), str(message)],
+            capture_output=True, text=True, check=False, timeout=5.0,
+        )
+        if result.returncode:
+            detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+            raise RuntimeError(f"Could not show notification: {detail}")
+        return
+    if platform.system() == "Windows":
+        ctypes.windll.user32.MessageBeep(0x00000040)
+        return
+    print("\a", end="", flush=True)
 
 
 def _tap_buttons(*buttons):
