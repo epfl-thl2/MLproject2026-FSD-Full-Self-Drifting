@@ -74,6 +74,27 @@ class SessionDecision(str, Enum):
     SAVE = "save"
     RETRY = "retry"
     DISCARD = "discard"
+    FAIL = "fail"           # Stage 3: 失败归档（记录失败但不算成功），进下一案例
+    ARCHIVE = "archive"     # 保护性终止：中性归档（不算成功也不算失败）
+
+
+def normalize_teacher_mask(intent_mask: int) -> int:
+    """Map an arbitrary driving-key mask onto the three V8 action classes.
+
+    Stage 3 constrains the *executed* action to {A, A+Left, A+Right} while the
+    raw ``intent_mask`` is still recorded for analysis:
+
+    * left only            -> A + Left  (33)
+    * right only           -> A + Right (17)
+    * no direction / both  -> A         (1)
+    """
+    left = bool(int(intent_mask) & 32)   # KEY_BITS["left"]
+    right = bool(int(intent_mask) & 16)  # KEY_BITS["right"]
+    if left and not right:
+        return 33
+    if right and not left:
+        return 17
+    return 1
 
 
 # ---------------------------------------------------------------------------
@@ -193,6 +214,8 @@ class ControlStateMachine:
         keep_student: bool = False,
         auto_teacher_on_resume: bool | None = None,
         racing_auto_teacher: bool = False,
+        human_correction: bool = False,
+        correction_on_takeover: bool = False,
     ) -> None:
         if mode not in ("racing", "recovery"):
             raise ValueError(f"mode must be 'racing' or 'recovery', got {mode!r}")
@@ -205,12 +228,16 @@ class ControlStateMachine:
         self.model_limiter = model_limiter
         self.teacher_limiter = teacher_limiter
         self.keep_student = keep_student
+        self.human_correction = human_correction
+        self.correction_on_takeover = correction_on_takeover
         if auto_teacher_on_resume is None:
             auto_teacher_on_resume = mode == "recovery"
         self.auto_teacher_on_resume = auto_teacher_on_resume
 
         self.state = ControlState.RACING
         self.teacher_latched = bool(racing_auto_teacher)
+        self.correction_active = False   # Stage 3: True only after C (not T) takeover
+        self.protection = False          # Protection-limit termination: Y/N archive, D retry
         self.session_decision = SessionDecision.PENDING
         self.stop_requested = False
         self.stop_session = False
@@ -255,27 +282,12 @@ class ControlStateMachine:
             )
 
         if inputs.race_finished:
-            # A finished race is a normal completion, not a stop request: it
-            # must auto-save without pausing for Y/N/D.
+            # A finished race is a normal completion: pause the simulator and
+            # ask the operator to confirm save / retry / discard rather than
+            # auto-saving without confirmation.
             events.append({"type": "race_finished"})
-            self.state = ControlState.SESSION_END
-            self.teacher_latched = False
-            self.session_decision = SessionDecision.SAVE
-            self._reset_limiters()
-            return ControlDecision(
-                source=ActionSource.NONE,
-                state=ControlState.SESSION_END,
-                intent_mask=0,
-                executed_mask=0,
-                step_frames=0,
-                record=False,
-                supervisable=False,
-                conflict_reason=None,
-                pause_simulator=False,
-                resume_simulator=False,
-                session_decision=SessionDecision.SAVE,
-                events=events,
-            )
+            self._enter_session_end()
+            return self._paused_decision(events=events)
 
         # 3. Perturbation handling (recovery mode, RACING or PERTURBATION)
         if (
@@ -334,6 +346,7 @@ class ControlStateMachine:
                 self.state = ControlState.RACING
                 if self.auto_teacher_on_resume:
                     self.teacher_latched = True
+                    self.correction_active = self.human_correction
                     events.append({
                         "type": "teacher_auto_takeover",
                         "frame": int(inputs.frame_now),
@@ -357,6 +370,11 @@ class ControlStateMachine:
         # 5. RACING — toggle teacher latch, then dispatch
         if takeover_pressed and not self.teacher_latched:
             self.teacher_latched = True
+            # Stage 3A reserves T for an unlabelled emergency takeover.  Stage
+            # 3B deliberately starts a labelled policy-correction episode at
+            # this exact decision (the observation was captured before any
+            # action for the decision is executed).
+            self.correction_active = bool(self.correction_on_takeover)
             self._reset_limiters()
             events.append({
                 "type": "teacher_takeover",
@@ -369,6 +387,22 @@ class ControlStateMachine:
                 "type": "teacher_release",
                 "frame": int(inputs.frame_now),
             })
+            if self.human_correction:
+                # Stage 3: E ends the correction segment immediately.  Pause and
+                # ask Y/N/D instead of handing control back to the model.
+                self._enter_session_end()
+                return self._paused_decision(
+                    prompt=(
+                        "CORRECTION COMPLETE. The race is paused.\n"
+                        f"  {CONTROL_KEYS['save'].upper()} = success (save)\n"
+                        f"  {CONTROL_KEYS['retry'].upper()} = failure (archive)\n"
+                        f"  {CONTROL_KEYS['discard'].upper()} = discard\n"
+                        + ("  Then resume this race under CNN control."
+                           if self.correction_on_takeover else
+                           "  Then continue the controlled-recovery case flow.")
+                    ),
+                    events=events,
+                )
 
         if self.teacher_latched:
             return self._handle_teacher(inputs, events)
@@ -378,6 +412,8 @@ class ControlStateMachine:
         """Reset for a new episode (e.g. after retry)."""
         self.state = ControlState.RACING
         self.teacher_latched = False
+        self.correction_active = False
+        self.protection = False
         self.session_decision = SessionDecision.PENDING
         self.stop_requested = False
         self.stop_session = False
@@ -486,12 +522,21 @@ class ControlStateMachine:
             return self._paused_decision(events=events)
 
         decision = SessionDecision.PENDING
-        if save_pressed:
+        if self.protection:
+            # Protection-limit termination: success is not offered.  Y/N both
+            # archive the recording for later review; D retries THIS case.
+            if save_pressed or retry_pressed:
+                decision = SessionDecision.ARCHIVE
+            elif discard_pressed:
+                decision = SessionDecision.RETRY
+        elif save_pressed:
             decision = SessionDecision.SAVE
         elif retry_pressed:
-            decision = SessionDecision.RETRY
+            # Stage 3: N = failure (archive) -> next case.
+            decision = SessionDecision.FAIL if self.human_correction else SessionDecision.RETRY
         elif discard_pressed:
-            decision = SessionDecision.DISCARD
+            # Stage 3: D = discard -> retry THIS case.
+            decision = SessionDecision.RETRY if self.human_correction else SessionDecision.DISCARD
         if decision != SessionDecision.PENDING:
             self.session_decision = decision
             self.stop_session = False
@@ -540,8 +585,32 @@ class ControlStateMachine:
         self, inputs: ControlInputs, events: list[dict[str, Any]]
     ) -> ControlDecision:
         intent_mask = int(inputs.teacher_mask)
-        executed_mask = intent_mask  # teacher always executes raw intent
         frame_now = int(inputs.frame_now)
+
+        if self.human_correction:
+            # Stage 3: hard-limit the executed action to {A, A+Left, A+Right}
+            # while still recording the raw intent for analysis.  Only samples
+            # taken after the C (disturbance-recovery) takeover are supervisable;
+            # an emergency T takeover is recorded but never labelled as a
+            # correction.
+            executed_mask = normalize_teacher_mask(intent_mask)
+            self.state = ControlState.RACING
+            return ControlDecision(
+                source=ActionSource.TEACHER,
+                state=ControlState.RACING,
+                intent_mask=intent_mask,
+                executed_mask=executed_mask,
+                step_frames=self.decision_frames,
+                record=True,
+                supervisable=self.correction_active,
+                conflict_reason=None,
+                pause_simulator=False,
+                resume_simulator=False,
+                session_decision=SessionDecision.PENDING,
+                events=events,
+            )
+
+        executed_mask = intent_mask  # teacher always executes raw intent
 
         conflict_reasons: list[str] = []
 

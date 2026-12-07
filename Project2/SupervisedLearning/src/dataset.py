@@ -7,6 +7,7 @@ splits are made over whole recording runs.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,6 +39,34 @@ def _as_scalar(value, default=None):
     return default
 
 
+NON_TRAINING_OUTCOMES = {"archive", "failure"}
+NON_TRAINING_DIRS = {"archive", "archives", "failure", "failures"}
+
+
+def _manifest_outcome(path: Path) -> str | None:
+    """Read the Stage 3 outcome marker from the sidecar manifest, if present."""
+    manifest = path.with_suffix(".manifest.json")
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    outcome = payload.get("outcome")
+    return str(outcome).lower() if outcome is not None else None
+
+
+def is_training_run(path: str | Path) -> bool:
+    """False for archived / failed runs, regardless of their directory.
+
+    Stage 3 N failures and protective-termination archives are kept for
+    analysis only.  A collection root passed to the ordinary ``--data`` entry
+    must not silently pull those files into training.
+    """
+    path = Path(path)
+    if any(part.lower() in NON_TRAINING_DIRS for part in path.parts):
+        return False
+    return _manifest_outcome(path) not in NON_TRAINING_OUTCOMES
+
+
 def discover_runs(paths) -> list[Path]:
     """Expand files and directories into a sorted list of .npz runs."""
     if paths is None:
@@ -55,8 +84,46 @@ def discover_runs(paths) -> list[Path]:
             found.append(path)
         else:
             raise FileNotFoundError(f"Demonstration path not found: {path}")
-    # Preserve deterministic order and drop duplicates.
-    unique = {str(path.resolve()): path for path in found}
+    # Preserve deterministic order, drop duplicates, and never hand archived
+    # or failed Stage 3 runs to any training entry point.
+    unique = {str(path.resolve()): path for path in found if is_training_run(path)}
+    return [unique[key] for key in sorted(unique)]
+
+
+def discover_stage3_runs(collection_roots=None) -> list[Path]:
+    """Discover Stage 3 human-correction success NPZs for Stage 4 fine-tuning.
+
+    Only ``success`` directories are scanned (recursively).  A single-file
+    argument is accepted only when its manifest marks ``outcome=success``;
+    archived / failed files and arbitrary root-level NPZs are excluded.
+    ``load_run`` then applies the ``supervisable`` filter and the
+    Observation–Action alignment / action-space checks.
+    """
+    if collection_roots is None:
+        roots: list = [common.DEMONSTRATION_DIR]
+    elif isinstance(collection_roots, (str, Path)):
+        roots = [collection_roots]
+    else:
+        roots = list(collection_roots)
+
+    found: list[Path] = []
+    for root in roots:
+        root = Path(root)
+        if root.is_file():
+            if root.suffix == ".npz" and _manifest_outcome(root) == "success":
+                found.append(root)
+            continue
+        if not root.is_dir():
+            raise FileNotFoundError(f"Stage 3 collection root not found: {root}")
+        for success_dir in sorted(root.rglob("success")):
+            if success_dir.is_dir():
+                found.extend(sorted(
+                    path for path in success_dir.glob("*.npz")
+                    if is_training_run(path)
+                ))
+
+    # Deterministic order and duplicate-free (by resolved path).
+    unique = {str(path.resolve()): path for path in found if is_training_run(path)}
     return [unique[key] for key in sorted(unique)]
 
 

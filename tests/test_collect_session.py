@@ -178,7 +178,7 @@ class SessionLifecycleTests(unittest.TestCase):
                 with patches[0], patches[1], patches[2], patches[3], patches[4], \
                         patches[5], patches[6], patches[7]:
                     result = collect.collect(args)
-            summary = json.loads((Path(directory) / "session_summary.json").read_text())
+            summary = json.loads(next(Path(directory).glob("session_summary_*.json")).read_text())
 
         self.assertEqual(result, 0)
         self.assertEqual(attempts, [1, 2])
@@ -207,7 +207,7 @@ class SessionLifecycleTests(unittest.TestCase):
                     patches[5], patches[6], patches[7]:
                 with mock.patch.object(collect, "_run_episode", side_effect=run):
                     result = collect.collect(args)
-            summary = json.loads((Path(directory) / "session_summary.json").read_text())
+            summary = json.loads(next(Path(directory).glob("session_summary_*.json")).read_text())
 
         self.assertEqual(result, 0)
         self.assertEqual(cases_seen, ["case_a", "case_b"])
@@ -234,10 +234,34 @@ class SessionLifecycleTests(unittest.TestCase):
                     patches[5], patches[6], patches[7]:
                 with mock.patch.object(collect, "_run_episode", side_effect=run):
                     collect.collect(args)
-            summary = json.loads((Path(directory) / "session_summary.json").read_text())
+            summary = json.loads(next(Path(directory).glob("session_summary_*.json")).read_text())
 
         self.assertEqual(cases_seen, ["case_a"])
         self.assertTrue(summary["stopped_early"])
+
+    def test_error_is_counted_in_summary(self):
+        reader = _Reader()
+
+        def run(*_args, **kwargs):
+            kwargs["outcome"].update({
+                "action": "error", "case_id": "case_a",
+                "attempt": kwargs["attempt"], "error": "boom",
+            })
+            return "error"
+
+        with tempfile.TemporaryDirectory() as directory:
+            args = _args({"output_dir": directory})
+            patches = _patch_model_and_bridge(reader)
+            with patches[0], patches[1], patches[2], patches[3], patches[4], \
+                    patches[5], patches[6], patches[7]:
+                with mock.patch.object(collect, "_run_episode", side_effect=run):
+                    result = collect.collect(args)
+            summary = json.loads(next(Path(directory).glob("session_summary_*.json")).read_text())
+
+        self.assertEqual(result, 1)
+        self.assertEqual(summary["error"], 1)
+        self.assertEqual(summary["saved"], 0)
+        self.assertEqual(summary["results"][0]["action"], "error")
 
 
 class LuaIdentityTests(unittest.TestCase):
@@ -321,37 +345,79 @@ class RacingModeTests(unittest.TestCase):
         self.assertFalse(d.pause_simulator)
 
 
-class AutoSaveBehaviorTests(unittest.TestCase):
-    """Auto-save at case completion must not block on Y/N/D."""
+class ConfirmSaveBehaviorTests(unittest.TestCase):
+    """Case completion pauses the race and waits for Y/N/D confirmation."""
 
-    def test_post_teacher_gate_auto_saves(self):
-        """When the post-teacher gate is passed, session_decision=SAVE directly."""
+    def test_post_teacher_gate_pauses_for_confirmation(self):
+        """Post-teacher gate leads to SESSION_END pause, not a direct SAVE."""
         sm = control_source.ControlStateMachine(
             class_masks=[1, 17, 33], decision_frames=4,
             mode="recovery",
             perturbation_scheduler=mock.Mock(),
         )
-        # Simulate the collect.py behavior: set SAVE directly
-        sm.session_decision = control_source.SessionDecision.SAVE
-        self.assertEqual(sm.session_decision, control_source.SessionDecision.SAVE)
-        self.assertTrue(sm.session_done)
+        sm.force_session_end("post_teacher_gate")
+        self.assertEqual(sm.state, control_source.ControlState.SESSION_END)
+        self.assertEqual(sm.session_decision, control_source.SessionDecision.PENDING)
+        self.assertFalse(sm.session_done)
 
-    def test_no_yn_d_blocking_at_finish(self):
-        """finish_tracker.done should set SAVE, not enter SESSION_END pause."""
+    def test_finish_pauses_instead_of_auto_save(self):
+        """finish leads to SESSION_END pause; Y then confirms the save."""
         sm = control_source.ControlStateMachine(
             class_masks=[1, 17, 33], decision_frames=4,
             mode="racing",
         )
-        # collect.py sets SAVE directly instead of calling force_session_end
-        sm.session_decision = control_source.SessionDecision.SAVE
-        self.assertNotEqual(sm.state, control_source.ControlState.SESSION_END)
-        self.assertTrue(sm.session_done)
+        sm.force_session_end("official_finish")
+        self.assertEqual(sm.state, control_source.ControlState.SESSION_END)
+        self.assertEqual(sm.session_decision, control_source.SessionDecision.PENDING)
+        self.assertFalse(sm.session_done)
+        d = sm.decide(control_source.ControlInputs(
+            frame_now=0, predicted_mask=1, teacher_mask=0, save_key_held=True,
+        ))
+        self.assertEqual(d.session_decision, control_source.SessionDecision.SAVE)
 
 
-class RacingFinishAutoSaveTests(unittest.TestCase):
-    """A Racing episode that officially finishes must auto-save, no prompt."""
+class ConfirmCaseCompleteTests(unittest.TestCase):
+    """_confirm_case_complete pauses the race and polls for Y/N/D."""
 
-    def test_official_finish_triggers_autosave(self):
+    def test_confirm_case_complete_pauses_and_polls(self):
+        sm = mock.Mock()
+        paused = control_source.ControlDecision(
+            source=control_source.ActionSource.NONE,
+            state=control_source.ControlState.SESSION_END,
+            intent_mask=0, executed_mask=0, step_frames=0,
+            record=False, supervisable=False, conflict_reason=None,
+            pause_simulator=True, resume_simulator=False,
+            session_decision=control_source.SessionDecision.PENDING,
+        )
+        sm.decide.return_value = paused
+        final = control_source.ControlDecision(
+            source=control_source.ActionSource.NONE,
+            state=control_source.ControlState.SESSION_END,
+            intent_mask=0, executed_mask=0, step_frames=0,
+            record=False, supervisable=False, conflict_reason=None,
+            pause_simulator=False, resume_simulator=False,
+            session_decision=control_source.SessionDecision.SAVE,
+        )
+        reader = mock.Mock()
+        with (
+            mock.patch.object(collect, "_pause_and_poll", return_value=final) as poll,
+            mock.patch.object(collect, "_result_message", return_value="msg"),
+        ):
+            result = collect._confirm_case_complete(
+                sm, {"frame": 10}, 1, 20,
+                reader=reader, case_id="racing", attempt=1,
+                labels=3, conflicts=0, exclusion_reasons=set(),
+            )
+        sm.force_session_end.assert_called_once_with("case_complete")
+        self.assertEqual(result.session_decision, control_source.SessionDecision.SAVE)
+        poll.assert_called_once()
+        self.assertEqual(poll.call_args.kwargs["status"], "CASE COMPLETE")
+
+
+class RacingFinishConfirmSaveTests(unittest.TestCase):
+    """A Racing episode that officially finishes pauses for Y/N/D confirmation."""
+
+    def test_official_finish_confirms_save(self):
         decision = control_source.ControlDecision(
             source=control_source.ActionSource.TEACHER,
             state=control_source.ControlState.RACING,
@@ -359,6 +425,14 @@ class RacingFinishAutoSaveTests(unittest.TestCase):
             record=True, supervisable=True, conflict_reason=None,
             pause_simulator=False, resume_simulator=False,
             session_decision=control_source.SessionDecision.PENDING,
+        )
+        confirmed = control_source.ControlDecision(
+            source=control_source.ActionSource.NONE,
+            state=control_source.ControlState.SESSION_END,
+            intent_mask=0, executed_mask=0, step_frames=0,
+            record=False, supervisable=False, conflict_reason=None,
+            pause_simulator=False, resume_simulator=False,
+            session_decision=control_source.SessionDecision.SAVE,
         )
         sm = mock.Mock()
         sm.state = control_source.ControlState.RACING
@@ -395,6 +469,8 @@ class RacingFinishAutoSaveTests(unittest.TestCase):
                 mock.patch.object(collect.control_source, "ControlStateMachine",
                                   return_value=sm),
                 mock.patch.object(collect, "_save_npz", return_value=True) as save,
+                mock.patch.object(collect, "_confirm_case_complete",
+                                  return_value=confirmed) as confirm,
                 mock.patch.object(collect, "_announce"),
             ):
                 result = collect._run_episode(
@@ -411,6 +487,7 @@ class RacingFinishAutoSaveTests(unittest.TestCase):
         self.assertEqual(outcome["labels"], 1)
         self.assertEqual(outcome["finish"]["official_finish"]["frame"], 20)
         save.assert_called_once()
+        confirm.assert_called_once()
 
 
 if __name__ == "__main__":

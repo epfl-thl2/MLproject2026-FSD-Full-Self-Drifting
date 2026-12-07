@@ -24,6 +24,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--data", nargs="*", default=None,
                         help="Run files/directories. Default: demonstrations/*.npz")
+    parser.add_argument("--stage3-data", nargs="*", default=None,
+                        help="Stage 3 human-correction collection roots. Discovered "
+                             "success/*.npz runs are appended to the training split")
     parser.add_argument("--output", default=str(common.CHECKPOINT_DIR / "bc_model.pt"))
     parser.add_argument(
         "--epochs", type=int, default=None,
@@ -388,6 +391,24 @@ def train(args) -> int:
     except (FileNotFoundError, ValueError) as error:
         print(f"Dataset split failed: {error}", flush=True)
         return 1
+
+    if args.stage3_data:
+        stage3_paths = dataset.discover_stage3_runs(args.stage3_data)
+        existing = {
+            str(path.resolve())
+            for path in split_paths["train"] + split_paths["val"] + split_paths["test"]
+        }
+        added = [path for path in stage3_paths if str(path.resolve()) not in existing]
+        split_paths["train"] = split_paths["train"] + added
+        if added:
+            print(f"Added {len(added)} Stage 3 correction run(s) to the training split.",
+                  flush=True)
+        else:
+            print("No new Stage 3 correction runs to add.", flush=True)
+        # split_runs() checked sealed cases only on the pre-Stage-3 split.
+        # Re-check the final training list so a sealed Stage 3 case cannot
+        # bypass the protection through --stage3-data.
+        dataset.assert_no_sealed_in_training(split_paths["train"])
 
     def load_split(name: str) -> list[dataset.Run]:
         loaded = [dataset.load_run(path) for path in split_paths[name]]

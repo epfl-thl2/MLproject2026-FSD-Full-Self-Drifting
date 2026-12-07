@@ -49,7 +49,20 @@ class ModeBannerTests(unittest.TestCase):
                        "start.state", "checkpoint.pt", ["A", "Right+A", "Left+A"])
         self.assertIn("STAGE 2 MODE: RACING", out)
         self.assertIn("PERTURBATION: DISABLED", out)
-        self.assertIn("TEACHER DRIVING", out)
+        self.assertIn("MODEL DRIVING", out)
+        self.assertIn("Press T to take over for Racing demonstration.", out)
+        self.assertNotIn("TEACHER CONTROL", out)
+
+    def test_racing_auto_teacher_banner_shows_teacher_control(self):
+        args = _args("racing", racing_auto_teacher=True)
+        out = _capture(collect._print_mode_banner, args, [None],
+                       "start.state", "checkpoint.pt", ["A", "Right+A", "Left+A"])
+        self.assertIn("STAGE 2 MODE: RACING", out)
+        self.assertIn("PERTURBATION: DISABLED", out)
+        self.assertIn("TEACHER CONTROL", out)
+        self.assertNotIn("MODEL DRIVING", out)
+        self.assertNotIn("READY FOR TEACHER", out)
+        self.assertNotIn("DISTURBANCE IN PROGRESS", out)
 
     def test_recovery_banner_does_not_show_racing(self):
         args = _args("recovery")
@@ -138,13 +151,14 @@ class DefaultModeTests(unittest.TestCase):
 
 
 class ResultMessageTests(unittest.TestCase):
-    def test_result_message_has_no_yn_d_prompt(self):
+    def test_result_message_asks_for_confirmation(self):
         msg = collect._result_message(
             {"case_id": "c1", "attempt": 1, "labels": 2, "conflicts": 0,
              "exclusion_reasons": ["none"]},
         )
-        self.assertNotIn("Y / N / D", msg)
-        self.assertIn("auto-save", msg)
+        self.assertNotIn("auto-save", msg)
+        self.assertIn("paused", msg)
+        self.assertIn("Y/N/D", msg)
 
     def test_result_message_stop_requested_keeps_confirm(self):
         msg = collect._result_message(

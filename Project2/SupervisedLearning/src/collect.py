@@ -36,6 +36,19 @@ import torch
 from . import common, control_source, evaluation, model, stage2_manifest, steering
 
 
+# Diagnostic trace, enabled with MKSC_DEBUG=1.  Prints only and never changes
+# control flow; used to isolate "model does not drive / C does not respond".
+_DEBUG = os.environ.get("MKSC_DEBUG") == "1"
+_KEYS_DEBUG_AT = 0.0
+
+
+def _debug(label: str, **fields) -> None:
+    if not _DEBUG:
+        return
+    parts = " ".join(f"{k}={v}" for k, v in fields.items())
+    print(f"[debug] {label}: {parts}", flush=True)
+
+
 # ---------------------------------------------------------------------------
 # Operator-visible status (never rely on the AI's terminal log alone)
 # ---------------------------------------------------------------------------
@@ -210,6 +223,27 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Disable the always-on-top operator status window")
     parser.add_argument("--no-self-check", action="store_true",
                         help="Skip the startup pause/resume/retry bridge self-check")
+    parser.add_argument("--stage3", action="store_true",
+                        help="Stage 3 human-correction profile: E pauses and asks "
+                             "Y/N/D, teacher actions are clamped to {A, A+Left, A+Right}")
+    parser.add_argument("--collection-id", default=None,
+                        help="Collection task ID enabling cross-session progress "
+                             "tracking (progress_<id>.json)")
+    parser.add_argument("--collection-intent", choices=["new", "resume", "append"],
+                        default="new",
+                        help="new=start fresh; resume=skip completed cases; "
+                             "append=re-collect without skip")
+    parser.add_argument("--max-model-decisions", type=int, default=0,
+                        help="Stage 3: max autonomous (model/perturbation) decisions "
+                             "per case (0 = unlimited)")
+    parser.add_argument("--max-correction-decisions", type=int, default=0,
+                        help="Stage 3: max human-correction decisions per case "
+                             "(0 = unlimited)")
+    parser.add_argument("--stage3b", action="store_true",
+                        help="Stage 3B policy-correction profile: uninterrupted CNN race; "
+                             "T starts a labelled local correction and E pauses for Y/N/D")
+    parser.add_argument("--max-races", type=int, default=0,
+                        help="Stage 3B: number of races in this session (0 = until Q)")
     return parser
 
 
@@ -223,8 +257,9 @@ def resolve_device(name: str) -> torch.device:
 
 
 def _read_control_keys() -> dict:
+    global _KEYS_DEBUG_AT
     keys = control_source.CONTROL_KEYS
-    return {
+    result = {
         "takeover_key_held": common.key_down_for_operator(keys["takeover"]),
         "end_teaching_key_held": common.key_down_for_operator(keys["end_teaching"]),
         "confirm_key_held": common.key_down_for_operator(keys["confirm"]),
@@ -233,19 +268,41 @@ def _read_control_keys() -> dict:
         "retry_key_held": common.key_down_for_operator(keys["retry"]),
         "discard_key_held": common.key_down_for_operator(keys["discard"]),
     }
+    if _DEBUG and time.monotonic() - _KEYS_DEBUG_AT >= 0.5:
+        _KEYS_DEBUG_AT = time.monotonic()
+        _debug(
+            "KEYS",
+            frontmost_mgba=common.automatic.frontmost_is_mgba(),
+            confirm=result["confirm_key_held"],
+            end_teaching=result["end_teaching_key_held"],
+            takeover=result["takeover_key_held"],
+        )
+    return result
 
 
 def _print_mode_banner(args, cases, state_path, checkpoint_path, class_labels) -> None:
     """Print a mode banner that unambiguously separates Recovery from Racing."""
     mode = args.mode
+    stage3 = bool(getattr(args, "stage3", False))
+    stage3b = bool(getattr(args, "stage3b", False))
     print("=" * 70, flush=True)
-    print(f"STAGE 2 MODE: {mode.upper()}", flush=True)
+    profile = "STAGE 3B" if stage3b else ("STAGE 3A" if stage3 else "STAGE 2")
+    print(f"{profile} MODE: {mode.upper()}", flush=True)
     if mode == "recovery":
         print("PERTURBATION: ENABLED", flush=True)
-        print("CONTROL FLOW: MODEL → DISTURBANCE → TEACHER → MODEL", flush=True)
+        if stage3:
+            print("CONTROL FLOW: MODEL → DISTURBANCE → C → CORRECTION → E → Y/N/D", flush=True)
+        else:
+            print("CONTROL FLOW: MODEL → DISTURBANCE → TEACHER → MODEL", flush=True)
     else:
         print("PERTURBATION: DISABLED", flush=True)
-        print("CONTROL FLOW: TEACHER DRIVING", flush=True)
+        if stage3b:
+            print("POLICY CORRECTION: CNN drives; T starts a labelled local correction.", flush=True)
+        elif getattr(args, "racing_auto_teacher", False):
+            print("TEACHER CONTROL", flush=True)
+        else:
+            print("MODEL DRIVING", flush=True)
+            print("Press T to take over for Racing demonstration.", flush=True)
     print(f"Checkpoint: {checkpoint_path}", flush=True)
     print(f"Save State: {state_path}", flush=True)
     print(f"Student classes ({len(class_labels)}): {class_labels}", flush=True)
@@ -257,29 +314,44 @@ def _print_mode_banner(args, cases, state_path, checkpoint_path, class_labels) -
     print("=" * 70, flush=True)
 
 
-def _print_controls(mode: str, racing_auto_teacher: bool = False) -> None:
+def _print_controls(mode: str, racing_auto_teacher: bool = False, stage3: bool = False,
+                    stage3b: bool = False) -> None:
     keys = control_source.CONTROL_KEYS
     print("Keys (TAP the key; no long hold; keys count only when mGBA is focused):",
           flush=True)
     if mode == "recovery":
         print(f"  {keys['confirm'].upper():>2}  = confirm takeover after the disturbance ends "
               "(auto teacher control)", flush=True)
-        print(f"  {keys['end_teaching'].upper():>2}  = end manual teaching, hand control back "
-              "to the CNN", flush=True)
+        if stage3:
+            print(f"  {keys['end_teaching'].upper():>2}  = end correction & pause for Y/N/D "
+                  "(no model takeover)", flush=True)
+        else:
+            print(f"  {keys['end_teaching'].upper():>2}  = end manual teaching, hand control back "
+                  "to the CNN", flush=True)
         print(f"  {keys['takeover'].upper():>2}  = EMERGENCY takeover only (model failure)", flush=True)
         print(f"  {keys['stop'].upper():>2}  = request to stop the session", flush=True)
-        print("  Normal flow: MODEL → DISTURBANCE → READY FOR TEACHER → C → TEACHER → E → MODEL",
-              flush=True)
+        if stage3:
+            print("  Stage 3 flow: MODEL → DISTURBANCE → READY FOR TEACHER → C → "
+                  "CORRECTION → E → Y/N/D", flush=True)
+        else:
+            print("  Normal flow: MODEL → DISTURBANCE → READY FOR TEACHER → C → TEACHER → E → MODEL",
+                  flush=True)
     else:
-        print(f"  {keys['takeover'].upper():>2}  = take over for Racing demonstration", flush=True)
-        print(f"  {keys['end_teaching'].upper():>2}  = hand control back to the CNN", flush=True)
+        purpose = "start a Policy Correction episode" if stage3b else "take over for Racing demonstration"
+        end = "end correction and pause for Y/N/D" if stage3b else "hand control back to the CNN"
+        print(f"  {keys['takeover'].upper():>2}  = {purpose}", flush=True)
+        print(f"  {keys['end_teaching'].upper():>2}  = {end}", flush=True)
         print(f"  {keys['stop'].upper():>2}  = request to stop the session", flush=True)
         print("  C is not used in Racing mode.", flush=True)
         if racing_auto_teacher:
             print("  Racing auto-teacher: you are in TEACHER CONTROL from the first frame.",
                   flush=True)
-    print("  At CASE COMPLETE:  auto-save (no key required); Y=save now  N=retry  D=discard",
-          flush=True)
+    if stage3 or stage3b:
+        print("  At CORRECTION COMPLETE: Y=success+next  N=failure+next  D=discard+retry",
+              flush=True)
+    else:
+        print("  At CASE COMPLETE: Y=save+next case  N=retry this case  D=discard+next case",
+              flush=True)
     print("  At STOP REQUESTED: Y=save + end session  N=discard + end session  C=cancel stop",
           flush=True)
     print("  Driving: X=A  Z=B  S=R  arrows=steer  Down+Z=reverse", flush=True)
@@ -439,12 +511,15 @@ def _resolve_output(output_dir: Path, run_id: str, args) -> Path:
     return output
 
 
-def _result_message(summary: dict, *, stop_requested: bool = False) -> str:
+def _result_message(summary: dict, *, stop_requested: bool = False,
+                    protection: bool = False) -> str:
     reasons = summary.get("exclusion_reasons") or ["none"]
     if stop_requested:
         ending = "This was a Q stop; no next case starts until you confirm."
+    elif protection:
+        ending = "A protection limit ended the case. Choose Y/N to archive, or D to retry THIS case."
     else:
-        ending = "The case is complete; it will auto-save and advance automatically."
+        ending = "The case is complete and the race is paused. Choose Y/N/D to save, retry, or discard."
     return (
         f"Case {summary.get('case_id', '-')} attempt {summary.get('attempt', '-')}: "
         f"{summary.get('labels', 0)} valid labels, "
@@ -452,6 +527,233 @@ def _result_message(summary: dict, *, stop_requested: bool = False) -> str:
         f"Excluded reasons: {', '.join(str(value) for value in reasons)}.\n"
         + ending
     )
+
+
+def _confirm_case_complete(
+    sm: control_source.ControlStateMachine,
+    state_before: dict | None,
+    predicted_mask: int,
+    frame_end: int,
+    *,
+    reader,
+    case_id: str,
+    attempt: int,
+    labels: int,
+    conflicts: int,
+    exclusion_reasons: set[str],
+    protection: bool = False,
+) -> control_source.ControlDecision:
+    """Pause the race and ask the operator to confirm save / retry / discard.
+
+    Every normal completion (official finish, post-teacher gate/timeout, max
+    decisions/seconds) now freezes the emulator via ``_pause_and_poll`` and
+    waits for Y/N/D instead of auto-saving.  ``protection=True`` marks a
+    run-limit termination where success is not offered (Y/N both archive).
+    """
+    summary = {
+        "case_id": case_id,
+        "attempt": attempt,
+        "labels": int(labels),
+        "conflicts": conflicts,
+        "exclusion_reasons": sorted(exclusion_reasons),
+    }
+    sm.protection = protection
+    sm.force_session_end("case_complete")
+    inputs = control_source.ControlInputs(
+        frame_now=int(frame_end),
+        predicted_mask=int(predicted_mask),
+        teacher_mask=0,
+    )
+    decision = sm.decide(inputs)
+    if protection:
+        keys = "Y=archive | N=archive | D=retry THIS case"
+    elif sm.human_correction:
+        keys = "Y=success+next | N=failure+next | D=discard+retry"
+    else:
+        keys = "Y=save | N=retry | D=discard"
+    return _pause_and_poll(
+        sm, decision, state_before, predicted_mask, reader=reader,
+        status="PROTECTION LIMIT" if protection else "CASE COMPLETE",
+        message=_result_message(summary, stop_requested=False, protection=protection),
+        keys=keys,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Cross-session progress tracking (Stage 3 New / Resume / Append)
+# ---------------------------------------------------------------------------
+
+def _progress_path(args) -> Path | None:
+    """Progress file for a named collection task, or None without --collection-id."""
+    if not getattr(args, "collection_id", None):
+        return None
+    base = Path(args.output_dir) if args.output_dir else common.DEMONSTRATION_DIR
+    return base / f"progress_{args.collection_id}.json"
+
+
+_PROGRESS_COUNTERS = (
+    "processed", "success", "failure", "archived", "retried", "discarded",
+)
+
+
+def _refresh_progress_counts(progress: dict) -> None:
+    """Derive terminal counts from case statuses; retries stay separate."""
+    prior = progress.get("counts") or {}
+    counts = {name: 0 for name in _PROGRESS_COUNTERS}
+    for name in ("retried", "discarded"):
+        counts[name] = int(prior.get(name, 0))
+    for row in progress.get("cases", {}).values():
+        if row.get("status") != "done":
+            continue
+        counts["processed"] += 1
+        outcome = str(row.get("outcome", "")).lower()
+        if outcome == "success":
+            counts["success"] += 1
+        elif outcome == "failure":
+            counts["failure"] += 1
+        elif outcome == "archive":
+            counts["archived"] += 1
+    progress["counts"] = counts
+
+
+def _load_progress(path: Path | None) -> dict:
+    if path is None or not path.exists():
+        payload = {"cases": {}}
+    else:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                payload = {"cases": {}}
+        except (OSError, ValueError):
+            payload = {"cases": {}}
+        payload.setdefault("cases", {})
+    _refresh_progress_counts(payload)
+    return payload
+
+
+def _save_progress(path: Path | None, payload: dict) -> None:
+    if path is None:
+        return
+    _refresh_progress_counts(payload)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def _reset_progress_for_new(path: Path | None) -> None:
+    """New starts a fresh progress ledger; existing data files are untouched."""
+    if path is None or not path.exists():
+        return
+    print(f"New collection: resetting progress ledger {path}", flush=True)
+    _save_progress(path, {"cases": {}, "counts": {}})
+
+
+def _record_attempt_counter(path: Path | None, name: str) -> None:
+    """Record D/retry attempts that intentionally do not mark a case done."""
+    if path is None or name not in ("retried", "discarded"):
+        return
+    progress = _load_progress(path)
+    progress.setdefault("counts", {})[name] = int(
+        progress.get("counts", {}).get(name, 0)
+    ) + 1
+    _save_progress(path, progress)
+
+
+def _mark_case_completed(path: Path | None, case_id: str, outcome: str) -> None:
+    """Mark a case as handled (Y success / N failure / archive)."""
+    if path is None:
+        return
+    progress = _load_progress(path)
+    progress.setdefault("cases", {})[case_id] = {
+        "status": "done",
+        "outcome": outcome,
+        "updated_at": datetime.now().isoformat(),
+    }
+    _save_progress(path, progress)
+
+
+def _is_case_completed(path: Path | None, case_id: str) -> bool:
+    if path is None:
+        return False
+    case = _load_progress(path).get("cases", {}).get(case_id, {})
+    return case.get("status") == "done"
+
+
+def _should_skip_case(args, path: Path | None, case_id: str) -> bool:
+    """Only Resume skips processed cases; Append may re-collect them."""
+    return bool(
+        getattr(args, "stage3", False)
+        and getattr(args, "collection_intent", "new") == "resume"
+        and _is_case_completed(path, case_id)
+    )
+
+
+def _session_summary_path(session_dir: Path, session_id: str) -> Path:
+    """One summary per session id; concurrent/later sessions cannot collide."""
+    return session_dir / f"session_summary_{session_id}.json"
+
+
+def _reconcile_progress_from_disk(progress_path, directories) -> None:
+    """Repair progress after a crash between the data write and progress write.
+
+    No single-file atomic write can make NPZ + manifest + progress consistent.
+    On startup every saved episode is checked: the NPZ must exist and load,
+    and its manifest must carry a recognised terminal outcome.  Only then is
+    the case marked done.  Archives are included so a protective-termination
+    archive saved just before a crash is not re-collected on Resume.
+    """
+    if progress_path is None:
+        return
+    progress = _load_progress(progress_path)
+    cases = progress.setdefault("cases", {})
+    candidates: dict[str, tuple[str, str, str]] = {}
+    terminal = {"success", "failure", "archive"}
+    for directory in directories:
+        if directory is None or not Path(directory).is_dir():
+            continue
+        directory = Path(directory)
+        for manifest_path in sorted(directory.glob("*.manifest.json")):
+            try:
+                payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            case_id = payload.get("case_id")
+            outcome = str(payload.get("outcome") or "").lower()
+            if not case_id or outcome not in terminal:
+                continue
+            # run_id.manifest.json -> run_id.npz (with_suffix would produce
+            # run_id.manifest.npz and silently miss the saved episode).
+            npz_path = manifest_path.with_name(
+                manifest_path.name[:-len(".manifest.json")] + ".npz"
+            )
+            if not npz_path.exists():
+                continue
+            try:
+                with np.load(npz_path, allow_pickle=False) as data:
+                    if "frames" not in data or "masks" not in data:
+                        continue
+            except Exception:
+                continue
+            created = str(payload.get("created_at") or "")
+            previous = candidates.get(str(case_id))
+            if previous is None or created >= previous[0]:
+                candidates[str(case_id)] = (created, outcome, str(manifest_path))
+    changed = False
+    for case_id, (created, outcome, manifest_path) in candidates.items():
+        if cases.get(case_id, {}).get("status") != "done":
+            cases[case_id] = {
+                "status": "done",
+                "outcome": outcome,
+                "updated_at": created or datetime.now().isoformat(),
+                "recovered_from": manifest_path,
+            }
+            changed = True
+    if changed:
+        _save_progress(progress_path, progress)
 
 
 # ---------------------------------------------------------------------------
@@ -468,6 +770,15 @@ def collect(args) -> int:
         print("WARNING: using Racing mode. Pass --mode recovery for Recovery collection.",
               flush=True)
     _CONTEXT["mode"] = args.mode
+    if args.stage3 and args.stage3b:
+        raise ValueError("--stage3 (3A) and --stage3b are mutually exclusive")
+    if getattr(args, "stage3", False) and args.mode != "recovery":
+        raise ValueError(
+            "--stage3 is a Recovery Mode profile; pass --mode recovery. "
+            "Racing demonstrations remain Stage 2 behaviour."
+        )
+    if getattr(args, "stage3b", False) and args.mode != "racing":
+        raise ValueError("--stage3b is Policy Correction; pass --mode racing")
 
     common.automatic.require_operator_input_access()
     device = resolve_device(args.device)
@@ -491,7 +802,8 @@ def collect(args) -> int:
     _print_mode_banner(args, cases, state_path, args.checkpoint, class_labels)
     print(f"Checkpoint SHA-256: {checkpoint_hash[:16]}...", flush=True)
     print(f"Start state SHA-256: {source_state_hash}", flush=True)
-    _print_controls(args.mode, racing_auto_teacher=args.racing_auto_teacher)
+    _print_controls(args.mode, racing_auto_teacher=args.racing_auto_teacher,
+                    stage3=args.stage3, stage3b=args.stage3b)
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     if args.output_dir:
@@ -501,6 +813,28 @@ def collect(args) -> int:
     else:
         session_dir = common.DEMONSTRATION_DIR / f"stage2_session_{stamp}"
     session_dir.mkdir(parents=True, exist_ok=True)
+
+    # Stage 3: persistent session id, progress tracking and split output dirs.
+    args.session_id = getattr(args, "session_id", None) or f"session_{stamp}"
+    progress_path = _progress_path(args)
+    correction_profile = bool(args.stage3 or args.stage3b)
+    success_dir = session_dir / "success" if correction_profile else None
+    failure_dir = session_dir / "failure" if correction_profile else None
+    archive_dir = session_dir / "archive" if correction_profile else None
+    for directory in (success_dir, failure_dir, archive_dir):
+        if directory is not None:
+            directory.mkdir(parents=True, exist_ok=True)
+    if correction_profile:
+        if args.collection_intent == "new":
+            _reset_progress_for_new(progress_path)
+        # Recover progress for cases whose data was saved but whose progress
+        # entry was lost to a crash between the two writes.  Include archives
+        # and the legacy session root so protective-termination data is also
+        # accounted for.
+        _reconcile_progress_from_disk(
+            progress_path, [success_dir, failure_dir, archive_dir, session_dir]
+        )
+
     _STATUS = OperatorStatus(enabled=not args.no_status_window)
 
     # One bridge for the whole session.  Closing it while mGBA is paused
@@ -545,11 +879,18 @@ def collect(args) -> int:
             )
 
         stopped = False
+        continue_current_race = False
+        races_completed = 0
+        args.active_parent_race_id = args.parent_race_id or f"{args.session_id}_race_001"
         for case_index, case in enumerate(cases, 1):
+            case_id = case.case_id if case is not None else "racing"
+            if _should_skip_case(args, progress_path, case_id):
+                print(f"Skipping completed case: {case_id}", flush=True)
+                continue
             attempt = 1
             while True:
                 _CONTEXT.update({
-                    "case": case.case_id if case else "racing",
+                    "case": case_id,
                     "attempt": attempt,
                     "total": len(cases),
                     "source": "none",
@@ -565,8 +906,42 @@ def collect(args) -> int:
                     case, checkpoint_hash, reader=reader, attempt=attempt,
                     case_index=case_index, total_cases=len(cases),
                     session_dir=session_dir, outcome=outcome,
+                    success_dir=success_dir, failure_dir=failure_dir,
+                    archive_dir=archive_dir,
+                    continue_current_race=continue_current_race,
                 )
+                if args.stage3b and result == "race_complete":
+                    results.append(outcome)
+                    races_completed += 1
+                    if args.max_races and races_completed >= args.max_races:
+                        stopped = True
+                        break
+                    attempt += 1
+                    continue_current_race = False
+                    args.active_parent_race_id = (
+                        args.parent_race_id or
+                        f"{args.session_id}_race_{races_completed + 1:03d}"
+                    )
+                    _announce("NEXT RACE", "Loading the configured race start state.",
+                              keys="No action required.")
+                    continue
+                if (args.stage3b and not outcome.get("stop_session")
+                        and result in ("save", "fail", "retry", "discard")):
+                    if result == "retry":
+                        # In 3B D discards only this local episode; it never
+                        # reloads or replays the race.
+                        outcome.update({"action": "discard", "labels": 0})
+                    results.append(outcome)
+                    attempt += 1
+                    continue_current_race = True
+                    _announce(
+                        "MODEL RESUMED",
+                        "The correction buffer is clear; continuing the same race under CNN control.",
+                        keys="T = new correction | Q = end session",
+                    )
+                    continue
                 if result == "retry":
+                    _record_attempt_counter(progress_path, "retried")
                     attempt += 1
                     _announce(
                         "RETRYING CASE",
@@ -579,11 +954,21 @@ def collect(args) -> int:
                 if not outcome:
                     outcome = {
                         "action": result,
-                        "case_id": case.case_id if case else "racing",
+                        "case_id": case_id,
                         "attempt": attempt,
                         "labels": 0,
                         "conflicts": 0,
                     }
+                # A case moves to the next one for save / fail / archive; retry
+                # and discard stay in memory only and are never marked done.
+                if result == "save":
+                    _mark_case_completed(progress_path, case_id, "success")
+                elif result == "fail":
+                    _mark_case_completed(progress_path, case_id, "failure")
+                elif result == "archive":
+                    _mark_case_completed(progress_path, case_id, "archive")
+                elif result == "discard":
+                    _record_attempt_counter(progress_path, "discarded")
                 results.append(outcome)
                 if result == "error":
                     stopped = True
@@ -594,6 +979,7 @@ def collect(args) -> int:
                 break
 
         actions = [row.get("action") for row in results]
+        progress_counts = _load_progress(progress_path).get("counts", {})
         summary = {
             "schema": "stage2_session_summary_v1",
             "created_at": datetime.now().isoformat(),
@@ -606,16 +992,23 @@ def collect(args) -> int:
             "executed_cases": len(results),
             "stopped_early": stopped,
             "session_token": getattr(reader, "session_token", None),
+            "collection_id": getattr(args, "collection_id", None),
+            "session_id": getattr(args, "session_id", None),
+            "collection_intent": getattr(args, "collection_intent", None),
+            "progress_counts": progress_counts,
             "saved": actions.count("save"),
             "retried": actions.count("retry"),
             "discarded": actions.count("discard"),
+            "failed": actions.count("fail"),
+            "archived": actions.count("archive"),
             "error": actions.count("error"),
             "results": results,
             "saved_files": [row["path"] for row in results if row.get("path")],
             "saved_labels": sum(int(row.get("labels", 0)) for row in results
                                 if row.get("action") == "save"),
         }
-        summary_path = common.write_json(session_dir / "session_summary.json", summary)
+        summary_path = common.write_json(
+            _session_summary_path(session_dir, args.session_id), summary)
         _announce(
             "SESSION COMPLETE",
             f"{summary['executed_cases']}/{len(cases)} cases handled; "
@@ -647,11 +1040,17 @@ def _run_episode(
     state_path, model_limiter, teacher_limiter, case, checkpoint_hash,
     *, reader, attempt: int, case_index: int, total_cases: int,
     session_dir: Path, outcome: dict,
+    success_dir: Path | None = None, failure_dir: Path | None = None,
+    archive_dir: Path | None = None,
+    continue_current_race: bool = False,
 ) -> str:
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     case_id = case.case_id if case is not None else "racing"
-    run_id = args.run_id or f"c{case_index:02d}_{case_id}_a{attempt:02d}_{stamp}"
-    output = _resolve_output(session_dir, run_id, args)
+    base_run_id = args.run_id or f"c{case_index:02d}_{case_id}_{stamp}"
+    run_id = f"{base_run_id}_a{attempt:02d}"
+    # Do not check for collisions here: the final destination depends on the
+    # operator's Y/N/D or archive choice, which is known only at save time.
+    output = session_dir / f"{run_id}.npz"
 
     audit = {
         "sources": [], "pre_action_frames": [], "student_masks": [],
@@ -690,7 +1089,10 @@ def _run_episode(
             # The previous attempt left the race at the decision screen.  A
             # retry and the next case both continue on the same connection.
             common.resume_game(reader, paused_time=getattr(reader, "last_paused_time", None))
-        if attempt > 1 or not _first_attempt_of_session(reader):
+        if continue_current_race:
+            state = reader.read()
+            print("Continuing the current Stage 3B race without reloading state.", flush=True)
+        elif attempt > 1 or not _first_attempt_of_session(reader):
             state = common.load_start_state(reader)
             print(f"Restored the same start state from the runtime copy: {state_path}",
                   flush=True)
@@ -702,6 +1104,13 @@ def _run_episode(
             state = reader.read()
             print(f"Loaded start state before bridge connection: {state_path}", flush=True)
         reader.session_case_loaded = True
+        _debug(
+            "START_STATE",
+            race_state=state.get("race_state"),
+            lap=state.get("lap"),
+            frame=state.get("frame"),
+            time=state.get("time"),
+        )
 
         if args.mode == "recovery":
             _announce(
@@ -737,18 +1146,30 @@ def _run_episode(
             teacher_limiter=teacher_limiter,
             keep_student=args.keep_student,
             racing_auto_teacher=args.racing_auto_teacher,
+            human_correction=bool(args.stage3 or args.stage3b),
+            correction_on_takeover=args.stage3b,
         )
 
         last_state_before: dict | None = None
+        state_before: dict | None = None
         last_predicted = 0
+        predicted_mask = 0
+        frame_end = start_frame
         active_teacher_reason: str | None = None
         teacher_release_frame: int | None = None
         teacher_release_lap: int | None = None
         teacher_release_cp: int | None = None
         final_decision: control_source.ControlDecision | None = None
+        protection_termination = False
+        model_decisions = 0
+        correction_decisions = 0
 
         while (args.max_decisions == 0 or decisions < args.max_decisions) and \
-              (deadline is None or time.monotonic() < deadline):
+              (deadline is None or time.monotonic() < deadline) and \
+              (not args.stage3 or args.max_model_decisions == 0 or
+               model_decisions < args.max_model_decisions) and \
+              (not args.stage3 or args.max_correction_decisions == 0 or
+               correction_decisions < args.max_correction_decisions):
             observation = common.capture_observation(reader)
             state_before = reader.read()
             last_state_before = state_before
@@ -796,7 +1217,9 @@ def _run_episode(
                         message=_result_message(summary, stop_requested=sm.stop_requested),
                         keys=("Y=save+stop | N=discard+stop | C=cancel"
                               if sm.stop_requested else
-                              "Y=save+next case | N=retry this case | D=discard+next case"),
+                              ("Y=success+next | N=failure+next | D=discard+retry"
+                               if sm.human_correction else
+                               "Y=save+next case | N=retry this case | D=discard+next case")),
                     )
                 else:
                     decision = _pause_and_poll(
@@ -832,7 +1255,19 @@ def _run_episode(
                 decision.executed_mask, decision.step_frames, start_frame=frame_now,
             )
             decisions += 1
+            if decision.source == control_source.ActionSource.TEACHER:
+                correction_decisions += 1
+            else:
+                model_decisions += 1
             frame_end = int(state_after.get("frame", frame_start))
+            _debug(
+                "DECISION",
+                decisions=decisions,
+                frame=frame_end,
+                predicted=last_predicted,
+                executed=decision.executed_mask,
+                source=decision.source.value,
+            )
 
             for event in decision.events:
                 etype = event.get("type", "")
@@ -841,7 +1276,9 @@ def _run_episode(
                 elif etype == "teacher_takeover":
                     active_teacher_reason = (
                         args.takeover_reason
-                        or ("racing_demonstration" if args.mode == "racing" else "model_failure")
+                        or ("policy_correction" if args.stage3b
+                            else "racing_demonstration" if args.mode == "racing"
+                            else "model_failure")
                     )
                     _announce(
                         "TEACHER CONTROL",
@@ -900,7 +1337,9 @@ def _run_episode(
             audit["override_reasons"].append(override_reason)
             audit["frame_starts"].append(int(frame_start))
             audit["frame_ends"].append(frame_end)
-            audit["parent_race_ids"].append(args.parent_race_id or "")
+            audit["parent_race_ids"].append(
+                getattr(args, "active_parent_race_id", None) or args.parent_race_id or ""
+            )
             audit["case_ids"].append(case_id if case is not None else "")
 
             if decision.record:
@@ -928,7 +1367,7 @@ def _run_episode(
                                 for part in decision.conflict_reason.split(";")
                                 if part.strip()
                             )
-                    if decision.intent_mask == 0:
+                    if decision.intent_mask == 0 and not decision.supervisable:
                         exclusion_reasons.add("teacher_release_not_in_v8_action_space")
 
             finish_events = finish_tracker.update(state_after)
@@ -983,54 +1422,72 @@ def _run_episode(
                 )
                 if passed_gate or post_teacher_timeout:
                     reason = "post_teacher_gate" if passed_gate else "post_teacher_timeout"
-                    # Auto-save without pausing for Y/N/D — the CNN was already
-                    # driving and must not be blocked by a confirmation prompt.
-                    sm.session_decision = control_source.SessionDecision.SAVE
                     _announce(
                         "CASE COMPLETE",
                         f"[{reason}] at frame {frame_end}. "
                         f"{int(sum(sup_supervisable_flags))} valid labels; "
-                        "auto-saving and advancing to the next case.",
-                        keys="No key required; the next case loads automatically.",
+                        "pausing for save confirmation.",
                     )
-                    final_decision = decision
+                    final_decision = _confirm_case_complete(
+                        sm, state_before, predicted_mask, frame_end,
+                        reader=reader, case_id=case_id, attempt=attempt,
+                        labels=int(sum(sup_supervisable_flags)), conflicts=conflicts,
+                        exclusion_reasons=exclusion_reasons,
+                    )
                     break
 
             if finish_tracker.done:
                 print("Race officially finished.", flush=True)
-                # Auto-save at official finish without pausing for Y/N/D.
-                sm.session_decision = control_source.SessionDecision.SAVE
+                if args.stage3b and not sm.teacher_latched and not sup_frames:
+                    # A 3B race with no unconfirmed correction has no dataset
+                    # payload to judge. Advance directly to the next race;
+                    # already confirmed episodes were saved immediately.
+                    outcome.update({
+                        "action": "race_complete", "case_id": case_id,
+                        "attempt": attempt,
+                        "parent_race_id": getattr(args, "active_parent_race_id", None),
+                        "finish": {
+                            "lap3_crossing": dict(finish_tracker.crossing)
+                            if finish_tracker.crossing else None,
+                            "official_finish": dict(finish_tracker.official)
+                            if finish_tracker.official else None,
+                            "settlement_timeout": dict(finish_tracker.timed_out)
+                            if finish_tracker.timed_out else None,
+                        },
+                        "labels": 0, "conflicts": conflicts,
+                    })
+                    return "race_complete"
                 _announce(
                     "CASE COMPLETE",
                     f"Official finish at frame {frame_end}. "
                     f"{int(sum(sup_supervisable_flags))} valid labels; "
-                    "auto-saving and advancing.",
-                    keys="No key required; the next case loads automatically.",
+                    "pausing for save confirmation.",
                 )
-                final_decision = decision
+                final_decision = _confirm_case_complete(
+                    sm, state_before, predicted_mask, frame_end,
+                    reader=reader, case_id=case_id, attempt=attempt,
+                    labels=int(sum(sup_supervisable_flags)), conflicts=conflicts,
+                    exclusion_reasons=exclusion_reasons,
+                )
                 break
 
         if final_decision is None and sm is not None and \
                 sm.session_decision == control_source.SessionDecision.PENDING:
-            # Loop exited via max_decisions or timeout — auto-save without
-            # pausing for Y/N/D so the CNN is never blocked.
-            sm.session_decision = control_source.SessionDecision.SAVE
+            # Loop exited via max_decisions or timeout — a protection limit, not
+            # a normal correction completion.  Success is not offered.
+            protection_termination = True
             _announce(
-                "CASE COMPLETE",
-                f"Max decisions or timeout reached. "
+                "PROTECTION LIMIT",
+                f"Max decisions or timeout reached before normal correction. "
                 f"{int(sum(sup_supervisable_flags))} valid labels; "
-                "auto-saving and advancing to the next case.",
-                keys="No key required; the next case loads automatically.",
+                "pausing for archive / retry.",
             )
-            final_decision = decision if decision is not None else \
-                control_source.ControlDecision(
-                    source=control_source.ActionSource.NONE,
-                    state=control_source.ControlState.SESSION_END,
-                    intent_mask=0, executed_mask=0, step_frames=0,
-                    record=False, supervisable=False, conflict_reason=None,
-                    pause_simulator=False, resume_simulator=False,
-                    session_decision=control_source.SessionDecision.SAVE,
-                )
+            final_decision = _confirm_case_complete(
+                sm, state_before, predicted_mask, frame_end,
+                reader=reader, case_id=case_id, attempt=attempt,
+                labels=int(sum(sup_supervisable_flags)), conflicts=conflicts,
+                exclusion_reasons=exclusion_reasons, protection=True,
+            )
 
     except KeyboardInterrupt:
         return "error"
@@ -1063,12 +1520,6 @@ def _run_episode(
         })
         return "stop" if sm.stop_session else "discard"
 
-    if not sup_frames:
-        print("No supervision samples recorded; nothing saved.", flush=True)
-        outcome.update({"action": "error", "case_id": case_id, "attempt": attempt,
-                        "error": "no teacher samples", "stop_session": bool(sm.stop_session)})
-        return "stop" if sm.stop_session else "error"
-
     finish_result = None
     if finish_tracker.crossing:
         finish_result = {
@@ -1077,15 +1528,105 @@ def _run_episode(
             "settlement_timeout": dict(finish_tracker.timed_out) if finish_tracker.timed_out else None,
         }
     recovery_result = recovery_tracker.result() if recovery_tracker is not None else None
+    termination_reason = "correction_complete" if (args.stage3 or args.stage3b) else None
+    if protection_termination:
+        termination_reason = "protection_limit"
 
+    # Stage 3: N = failure -> archive separately, never into the success set.
+    if session_decision == control_source.SessionDecision.FAIL:
+        outcome.update({
+            "action": "fail", "case_id": case_id, "attempt": attempt,
+            "stop_session": bool(sm.stop_session),
+            "labels": int(sum(sup_supervisable_flags)),
+            "conflicts": conflicts,
+            "recovery": recovery_result,
+            "finish": finish_result,
+        })
+        if sup_frames and failure_dir is not None:
+            fail_output = _resolve_output(failure_dir, run_id, args)
+            _save_npz(
+                fail_output, run_id, args, decision_frames, class_masks, class_labels,
+                checkpoint_hash, state_path, case,
+                sup_frames, sup_masks, sup_intent_masks, sup_teacher_flags,
+                sup_supervisable_flags, sup_conflict_reasons, sup_predicted_masks,
+                sup_frame_numbers, sup_frame_ends, sup_timestamps, sup_rows,
+                audit, corrections, conflicts, decisions,
+                finish_result, recovery_result, attempt=attempt,
+                outcome="failure", termination_reason=termination_reason,
+            )
+            outcome["path"] = str(fail_output)
+            outcome["manifest"] = str(fail_output.with_suffix(".manifest.json"))
+        _announce(
+            "FAILURE ARCHIVED",
+            f"Failure labelled for case {case_id}; archived for analysis, not training.",
+            keys="No key required; the next case is loading.",
+        )
+        return "fail"
+
+    # Protection-limit termination: archive the recording without a success /
+    # failure label.  Written to archive/ (never the success set) so it stays
+    # out of training while remaining available for analysis.
+    if session_decision == control_source.SessionDecision.ARCHIVE:
+        outcome.update({
+            "action": "archive", "case_id": case_id, "attempt": attempt,
+            "stop_session": bool(sm.stop_session),
+            "labels": int(sum(sup_supervisable_flags)),
+            "conflicts": conflicts,
+            "exclusion_reasons": sorted(exclusion_reasons),
+            "recovery": recovery_result,
+            "finish": finish_result,
+        })
+        if sup_frames:
+            archive_output = (
+                _resolve_output(archive_dir, run_id, args)
+                if archive_dir is not None else output
+            )
+            validation_ok = _save_npz(
+                archive_output, run_id, args, decision_frames, class_masks,
+                class_labels, checkpoint_hash, state_path, case,
+                sup_frames, sup_masks, sup_intent_masks, sup_teacher_flags,
+                sup_supervisable_flags, sup_conflict_reasons, sup_predicted_masks,
+                sup_frame_numbers, sup_frame_ends, sup_timestamps, sup_rows,
+                audit, corrections, conflicts, decisions,
+                finish_result, recovery_result, attempt=attempt,
+                outcome="archive", termination_reason=termination_reason,
+            )
+            outcome["path"] = str(archive_output)
+            outcome["manifest"] = str(archive_output.with_suffix(".manifest.json"))
+            outcome["validation_ok"] = validation_ok
+        _announce(
+            "CASE ARCHIVED",
+            f"Protection limit reached for case {case_id}; recording archived "
+            f"for analysis, not training. Next case starts automatically.",
+            keys="No key required; the next case is loading.",
+        )
+        return "archive"
+
+    if not sup_frames:
+        if args.stage3b and finish_result is not None:
+            outcome.update({
+                "action": "race_complete", "case_id": case_id, "attempt": attempt,
+                "parent_race_id": getattr(args, "active_parent_race_id", None),
+                "finish": finish_result, "labels": 0, "conflicts": conflicts,
+            })
+            return "race_complete"
+        print("No supervision samples recorded; nothing saved.", flush=True)
+        outcome.update({"action": "error", "case_id": case_id, "attempt": attempt,
+                        "error": "no teacher samples", "stop_session": bool(sm.stop_session)})
+        return "stop" if sm.stop_session else "error"
+
+    save_output = output
+    if (args.stage3 or args.stage3b) and success_dir is not None:
+        save_output = _resolve_output(success_dir, run_id, args)
     validation_ok = _save_npz(
-        output, run_id, args, decision_frames, class_masks, class_labels,
+        save_output, run_id, args, decision_frames, class_masks, class_labels,
         checkpoint_hash, state_path, case,
         sup_frames, sup_masks, sup_intent_masks, sup_teacher_flags,
         sup_supervisable_flags, sup_conflict_reasons, sup_predicted_masks,
         sup_frame_numbers, sup_frame_ends, sup_timestamps, sup_rows,
         audit, corrections, conflicts, decisions,
         finish_result, recovery_result, attempt=attempt,
+        outcome="success", termination_reason=termination_reason,
     )
     status = "DATA SAVED" if validation_ok else "DATA SAVED - VALIDATION FAILED"
     _announce(
@@ -1100,8 +1641,8 @@ def _run_episode(
         "labels": int(sum(sup_supervisable_flags)),
         "conflicts": conflicts,
         "exclusion_reasons": sorted(exclusion_reasons),
-        "path": str(output),
-        "manifest": str(output.with_suffix(".manifest.json")),
+        "path": str(save_output),
+        "manifest": str(save_output.with_suffix(".manifest.json")),
         "validation_ok": validation_ok,
         "recovery": recovery_result,
         "finish": finish_result,
@@ -1122,6 +1663,7 @@ def _save_npz(
     sup_frame_numbers, sup_frame_ends, sup_timestamps, sup_rows,
     audit, corrections, conflicts, total_decisions,
     finish_result, recovery_result, *, attempt: int = 1,
+    outcome: str | None = None, termination_reason: str | None = None,
 ) -> bool:
     case_id = case.case_id if case is not None else None
     case_split = getattr(case, "split", None) if case is not None else args.case_split
@@ -1183,7 +1725,8 @@ def _save_npz(
         fps=float(common.FPS),
         max_steer_seconds=args.max_steer_seconds,
         state_path=str(state_path),
-        parent_race_id=args.parent_race_id,
+        parent_race_id=(getattr(args, "active_parent_race_id", None)
+                        or args.parent_race_id),
         case_id=case_id,
         case_split=case_split,
         perturbation_mask=(int(case.action_mask) if case is not None else None),
@@ -1197,6 +1740,17 @@ def _save_npz(
         conflict_steps=conflicts,
         finish=finish_result,
         recovery=recovery_result,
+        collection_id=getattr(args, "collection_id", None),
+        session_id=getattr(args, "session_id", None),
+        episode_id=run_id,
+        correction_steps=corrections,
+        correction_frames=corrections * decision_frames,
+        outcome=outcome,
+        termination_reason=termination_reason,
+        data_source=("policy_correction" if getattr(args, "stage3b", False)
+                     else "controlled_recovery" if getattr(args, "stage3", False)
+                     else "racing_demonstration" if args.mode == "racing"
+                     else None),
     )
     manifest_path = output.with_suffix(".manifest.json")
     manifest.write(manifest_path)

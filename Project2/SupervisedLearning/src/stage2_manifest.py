@@ -49,6 +49,15 @@ class CollectionManifest:
     conflict_steps: int = 0
     finish: dict[str, Any] | None = None
     recovery: dict[str, Any] | None = None
+    # Stage 3 human-correction metadata
+    collection_id: str | None = None
+    session_id: str | None = None
+    episode_id: str | None = None
+    correction_steps: int | None = None
+    correction_frames: int | None = None
+    outcome: str | None = None
+    termination_reason: str | None = None
+    data_source: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v is not None and v != []}

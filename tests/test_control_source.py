@@ -323,16 +323,21 @@ class SessionEndTests(unittest.TestCase):
         )
         d = sm.decide(_inputs(0, predicted_mask=1, race_finished=True))
         self.assertEqual(d.state, ControlState.SESSION_END)
+        self.assertTrue(d.pause_simulator)
 
-    def test_race_finished_auto_saves_without_pause(self):
-        """Official finish must auto-save, never pause for Y/N/D."""
+    def test_race_finished_pauses_for_confirmation(self):
+        """Official finish pauses the race and waits for Y/N/D confirmation."""
         sm = ControlStateMachine(
             class_masks=CLASS_MASKS, decision_frames=DECISION_FRAMES,
             model_limiter=_limiter(),
         )
         d = sm.decide(_inputs(0, predicted_mask=1, race_finished=True))
+        self.assertEqual(d.session_decision, SessionDecision.PENDING)
+        self.assertTrue(d.pause_simulator)
+        self.assertFalse(sm.session_done)
+        # The save key then decides the outcome at the pause.
+        d = sm.decide(_inputs(4, predicted_mask=1, save_key_held=True))
         self.assertEqual(d.session_decision, SessionDecision.SAVE)
-        self.assertFalse(d.pause_simulator)
         self.assertTrue(sm.session_done)
 
     def test_save_retry_discard_at_case_complete(self):
@@ -463,9 +468,11 @@ class RecoveryFullCycleTests(unittest.TestCase):
         d = sm.decide(_inputs(112, predicted_mask=1, teacher_mask=17))
         self.assertEqual(d.source, ActionSource.TEACHER)
         self.assertTrue(d.supervisable)
-        # end teaching
+        # end teaching — control returns to the CNN and its action executes
         d = sm.decide(_inputs(116, predicted_mask=1, end_teaching_key_held=True))
         self.assertEqual(d.source, ActionSource.MODEL)
+        # The executed action is the CNN prediction (1), not the teacher's 17.
+        self.assertEqual(d.executed_mask, 1)
         # stop → session end
         d = sm.decide(_inputs(120, predicted_mask=1, stop_key_held=True))
         self.assertEqual(d.state, ControlState.SESSION_END)
