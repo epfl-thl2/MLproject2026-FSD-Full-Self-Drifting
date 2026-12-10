@@ -1,0 +1,659 @@
+{
+  "schema": "stage4_split_manifest_v1",
+  "rule": "whole parent-race groups assigned atomically; no group appears in >1 split",
+  "splits": {
+    "train": {
+      "episodes": 22,
+      "pairs": 1947,
+      "by_source": {
+        "original_demonstration": 1,
+        "controlled_recovery": 12,
+        "policy_correction": 9
+      },
+      "actions": {
+        "1": 920,
+        "17": 430,
+        "33": 597
+      },
+      "groups": [
+        "ORIGINAL_single_run",
+        "session_20261207_021112_race_001",
+        "session_20261207_024243_race_001",
+        "session_20261207_032955_race_001",
+        "session_20261207_035400_race_001"
+      ],
+      "run_ids": [
+        "collect_racing_20261202_220618",
+        "c01_train_left_a_06_f0300_20261207_021150_a01",
+        "c01_train_left_only_24_f7200_20261207_024959_a01",
+        "c02_train_right_a_06_f0900_20261207_021349_a01",
+        "c02_train_right_only_24_f8400_20261207_025525_a02",
+        "c03_train_release_12_f1500_20261207_021429_a01",
+        "c04_train_left_only_12_f2400_20261207_021517_a01",
+        "c05_train_right_only_12_f3300_20261207_021758_a02",
+        "c06_train_left_a_18_f4200_20261207_022309_a02",
+        "c07_train_right_a_18_f5100_20261207_022440_a01",
+        "c08_train_release_24_f6000_20261207_022925_a02",
+        "c11_train_left_a_30_f9600_20261207_023425_a01",
+        "c12_train_right_a_30_f10800_20261207_023734_a01",
+        "c01_racing_20261207_033008_a01",
+        "c01_racing_20261207_033048_a02",
+        "c01_racing_20261207_033113_a03",
+        "c01_racing_20261207_033142_a04",
+        "c01_racing_20261207_035444_a01",
+        "c01_racing_20261207_035706_a02",
+        "c01_racing_20261207_035744_a03",
+        "c01_racing_20261207_035802_a04",
+        "c01_racing_20261207_035825_a05"
+      ]
+    },
+    "val": {
+      "episodes": 8,
+      "pairs": 458,
+      "by_source": {
+        "controlled_recovery": 8
+      },
+      "actions": {
+        "1": 187,
+        "17": 130,
+        "33": 141
+      },
+      "groups": [
+        "session_20261207_030736_race_001"
+      ],
+      "run_ids": [
+        "c01_train2_right_only_18_f1800_20261207_030858_a01",
+        "c02_train2_left_only_18_f3000_20261207_031004_a01",
+        "c03_train2_release_18_f4200_20261207_031120_a01",
+        "c04_train2_right_a_24_f5400_20261207_031254_a01",
+        "c05_train2_left_a_24_f6600_20261207_031502_a01",
+        "c06_train2_right_only_30_f7800_20261207_031725_a01",
+        "c07_train2_left_only_30_f9000_20261207_031956_a01",
+        "c08_train2_release_36_f10200_20261207_032301_a01"
+      ]
+    },
+    "test": {
+      "episodes": 4,
+      "pairs": 315,
+      "by_source": {
+        "policy_correction": 4
+      },
+      "actions": {
+        "1": 131,
+        "17": 55,
+        "33": 129
+      },
+      "groups": [
+        "session_20261207_035400_race_002"
+      ],
+      "run_ids": [
+        "c01_racing_20261207_035915_a07",
+        "c01_racing_20261207_040004_a08",
+        "c01_racing_20261207_040033_a09",
+        "c01_racing_20261207_040057_a10"
+      ]
+    }
+  },
+  "episodes": [
+    {
+      "path": "demonstrations/collect_racing_20261202_220618.npz",
+      "run_id": "collect_racing_20261202_220618",
+      "source": "original_demonstration",
+      "group": "ORIGINAL_single_run",
+      "pairs": 592,
+      "actions": {
+        "1": 318,
+        "17": 108,
+        "33": 166
+      },
+      "parent_race_id": null,
+      "state_path": "checkpoints/mgba_start.ss0",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c01_train_left_a_06_f0300_20261207_021150_a01.npz",
+      "run_id": "c01_train_left_a_06_f0300_20261207_021150_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 72,
+      "actions": {
+        "1": 38,
+        "17": 9,
+        "33": 25
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_left_a_06_f0300",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c01_train_left_only_24_f7200_20261207_024959_a01.npz",
+      "run_id": "c01_train_left_only_24_f7200_20261207_024959_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_024243_race_001",
+      "pairs": 60,
+      "actions": {
+        "1": 17,
+        "17": 22,
+        "33": 21
+      },
+      "parent_race_id": "session_20261207_024243_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_left_only_24_f7200",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c02_train_right_a_06_f0900_20261207_021349_a01.npz",
+      "run_id": "c02_train_right_a_06_f0900_20261207_021349_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 68,
+      "actions": {
+        "1": 39,
+        "17": 9,
+        "33": 20
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_right_a_06_f0900",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c02_train_right_only_24_f8400_20261207_025525_a02.npz",
+      "run_id": "c02_train_right_only_24_f8400_20261207_025525_a02",
+      "source": "controlled_recovery",
+      "group": "session_20261207_024243_race_001",
+      "pairs": 59,
+      "actions": {
+        "1": 34,
+        "17": 7,
+        "33": 18
+      },
+      "parent_race_id": "session_20261207_024243_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_right_only_24_f8400",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c03_train_release_12_f1500_20261207_021429_a01.npz",
+      "run_id": "c03_train_release_12_f1500_20261207_021429_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 38,
+      "actions": {
+        "1": 18,
+        "17": 10,
+        "33": 10
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_release_12_f1500",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c04_train_left_only_12_f2400_20261207_021517_a01.npz",
+      "run_id": "c04_train_left_only_12_f2400_20261207_021517_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 63,
+      "actions": {
+        "1": 32,
+        "17": 14,
+        "33": 17
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_left_only_12_f2400",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c05_train_right_only_12_f3300_20261207_021758_a02.npz",
+      "run_id": "c05_train_right_only_12_f3300_20261207_021758_a02",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 62,
+      "actions": {
+        "1": 37,
+        "17": 14,
+        "33": 11
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_right_only_12_f3300",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c06_train_left_a_18_f4200_20261207_022309_a02.npz",
+      "run_id": "c06_train_left_a_18_f4200_20261207_022309_a02",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 72,
+      "actions": {
+        "1": 29,
+        "17": 18,
+        "33": 25
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_left_a_18_f4200",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c07_train_right_a_18_f5100_20261207_022440_a01.npz",
+      "run_id": "c07_train_right_a_18_f5100_20261207_022440_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 67,
+      "actions": {
+        "1": 33,
+        "17": 11,
+        "33": 23
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_right_a_18_f5100",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c08_train_release_24_f6000_20261207_022925_a02.npz",
+      "run_id": "c08_train_release_24_f6000_20261207_022925_a02",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 37,
+      "actions": {
+        "1": 13,
+        "17": 8,
+        "33": 16
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_release_24_f6000",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c11_train_left_a_30_f9600_20261207_023425_a01.npz",
+      "run_id": "c11_train_left_a_30_f9600_20261207_023425_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 69,
+      "actions": {
+        "1": 10,
+        "17": 24,
+        "33": 35
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_left_a_30_f9600",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch01/success/c12_train_right_a_30_f10800_20261207_023734_a01.npz",
+      "run_id": "c12_train_right_a_30_f10800_20261207_023734_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_021112_race_001",
+      "pairs": 100,
+      "actions": {
+        "1": 27,
+        "17": 34,
+        "33": 39
+      },
+      "parent_race_id": "session_20261207_021112_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": "train_right_a_30_f10800",
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c01_train2_right_only_18_f1800_20261207_030858_a01.npz",
+      "run_id": "c01_train2_right_only_18_f1800_20261207_030858_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 37,
+      "actions": {
+        "1": 9,
+        "17": 10,
+        "33": 18
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_right_only_18_f1800",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c02_train2_left_only_18_f3000_20261207_031004_a01.npz",
+      "run_id": "c02_train2_left_only_18_f3000_20261207_031004_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 60,
+      "actions": {
+        "1": 15,
+        "17": 13,
+        "33": 32
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_left_only_18_f3000",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c03_train2_release_18_f4200_20261207_031120_a01.npz",
+      "run_id": "c03_train2_release_18_f4200_20261207_031120_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 34,
+      "actions": {
+        "1": 17,
+        "17": 4,
+        "33": 13
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_release_18_f4200",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c04_train2_right_a_24_f5400_20261207_031254_a01.npz",
+      "run_id": "c04_train2_right_a_24_f5400_20261207_031254_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 152,
+      "actions": {
+        "1": 81,
+        "17": 42,
+        "33": 29
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_right_a_24_f5400",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c05_train2_left_a_24_f6600_20261207_031502_a01.npz",
+      "run_id": "c05_train2_left_a_24_f6600_20261207_031502_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 50,
+      "actions": {
+        "1": 24,
+        "17": 14,
+        "33": 12
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_left_a_24_f6600",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c06_train2_right_only_30_f7800_20261207_031725_a01.npz",
+      "run_id": "c06_train2_right_only_30_f7800_20261207_031725_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 30,
+      "actions": {
+        "1": 9,
+        "17": 15,
+        "33": 6
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_right_only_30_f7800",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c07_train2_left_only_30_f9000_20261207_031956_a01.npz",
+      "run_id": "c07_train2_left_only_30_f9000_20261207_031956_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 46,
+      "actions": {
+        "1": 18,
+        "17": 14,
+        "33": 14
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_left_only_30_f9000",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3a_controlled_recovery_v8_batch02/success/c08_train2_release_36_f10200_20261207_032301_a01.npz",
+      "run_id": "c08_train2_release_36_f10200_20261207_032301_a01",
+      "source": "controlled_recovery",
+      "group": "session_20261207_030736_race_001",
+      "pairs": 49,
+      "actions": {
+        "1": 14,
+        "17": 18,
+        "33": 17
+      },
+      "parent_race_id": "session_20261207_030736_race_001",
+      "state_path": "checkpoints/mgba_countdown_native_v2.state",
+      "case_id": "train2_release_36_f10200",
+      "split": "val"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_033008_a01.npz",
+      "run_id": "c01_racing_20261207_033008_a01",
+      "source": "policy_correction",
+      "group": "session_20261207_032955_race_001",
+      "pairs": 43,
+      "actions": {
+        "1": 20,
+        "17": 13,
+        "33": 10
+      },
+      "parent_race_id": "session_20261207_032955_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_033048_a02.npz",
+      "run_id": "c01_racing_20261207_033048_a02",
+      "source": "policy_correction",
+      "group": "session_20261207_032955_race_001",
+      "pairs": 95,
+      "actions": {
+        "1": 41,
+        "17": 24,
+        "33": 30
+      },
+      "parent_race_id": "session_20261207_032955_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_033113_a03.npz",
+      "run_id": "c01_racing_20261207_033113_a03",
+      "source": "policy_correction",
+      "group": "session_20261207_032955_race_001",
+      "pairs": 65,
+      "actions": {
+        "1": 30,
+        "17": 14,
+        "33": 21
+      },
+      "parent_race_id": "session_20261207_032955_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_033142_a04.npz",
+      "run_id": "c01_racing_20261207_033142_a04",
+      "source": "policy_correction",
+      "group": "session_20261207_032955_race_001",
+      "pairs": 74,
+      "actions": {
+        "1": 42,
+        "17": 18,
+        "33": 14
+      },
+      "parent_race_id": "session_20261207_032955_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035444_a01.npz",
+      "run_id": "c01_racing_20261207_035444_a01",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_001",
+      "pairs": 112,
+      "actions": {
+        "1": 49,
+        "17": 25,
+        "33": 38
+      },
+      "parent_race_id": "session_20261207_035400_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035706_a02.npz",
+      "run_id": "c01_racing_20261207_035706_a02",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_001",
+      "pairs": 44,
+      "actions": {
+        "1": 16,
+        "17": 11,
+        "33": 17
+      },
+      "parent_race_id": "session_20261207_035400_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035744_a03.npz",
+      "run_id": "c01_racing_20261207_035744_a03",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_001",
+      "pairs": 40,
+      "actions": {
+        "1": 18,
+        "17": 10,
+        "33": 12
+      },
+      "parent_race_id": "session_20261207_035400_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035802_a04.npz",
+      "run_id": "c01_racing_20261207_035802_a04",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_001",
+      "pairs": 57,
+      "actions": {
+        "1": 31,
+        "17": 20,
+        "33": 6
+      },
+      "parent_race_id": "session_20261207_035400_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035825_a05.npz",
+      "run_id": "c01_racing_20261207_035825_a05",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_001",
+      "pairs": 58,
+      "actions": {
+        "1": 28,
+        "17": 7,
+        "33": 23
+      },
+      "parent_race_id": "session_20261207_035400_race_001",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "train"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_035915_a07.npz",
+      "run_id": "c01_racing_20261207_035915_a07",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_002",
+      "pairs": 72,
+      "actions": {
+        "1": 27,
+        "17": 17,
+        "33": 28
+      },
+      "parent_race_id": "session_20261207_035400_race_002",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "test"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_040004_a08.npz",
+      "run_id": "c01_racing_20261207_040004_a08",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_002",
+      "pairs": 88,
+      "actions": {
+        "1": 36,
+        "17": 14,
+        "33": 38
+      },
+      "parent_race_id": "session_20261207_035400_race_002",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "test"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_040033_a09.npz",
+      "run_id": "c01_racing_20261207_040033_a09",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_002",
+      "pairs": 95,
+      "actions": {
+        "1": 42,
+        "17": 15,
+        "33": 38
+      },
+      "parent_race_id": "session_20261207_035400_race_002",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "test"
+    },
+    {
+      "path": "demonstrations/formal_stage3b_policy_correction_v8_batch01/success/c01_racing_20261207_040057_a10.npz",
+      "run_id": "c01_racing_20261207_040057_a10",
+      "source": "policy_correction",
+      "group": "session_20261207_035400_race_002",
+      "pairs": 60,
+      "actions": {
+        "1": 26,
+        "17": 9,
+        "33": 25
+      },
+      "parent_race_id": "session_20261207_035400_race_002",
+      "state_path": "checkpoints/mgba_start.ss0",
+      "case_id": null,
+      "split": "test"
+    }
+  ],
+  "sampling": {
+    "note": "--correction-repeat=2 duplicates only runs whose run_id starts with collect/contains recovery|correction; in our registry that is the original demonstration only.",
+    "effective_after_repeat": {
+      "train": {
+        "original_demonstration": 1,
+        "controlled_recovery": 12,
+        "policy_correction": 9,
+        "original_demonstration__x2_pairs": 1184
+      },
+      "val": {
+        "controlled_recovery": 8
+      },
+      "test": {
+        "policy_correction": 4
+      }
+    }
+  }
+}

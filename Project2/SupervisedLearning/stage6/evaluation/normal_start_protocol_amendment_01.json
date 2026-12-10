@@ -1,0 +1,47 @@
+{
+  "schema": "stage6_normal_start_protocol_amendment_v1",
+  "amends": "stage6/evaluation/normal_start_protocol.json",
+  "note": "The original protocol was frozen before the first run and is left untouched. This amendment records the decisions taken after the first round produced evidence, and the reason for each.",
+  "amendments": [
+    {
+      "id": "A1-a2-same-scenario",
+      "decision": "standing_grid_a2 is no longer treated as a second condition. Both saves are measurements of ONE scenario: a standing kart on the Peach Circuit start/finish straight.",
+      "evidence": [
+        "Same track, same grid position, same place (7), same speed (0), same lap (2005 prestart sentinel), same cp (0), same terrainType (2).",
+        "The two takeover frames differ only in the lower road/kart region and in the top-right HUD timer; rows 16-63 of the 160x240 observation are bit-identical, so backdrop and camera orientation are the same.",
+        "The remaining differences are the leftover race clock (7.33 s vs 131.91 s) and the race_state register (113 vs 81), neither of which creates a different driving task.",
+        "Observed difference: in a2 the AI field is already rolling ahead and the lap timer reads 0:00, while in a1 the checkered start line is still ahead and the lap timer reads 0:03."
+      ],
+      "consequence": "The three a2 runs (Combined 1, Peach V 1, Peach C 1) are kept and reported, but as replicates used for the repeatability estimate, not as an additional condition. No further start states were introduced. Erratum: an earlier draft incorrectly said four a2 runs."
+    },
+    {
+      "id": "A2-historical-baseline-reuse",
+      "decision": "Combined reuses the pre-existing baseline stage6_combined_tuning_normal_repeat_01 instead of re-running it.",
+      "evidence": [
+        "Same checkpoint SHA256 20fd665ab1966ba9f6b1667c08c6b8eeca7e09493b05c6e820661bc44e9f3fc2.",
+        "Same start state file and SHA256 06a39f5c736902ea06db5f2939573d1539d38e0cb32e36a3da4453389e0eeeef.",
+        "No perturbation case applied.",
+        "The recorded run_start telemetry (speed 0, lap 2005, cp 0, race_state 113, isGoingBackwards 0, terrainType 2, frame 3320, time 728) matches the audited mgba_start.ss0 telemetry on every exact field and within the harness tolerances (frame 3323, time 733).",
+        "Its budget (600/900) is not binding: its elapsed game time is 115.90 s, far below the 300 s budget used for this round."
+      ],
+      "consequence": "Combined reaches three measurements from the standard start line without re-running the baseline."
+    },
+    {
+      "id": "A3-repeats-from-measured-uncertainty",
+      "decision": "Five additional A1 measurements were added (combined rep2, peach_v rep2, peach_c rep2, peach_v rep3, peach_c rep3) so that every model has three measurements from the standard start line.",
+      "evidence": [
+        "Two measurements of the same scenario with the same model differed by 27.3 s in elapsed game time (159.33 s vs 132.03 s) and by 22.2 s on a single lap.",
+        "Within-scenario elapsed spread reached 23-115 s across the nine fresh measurements, so a single measurement per model cannot separate the models.",
+        "The variance is dominated by where a single incident happens to land, which is why the per-lap medians and the aggregate action-noise metrics are reported alongside the total time."
+      ],
+      "consequence": "Every model is compared on three measurements from the same start line, and no additional start states were introduced."
+    }
+  ],
+  "unchanged": [
+    "The frozen anomaly rules were not modified.",
+    "The 300 s in-game / 600 s wall budget is identical for all three models and for every measurement.",
+    "No model was retrained and no training data was modified.",
+    "No perturbation case was applied: every measurement is a No Perturbation normal-driving run.",
+    "No failure was removed: the two severe incidents (Peach V 227.43 s and Peach C 186.62 s) are reported in full."
+  ]
+}

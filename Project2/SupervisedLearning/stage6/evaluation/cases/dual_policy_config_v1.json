@@ -1,0 +1,51 @@
+{
+  "schema": "dual_policy_config_v1",
+  "title": "Dual Policy Selector v1 - Racing + Recovery",
+  "frozen": true,
+  "frozen_at": "2026-12-08T00:00:00+00:00",
+  "note": "Frozen before functional tests, regression, replay, smoke and closed-loop runs. Read-only; any parameter change requires a new v2 file. Relative checkpoint paths resolve against the SupervisedLearning project root.",
+  "policies": {
+    "racing": {
+      "id": "peach_racing_c",
+      "label": "Peach Racing C",
+      "checkpoint": "stage6/checkpoints/bc_stage6_peach_racing_c.pt",
+      "sha256": "2930da5d2a6d7c376c5ed8a5bd0dc8f34b05a37298c37eb30f863ef885611d3d"
+    },
+    "recovery": {
+      "id": "stage4_combined",
+      "label": "Stage 4 Combined",
+      "checkpoint": "checkpoints/bc_stage4_combined.pt",
+      "sha256": "20fd665ab1966ba9f6b1667c08c6b8eeca7e09493b05c6e820661bc44e9f3fc2"
+    }
+  },
+  "selector": {
+    "off_course_terrain": [3, 4],
+    "drivable_terrain": [0, 1, 2],
+    "wrong_way_values": [16, 24],
+    "forward_values": [0, 8],
+    "e1_consecutive_decisions": 3,
+    "e2_consecutive_decisions": 2,
+    "e3_speed_threshold": 100,
+    "e3_consecutive_decisions": 6,
+    "e4_speed_threshold": 300,
+    "e4_consecutive_decisions": 90,
+    "start_grace_frames": 180,
+    "exit_consecutive_decisions": 12,
+    "exit_min_speed": 100,
+    "min_dwell_decisions": 8,
+    "progress_gain_units": 1,
+    "max_rollback_units": 2,
+    "stalled_decisions": 120
+  },
+  "runtime": {
+    "mechanism": "real_time",
+    "decision_frames": 4,
+    "fps": 59.7275,
+    "max_steer_seconds": 0.3,
+    "shared_steering_limiter": true,
+    "reset_limiter_on_policy_switch": false,
+    "forward_passes_per_decision": 1,
+    "e1_cooldown_after_exit": false,
+    "real_time_rules_independent_from_frozen_report_rules": true
+  }
+}

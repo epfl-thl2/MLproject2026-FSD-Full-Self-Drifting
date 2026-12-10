@@ -1,0 +1,89 @@
+{
+  "schema": "automation_data_sources_v1",
+  "created_at": "2026-12-08",
+  "notes": [
+    "Read-only passive recorder sources. The builders never write into these directories.",
+    "Timing semantics stay per source: every source here is a passive recording, so the label is retrospective.",
+    "legacy_quality_gate reproduces the historical Stage 6 behaviour of that source.",
+    "transition_quality_gate is the unified driving-quality judgement used by the transition-aware builders.",
+    "window_completeness defines when the four frame window [F, F+3] counts as complete."
+  ],
+  "sources": {
+    "peach_human_racing": {
+      "role": "train",
+      "collection_id": "formal_peach_racing_v1",
+      "session_id": "session_20261208_001042",
+      "track": "Peach Circuit",
+      "session_root": "Project2/SupervisedLearning/stage6/peach_racing_raw/formal_peach_racing_v1/session_20261208_001042",
+      "screenshots": "screenshots",
+      "anchor_interval_frames": 4,
+      "window_completeness": "existence",
+      "legacy_quality_gate": "legacy_sequential",
+      "transition_quality_gate": "time_ordered",
+      "timing_mode": "passive_retrospective",
+      "run_id": "peach_human_racing_passive",
+      "races": [
+        {
+          "race_id": "race_002",
+          "summary_path": "race_002/summary.json",
+          "note": "standing start lap 0 plus two flying laps"
+        },
+        {
+          "race_id": "race_003",
+          "summary_path": "race_003/summary.json",
+          "note": "standing start lap 0 plus two flying laps"
+        }
+      ],
+      "audit_reference": "peach_human_racing"
+    },
+    "riverside_human_racing": {
+      "role": "train",
+      "collection_id": "formal_human_racing_v1",
+      "session_id": "session_20261207_151036",
+      "track": "Riverside Park",
+      "session_root": "Project2/SupervisedLearning/stage5_4/formal_output/formal_human_racing_v1/session_20261207_151036",
+      "screenshots": "screenshots",
+      "anchor_interval_frames": 4,
+      "window_completeness": "range_end",
+      "legacy_quality_gate": "none",
+      "transition_quality_gate": "time_ordered",
+      "timing_mode": "passive_retrospective",
+      "run_id": "riverside_human_racing_passive",
+      "races": [
+        {
+          "race_id": "race_001",
+          "range": [
+            218616,
+            226780
+          ],
+          "note": "Stage 5.6 training candidate source_range; lap 0 standing, lap 1 and 2 flying"
+        }
+      ],
+      "audit_reference": "riverside_human_racing"
+    },
+    "peach_validation_racing": {
+      "role": "validation",
+      "collection_id": "recorder_validation_v2",
+      "session_id": "session_20261207_153526",
+      "track": "Peach Circuit",
+      "session_root": "Project2/SupervisedLearning/stage5_4/validation_output/recorder_validation_v2/session_20261207_153526",
+      "screenshots": "screenshots",
+      "anchor_interval_frames": 4,
+      "window_completeness": "range_end",
+      "legacy_quality_gate": "none",
+      "transition_quality_gate": "time_ordered",
+      "timing_mode": "passive_retrospective",
+      "run_id": "peach_validation_racing_passive",
+      "races": [
+        {
+          "race_id": "race_001",
+          "range": [
+            305716,
+            310495
+          ],
+          "note": "reserved whole race for racing validation; never used for training"
+        }
+      ]
+    }
+  }
+}

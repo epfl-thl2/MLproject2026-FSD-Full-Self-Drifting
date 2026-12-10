@@ -1,0 +1,41 @@
+{
+  "schema": "stage6_peach_racing_protocol_v1",
+  "frozen_before_closed_loop": true,
+  "scope": "Peach Circuit normal-driving screening",
+  "models": ["Combined", "Peach Racing V", "Peach Racing C"],
+  "conditions": ["start_delay_000", "start_delay_003", "start_delay_006"],
+  "runtime": {
+    "mechanism": "real_time",
+    "decision_frames": 4,
+    "max_game_seconds": 180,
+    "max_wall_seconds": 300,
+    "steering_limiter_seconds": 0.3,
+    "start_validation_required": true
+  },
+  "normal_state": {
+    "terrain_values": [0, 1, 2],
+    "forward_values": [0, 8],
+    "minimum_speed_after_start_grace": 100,
+    "start_grace_frames": 180
+  },
+  "first_abnormal_event": {
+    "wrong_way": "isGoingBackwards in [16,24] for two consecutive decisions",
+    "off_course": "terrainType in [3,4] for four consecutive decisions",
+    "low_speed_stall": "speed < 100 for fifteen consecutive decisions after start grace",
+    "progress_stall": "no increase in lap/checkpoint forward progress for 150 consecutive decisions"
+  },
+  "metrics": [
+    "time_and_progress_before_first_abnormal_event",
+    "mean_speed_before_first_abnormal_event",
+    "action_switch_rate",
+    "direct_left_right_switch_rate",
+    "wrong_way_off_course_and_stall_events",
+    "lap3_crossing_and_official_finish",
+    "termination_reason"
+  ],
+  "classification": {
+    "technical_failure": "start validation failure, bridge error, invalid state or disconnect",
+    "driving_failure": "valid start followed by a predefined abnormal event and no finish",
+    "budget_termination": "valid run reaches a declared budget without official finish"
+  }
+}

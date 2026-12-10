@@ -1,0 +1,42 @@
+{
+  "schema": "baseline_perturbation_cases_v1",
+  "notes": "Stage 6 paired subset of three tuning cases",
+  "cases": [
+    {
+      "case_id": "tune_release_18_f1200",
+      "description": "Tuning release",
+      "action_mask": 0,
+      "duration_frames": 18,
+      "trigger_after_frames": 1200,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_left_a_24_f3600",
+      "description": "Tuning A+Left",
+      "action_mask": 33,
+      "duration_frames": 24,
+      "trigger_after_frames": 3600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_right_a_24_f6600",
+      "description": "Tuning A+Right",
+      "action_mask": 17,
+      "duration_frames": 24,
+      "trigger_after_frames": 6600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "automation_promotion_rules_v1",
+  "config_version": "promotion_rules_v1",
+  "frozen_before_evaluation": true,
+  "needs_human_confirmation": true,
+  "evidence_requirements": {
+    "min_valid_attempts_per_side": 3,
+    "min_paired_conditions": 2,
+    "min_paired_improvements": 2,
+    "max_paired_regressions": 0,
+    "start_validity_pass_rate": 1.0,
+    "offline_max_metric_regression": 0.02
+  },
+  "primary_metrics": {
+    "normal": "finish_success_rate",
+    "recovery": "recovery_success_rate",
+    "racing": "official_game_time_seconds_lower_is_better"
+  },
+  "non_regression": {
+    "normal": ["finish_success_rate"],
+    "recovery": ["recovery_success_rate"],
+    "offline": ["accuracy", "macro_recall"]
+  },
+  "decisions": {
+    "promote": "At least one calibrated track has paired positive primary evidence and no key capability regression.",
+    "retain": "Evidence is comparable but shows no reliable improvement.",
+    "inconclusive": "Evidence is missing, unpaired, invalid, or conflicting; no upgrade claim is made."
+  },
+  "scope_note": "Rules generate a recommendation only. Champion changes require an explicit human confirmation in the model registry."
+}

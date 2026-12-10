@@ -1,0 +1,67 @@
+{
+  "schema": "automation_data_products_v1",
+  "created_at": "2026-12-08",
+  "sources_config": "automation/config/data_sources_v1.json",
+  "output_root": "Project2/SupervisedLearning/stage7/data",
+  "policy": {
+    "training_started": false,
+    "note": "These products are built for the next controlled training round. No training is started by this configuration.",
+    "label_and_cadence_are_independent": "Every product fixes one builder version (label definition) and one cadence (anchor spacing). Changing the cadence never changes the label definition and vice versa."
+  },
+  "families": [
+    {
+      "id": "A_strict_legacy",
+      "builder_version": "strict_legacy_v1",
+      "cadence": {"mode": "fixed", "target_gap_frames": 4},
+      "splits": ["train", "validation"],
+      "purpose": "Historical control. Reproduces the Stage 6 supervision definition so that later versions can be compared against it."
+    },
+    {
+      "id": "B_transition_f",
+      "builder_version": "transition_f_v1",
+      "cadence": {"mode": "fixed", "target_gap_frames": 4},
+      "splits": ["train", "validation"],
+      "purpose": "Transition-aware builder with the retrospective label at F."
+    },
+    {
+      "id": "C_transition_f1",
+      "builder_version": "transition_f1_v1",
+      "cadence": {"mode": "fixed", "target_gap_frames": 4},
+      "splits": ["train", "validation"],
+      "purpose": "Transition-aware builder with the prospective candidate label at F+1. F+1 is a data reconstruction definition, not a measured deployment latency."
+    }
+  ],
+  "cadence_matching": {
+    "id": "cadence_matching_v1",
+    "enabled": false,
+    "training_started": false,
+    "target_gap_frames": 6.3,
+    "anchor_interval_frames": 4,
+    "rationale": "The deployed policy decides about every 6.16 to 6.42 frames, while the passive recorder samples every 4 frames. Thinning the anchors matches the steady-state sampling interval of the deployment loop.",
+    "constraint": "The thinning decision is time based only. It never looks at the label and never removes transition samples by a label rule.",
+    "applies_to_families": ["A_strict_legacy", "B_transition_f", "C_transition_f1"]
+  },
+  "historical_components_excluded": [
+    {
+      "name": "v8_normal_replay",
+      "path": "Project2/SupervisedLearning/stage6/peach_racing/v8_normal_replay.npz",
+      "origin": "actively collected scripted demonstration",
+      "observation_frame": "unknown",
+      "reason": "Actively collected data has its own frame numbering. It is not re-timed by the passive label rule and is not part of the passive products."
+    },
+    {
+      "name": "stage4_legacy_train",
+      "path": "Project2/SupervisedLearning/stage6/data/legacy_train_1947.npz",
+      "origin": "Stage 4 teacher runs including controlled recovery and policy correction",
+      "observation_frame": "unknown",
+      "reason": "Legacy teacher data mixes original demonstration, controlled recovery and policy correction runs. Its timing semantics are not passive retrospective and it is never re-timed."
+    },
+    {
+      "name": "stage3a_stage3b_active_collection",
+      "path": "Project2/SupervisedLearning/stage3, Project2/SupervisedLearning/stage3b",
+      "origin": "actively collected demonstration runs",
+      "observation_frame": "unknown",
+      "reason": "Active collection keeps its own timing semantics; the passive label shift rule must not be applied to it."
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "stage6_normal_start_protocol_v1",
+  "title": "Peach Circuit normal-start Racing evaluation - round 1",
+  "purpose": "Evaluate the decision quality of three independently trained policies while driving normally from a real Peach Circuit start grid. This is NOT a recovery experiment.",
+  "frozen_before_run": true,
+  "models": [
+    {
+      "id": "combined",
+      "label": "Combined (Stage 4)",
+      "checkpoint": "checkpoints/bc_stage4_combined.pt",
+      "sha256": "20fd665ab1966ba9f6b1667c08c6b8eeca7e09493b05c6e820661bc44e9f3fc2",
+      "role": "reference policy; also the future Recovery candidate"
+    },
+    {
+      "id": "peach_v",
+      "label": "Peach Racing V",
+      "checkpoint": "stage6/checkpoints/bc_stage6_peach_racing_v.pt",
+      "sha256": "05119005d1afe4385c49836dd9f6c64a1ed7031a2ebd16023640474e64ad56d3",
+      "role": "Racing candidate, fine-tuned from v8"
+    },
+    {
+      "id": "peach_c",
+      "label": "Peach Racing C",
+      "checkpoint": "stage6/checkpoints/bc_stage6_peach_racing_c.pt",
+      "sha256": "2930da5d2a6d7c376c5ed8a5bd0dc8f34b05a37298c37eb30f863ef885611d3d",
+      "role": "Racing candidate, fine-tuned from Combined; re-included because its earlier elimination relied on abnormal-start runs"
+    }
+  ],
+  "start_conditions": {
+    "manifest": "stage6/evaluation/cases/normal_start_2.json",
+    "start_class": "standing_grid",
+    "conditions": ["standing_grid_a1", "standing_grid_a2"],
+    "derivation": "Both states are real Peach Circuit start-line saves captured by the operator. Neither was produced by the scripted 'hold A straight ahead' launch that created checkpoints/eval_states/start_delay_*.",
+    "validity_requires_both": [
+      "file_load_match: the harness start_state_validation must pass (loaded state == declared state)",
+      "driving_state_fitness: the loaded telemetry must satisfy the standing-grid purpose"
+    ],
+    "classes_reported_separately": ["standing_grid", "rolling_start", "local_segment"]
+  },
+  "runtime": {
+    "mechanism": "real_time",
+    "decision_frames": 4,
+    "fps": 59.7275,
+    "max_steer_seconds": 0.3,
+    "steering_limiter": "SteeringLimiter.from_class_masks(class_masks, 0.3) - identical to every previous run",
+    "start_validation_required": true,
+    "max_game_seconds": 300,
+    "max_wall_seconds": 600,
+    "max_decisions": 12000,
+    "budget_note": "Identical for all three models and deliberately more generous than the 180 s used in the abnormal-start round, so the finish - not the budget - decides the outcome. A run that reaches the budget is recorded as budget_termination, not as a driving failure.",
+    "official_finish_rule": "race_state 4 after a prior lap-3 crossing, calibration verified_single_recorded_race"
+  },
+  "anomaly_rules": {
+    "frozen": true,
+    "changed_from_previous_round": false,
+    "wrong_way": "isGoingBackwards in [16,24] for two consecutive decisions",
+    "off_course": "terrainType in [3,4] for four consecutive decisions",
+    "low_speed_stall": "speed < 100 for fifteen consecutive decisions after the 180-frame start grace",
+    "progress_stall": "no increase in lap/checkpoint forward progress for 150 consecutive decisions",
+    "start_grace_frames": 180,
+    "start_phase_note": "The 180-frame grace already covers the standing launch. Verified on the nine pre-existing mgba_start.ss0 runs: only 4 decisions are below speed 100, speed at the grace boundary is 804+, and low_speed_stall never fires. No rule change is made for standing or low speed during a normal start.",
+    "progress_basis_fix": "progress() normalised lap 2005 (prestart sentinel) to lap 0. Without it max_progress freezes at 16040 and progress_stall fires at a fixed decision index. The sentinel semantics are preserved: lap 2005 still means 'lap not yet established'."
+  },
+  "metrics": {
+    "primary": [
+      "pre_first_anomaly_normal_driving_quality",
+      "track_progress_before_first_anomaly",
+      "driving_efficiency_before_first_anomaly",
+      "action_stability_before_first_anomaly"
+    ],
+    "primary_detail": [
+      "decisions and game seconds before the first anomaly",
+      "normalised checkpoint progress span and checkpoints per second",
+      "mean and median speed during the normal phase",
+      "predicted action switch rate",
+      "direct left/right reversal rate",
+      "straight-only ratio, left ratio, right ratio",
+      "recentre ratio (steering decision followed by straight)",
+      "steer run length mean and max",
+      "off-course and wrong-way bouts inside the normal phase"
+    ],
+    "auxiliary": [
+      "launch phase: decisions and seconds to speed >= 100 and to cp >= 1",
+      "official finish candidate rate",
+      "official game time (absolute race clock) and elapsed game seconds (relative to takeover)",
+      "lap transition times",
+      "calibrated place",
+      "whole-run switch rates, direct reversal rate, steering limiter overrides",
+      "whole-run off-course bouts, wrong-way bouts, low-speed samples",
+      "termination reason"
+    ]
+  },
+  "classification": {
+    "technical_failure": "start validation failure, start state fitness failure, bridge error, invalid state or disconnect",
+    "driving_failure": "valid start followed by a predefined abnormal event and no official finish",
+    "budget_termination": "valid run reaches the declared budget without an official finish"
+  },
+  "integrity_rules": [
+    "Every run must pass both start validity checks before its driving data is scored.",
+    "Wall hits, off-course excursions and wrong-way events that occur naturally after the race start are recorded, never removed.",
+    "A model with no abnormal event records first_abnormal = null; it is never recorded as 0.",
+    "Standing grid, rolling start and local segment results are reported in separate buckets and never merged into one race score.",
+    "No retraining, no training-data change, no Recovery experiment and no dual-policy integration in this round."
+  ]
+}

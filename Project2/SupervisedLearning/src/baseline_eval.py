@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import platform
 import shutil
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from . import common, evaluation, model, steering
+from . import common, evaluation, model, policy_selector, steering
 
 DEFAULT_CALIBRATION = Path(__file__).resolve().parents[1] / "evaluation_calibration.json"
 _BATCH_ACTIVE = False
@@ -26,9 +27,21 @@ _CASE_OVERRIDE = None
 _CASE_OVERRIDE_SET = False
 
 
+START_TELEMETRY_EXACT_FIELDS = (
+    "lap", "cp", "race_state", "isGoingBackwards", "terrainType",
+)
+START_TELEMETRY_TOLERANCES = {
+    "frame": 120,
+    "time": 200,
+    "speed": 160,
+}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Evaluate the frozen BC baseline")
     parser.add_argument("--checkpoint", default=str(common.CHECKPOINT_DIR / "bc_model_v8.pt"))
+    parser.add_argument("--policy-config", default=None,
+                        help="Frozen dual-policy selector config; omit for the single-model path")
     parser.add_argument("--state", default=None)
     parser.add_argument("--no-reset", action="store_true",
                         help="Required on macOS after loading the state in mGBA")
@@ -58,6 +71,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-seconds", type=float, default=None,
                         help="Deprecated alias for --max-wall-seconds")
     parser.add_argument("--frame-every", type=int, default=30)
+    parser.add_argument("--timing-probe", action="store_true",
+                        help="Record the real screenshot response frame and the first "
+                             "keysRead frame on which a new action became effective. "
+                             "Observation only, but it adds one bridge round trip per "
+                             "decision, so it must not be used for timing sensitive runs.")
     parser.add_argument("--progress-every", type=int, default=15)
     parser.add_argument("--max-steer-seconds", type=float, default=0.3)
     parser.add_argument("--settlement-timeout-frames", type=int, default=600)
@@ -157,6 +175,50 @@ def telemetry(state: dict) -> dict:
     return common.telemetry_snapshot(state)
 
 
+def validate_expected_start_telemetry(
+    actual: dict, expected: dict | None,
+) -> dict:
+    """Validate a loaded condition before the policy is allowed to act.
+
+    Exact race-position/status fields catch a stale or residual runtime state.
+    Frame, timer, and speed receive small tolerances because mGBA continues to
+    advance while the Lua bridge reconnects after LOAD.
+    """
+    if not expected:
+        return {"status": "not_available", "mismatches": []}
+    mismatches: list[dict] = []
+    for field in START_TELEMETRY_EXACT_FIELDS:
+        if field not in expected:
+            continue
+        observed = actual.get(field)
+        wanted = expected.get(field)
+        if observed != wanted:
+            mismatches.append({
+                "field": field, "expected": wanted, "actual": observed,
+                "comparison": "exact",
+            })
+    for field, tolerance in START_TELEMETRY_TOLERANCES.items():
+        if field not in expected:
+            continue
+        observed = actual.get(field)
+        wanted = expected.get(field)
+        if not isinstance(observed, (int, float)) or not isinstance(wanted, (int, float)):
+            mismatches.append({
+                "field": field, "expected": wanted, "actual": observed,
+                "comparison": f"absolute_delta<={tolerance}",
+            })
+        elif abs(observed - wanted) > tolerance:
+            mismatches.append({
+                "field": field, "expected": wanted, "actual": observed,
+                "delta": observed - wanted,
+                "comparison": f"absolute_delta<={tolerance}",
+            })
+    return {
+        "status": "passed" if not mismatches else "failed",
+        "mismatches": mismatches,
+    }
+
+
 def save_gray(path: Path, observation: np.ndarray) -> None:
     rgb = np.repeat(observation[:, :, None], 3, axis=2)
     common.observation.save_bmp(path, rgb)
@@ -166,8 +228,9 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
                    class_masks: list[int], class_labels: list[str],
                    decision_frames: int,
                    case: evaluation.PerturbationCase | None,
-                   calibration: dict) -> dict:
-    return {
+                   calibration: dict,
+                   dual_policy: dict | None = None) -> dict:
+    manifest = {
         "schema": "baseline_evaluation_manifest_v1",
         "created_at": datetime.now().astimezone().isoformat(),
         "checkpoint": {
@@ -212,6 +275,127 @@ def build_manifest(args, checkpoint: Path, state_path: Path,
         "auto_load_lua": bool(args.auto_load_lua),
         "auto_load_state": bool(args.auto_load_state),
         "condition_id": args.condition_id,
+        "expected_start_telemetry": getattr(args, "expected_start_telemetry", None),
+        "start_validation": {
+            "required_before_policy_action": True,
+            "exact_fields": list(START_TELEMETRY_EXACT_FIELDS),
+            "tolerances": START_TELEMETRY_TOLERANCES,
+            "observation_evidence": "screenshots/initial_start_validation.bmp",
+        },
+    }
+    if dual_policy is not None:
+        manifest["dual_policy"] = dual_policy
+    return manifest
+
+
+def _checkpoint_metadata(class_masks: list[int], payload: dict) -> dict:
+    labels = payload.get("class_labels") or [
+        common.mask_label(mask) for mask in class_masks
+    ]
+    return {
+        "class_masks": tuple(int(mask) for mask in class_masks),
+        "class_labels": tuple(str(label) for label in labels),
+        "decision_frames": int(payload.get("decision_frames", common.DECISION_FRAMES)),
+        "observation_shape": tuple(
+            payload.get("observation_shape", common.OBSERVATION_SHAPE)
+        ),
+    }
+
+
+def resolve_dual_policy(config_path: str | Path, device) -> dict:
+    """Load and validate the frozen dual-policy bundle.
+
+    The single-model path never calls this.  A non-frozen config, a weight SHA
+    mismatch, inconsistent checkpoint metadata, or a v1 runtime that enables
+    limiter reset / E1 cooldown is a hard failure.
+    """
+    path = Path(config_path).resolve()
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "dual_policy_config_v1":
+        raise ValueError(f"Unsupported dual policy config schema: {path}")
+    if not payload.get("frozen"):
+        raise ValueError(f"Dual policy config is not frozen: {path}")
+    runtime = payload.get("runtime", {})
+    if runtime.get("reset_limiter_on_policy_switch", False):
+        raise ValueError("Frozen v1 runtime must not reset the shared limiter on switch")
+    if runtime.get("e1_cooldown_after_exit", False):
+        raise ValueError("Frozen v1 runtime must not enable an E1 cooldown after exit")
+
+    root = Path(__file__).resolve().parents[1]
+    policies = payload["policies"]
+    checkpoints: dict[str, dict] = {}
+    bundles: dict[str, dict] = {}
+    load_start = time.monotonic()
+    for policy_id in (policy_selector.POLICY_RACING,
+                      policy_selector.POLICY_RECOVERY):
+        spec = policies[policy_id]
+        checkpoint = Path(spec["checkpoint"])
+        if not checkpoint.is_absolute():
+            checkpoint = root / checkpoint
+        checkpoint = checkpoint.resolve()
+        actual_sha = evaluation.sha256_file(checkpoint)
+        if actual_sha != spec["sha256"]:
+            raise ValueError(
+                f"Checkpoint SHA mismatch for {policy_id}: "
+                f"expected {spec['sha256']}, got {actual_sha}"
+            )
+        network, class_masks, checkpoint_payload = model.load_checkpoint(
+            checkpoint, device
+        )
+        bundles[policy_id] = {
+            "network": network,
+            "class_masks": class_masks,
+            "labels": checkpoint_payload.get("class_labels") or [
+                common.mask_label(mask) for mask in class_masks
+            ],
+            "payload": checkpoint_payload,
+            "metadata": _checkpoint_metadata(class_masks, checkpoint_payload),
+        }
+        checkpoints[policy_id] = {
+            "path": str(checkpoint),
+            "sha256": actual_sha,
+        }
+    load_seconds = time.monotonic() - load_start
+
+    reference = bundles[policy_selector.POLICY_RACING]["metadata"]
+    for policy_id, bundle in bundles.items():
+        if bundle["metadata"] != reference:
+            raise ValueError(
+                f"Checkpoint metadata differs for {policy_id}: "
+                f"{bundle['metadata']} != {reference}"
+            )
+
+    selector_config = policy_selector.PolicySelectorConfig.from_dict(
+        payload["selector"]
+    )
+    return {
+        "config_path": str(path),
+        "config": payload,
+        "selector_config": selector_config,
+        "networks": {
+            policy_id: bundle["network"] for policy_id, bundle in bundles.items()
+        },
+        "masks": {
+            policy_id: bundle["class_masks"] for policy_id, bundle in bundles.items()
+        },
+        "labels": {
+            policy_id: bundle["labels"] for policy_id, bundle in bundles.items()
+        },
+        "class_masks": bundles[policy_selector.POLICY_RACING]["class_masks"],
+        "class_labels": bundles[policy_selector.POLICY_RACING]["labels"],
+        "decision_frames": reference["decision_frames"],
+        "payload": bundles[policy_selector.POLICY_RACING]["payload"],
+        "checkpoints": checkpoints,
+        "load_seconds": load_seconds,
+        "manifest": {
+            "config_path": str(path),
+            "schema": payload["schema"],
+            "frozen": bool(payload["frozen"]),
+            "frozen_at": payload.get("frozen_at"),
+            "checkpoints": checkpoints,
+            "selector": selector_config.to_dict(),
+            "runtime": runtime,
+        },
     }
 
 
@@ -256,11 +440,35 @@ def run(args) -> int:
         return 2
     checkpoint = Path(args.checkpoint)
     device = resolve_device(args.device)
-    network, class_masks, payload = model.load_checkpoint(checkpoint, device)
-    class_labels = payload.get("class_labels") or [
-        common.mask_label(mask) for mask in class_masks
-    ]
-    decision_frames = int(payload.get("decision_frames", common.DECISION_FRAMES))
+    dual = (
+        resolve_dual_policy(args.policy_config, device)
+        if getattr(args, "policy_config", None) else None
+    )
+    if dual is not None:
+        checkpoint = Path(dual["checkpoints"][policy_selector.POLICY_RACING]["path"])
+        networks = dual["networks"]
+        masks_by_policy = dual["masks"]
+        labels_by_policy = dual["labels"]
+        selector_config = dual["selector_config"]
+        dual_load_seconds = dual["load_seconds"]
+        class_masks = dual["class_masks"]
+        class_labels = dual["class_labels"]
+        decision_frames = dual["decision_frames"]
+        payload = dual["payload"]
+        network = None
+        selector = None
+    else:
+        networks = None
+        masks_by_policy = None
+        labels_by_policy = None
+        selector_config = None
+        dual_load_seconds = None
+        selector = None
+        network, class_masks, payload = model.load_checkpoint(checkpoint, device)
+        class_labels = payload.get("class_labels") or [
+            common.mask_label(mask) for mask in class_masks
+        ]
+        decision_frames = int(payload.get("decision_frames", common.DECISION_FRAMES))
     if tuple(payload.get("observation_shape", common.OBSERVATION_SHAPE)) != common.OBSERVATION_SHAPE:
         raise ValueError("Checkpoint observation shape differs from the live recorder")
     case = _CASE_OVERRIDE if _CASE_OVERRIDE_SET else select_case(args)
@@ -305,6 +513,7 @@ def run(args) -> int:
     manifest = build_manifest(
         args, checkpoint, state_path, class_masks, class_labels,
         decision_frames, case, calibration,
+        dual_policy=dual["manifest"] if dual is not None else None,
     )
     evaluation.write_json(run_dir / "manifest.json", manifest)
 
@@ -334,6 +543,10 @@ def run(args) -> int:
     start_wall = time.monotonic()
     last_state = None
     end_reason = "unknown"
+    inference_total_ms = 0.0
+    cycle_total_ms = 0.0
+    max_cycle_ms = 0.0
+    latency_decisions = 0
 
     def emit(row: dict) -> None:
         row = dict(row)
@@ -355,7 +568,36 @@ def run(args) -> int:
         else:
             state = common.load_start_state(reader)
         last_state = state
+        initial_observation = common.capture_observation(reader)
+        initial_path = screenshot_dir / "initial_start_validation.bmp"
+        save_gray(initial_path, initial_observation)
+        start_validation = validate_expected_start_telemetry(
+            telemetry(state), getattr(args, "expected_start_telemetry", None),
+        )
+        start_validation.update({
+            "type": "start_state_validation",
+            "condition_id": args.condition_id,
+            "expected": getattr(args, "expected_start_telemetry", None),
+            "actual": telemetry(state),
+            "observation_path": str(initial_path),
+            "observation_sha256": hashlib.sha256(
+                initial_observation.tobytes()
+            ).hexdigest(),
+            "observation_shape": list(initial_observation.shape),
+            "observation_min": int(initial_observation.min()),
+            "observation_max": int(initial_observation.max()),
+        })
+        emit(start_validation)
+        if start_validation["status"] == "failed":
+            raise RuntimeError(
+                "Loaded start state does not match manifest telemetry: "
+                + json.dumps(start_validation["mismatches"], ensure_ascii=False)
+            )
         start_frame = int(state["frame"])
+        if dual is not None:
+            selector = policy_selector.PolicySelector(
+                selector_config, start_frame=start_frame
+            )
         scheduler = (
             evaluation.PerturbationScheduler(case, start_frame)
             if case else None
@@ -370,17 +612,36 @@ def run(args) -> int:
         seconds_per_raw = float(calibration["game_time"]["seconds_per_raw_unit"])
         max_game_raw = int(args.max_game_seconds / seconds_per_raw)
         while decisions < args.max_decisions and time.monotonic() < deadline:
-            observation = common.capture_observation(reader)
+            cycle_start = time.perf_counter()
+            screenshot_frame = None
+            if args.timing_probe:
+                observation, screenshot_frame = common.capture_observation_with_frame(reader)
+            else:
+                observation = common.capture_observation(reader)
             before = reader.read()
             frame_now = int(before["frame"])
+            active_policy = policy_selector.POLICY_RACING
+            policy_reason = policy_selector.REASON_INITIAL
+            policy_events: list[dict] = []
+            if selector is not None:
+                active_policy, policy_events = selector.choose(before)
+                policy_reason = selector.reason
+                for policy_event in policy_events:
+                    emit(policy_event)
+            step_network = networks[active_policy] if dual is not None else network
+            step_masks = masks_by_policy[active_policy] if dual is not None else class_masks
+            step_labels = labels_by_policy[active_policy] if dual is not None else class_labels
             tensor = torch.from_numpy(observation).to(
                 device=device, dtype=torch.float32
             ).div_(255.0).unsqueeze_(0).unsqueeze_(0)
+            inference_start = time.perf_counter()
             with torch.inference_mode():
-                probabilities = torch.softmax(network(tensor), dim=1).squeeze(0)
+                probabilities = torch.softmax(step_network(tensor), dim=1).squeeze(0)
                 confidence, index_tensor = probabilities.max(dim=0)
+            inference_total_ms += (time.perf_counter() - inference_start) * 1000.0
+            latency_decisions += 1
             index = int(index_tensor.item())
-            predicted_mask = int(class_masks[index])
+            predicted_mask = int(step_masks[index])
             limited_mask, steer_override = limiter.apply(predicted_mask, frame_now)
             source, executed_mask, step_frames, control_events = (
                 scheduler.choose(frame_now, limited_mask, decision_frames)
@@ -416,7 +677,7 @@ def run(args) -> int:
                 "frame_end": after.get("frame"),
                 "step_frames": step_frames,
                 "predicted_mask": predicted_mask,
-                "predicted_label": class_labels[index],
+                "predicted_label": step_labels[index],
                 "requested_mask": case.action_mask if source == "perturbation" else limited_mask,
                 "executed_mask": executed_mask,
                 "executed_label": common.mask_label(executed_mask),
@@ -424,6 +685,32 @@ def run(args) -> int:
                 "confidence": float(confidence.item()),
                 **telemetry(after),
             }
+            if dual is not None:
+                row["active_policy"] = active_policy
+                row["policy_reason"] = policy_reason
+            if args.timing_probe:
+                # Observation only: the frame on which the new action was first
+                # effective in keysRead, and the frame of the screenshot that the
+                # decision was taken from.  Both stay unknown when the loaded
+                # Lua bridge does not report them.
+                effective = {"frame": None, "mask": None}
+                try:
+                    effective = reader.read_effective_frame()
+                except (RuntimeError, OSError, ValueError):
+                    # An older Lua bridge does not know the EFFECTIVE command.
+                    # The observation stays unknown instead of being guessed.
+                    effective = {"frame": None, "mask": None}
+                row["action_effective_frame"] = effective.get("frame")
+                row["action_effective_mask"] = effective.get("mask")
+                row["screenshot_frame"] = screenshot_frame
+                row["screenshot_frame_delta"] = (
+                    None if screenshot_frame is None
+                    else int(screenshot_frame) - int(frame_now)
+                )
+                row["action_effective_frame_delta"] = (
+                    None if effective.get("frame") is None
+                    else int(effective["frame"]) - int(frame_now)
+                )
             emit(row)
             finish_events = finish.update(after)
             post_step_observation = None
@@ -462,6 +749,9 @@ def run(args) -> int:
                     f"place={after.get('place')} time_raw={after.get('time')}",
                     flush=True,
                 )
+            cycle_ms = (time.perf_counter() - cycle_start) * 1000.0
+            cycle_total_ms += cycle_ms
+            max_cycle_ms = max(max_cycle_ms, cycle_ms)
             if finish.done:
                 end_reason = (
                     "official_finish_candidate" if finish.official
@@ -523,6 +813,36 @@ def run(args) -> int:
         "game_time_unit": calibration["game_time"]["unit"],
         "recovery": recovery.result() if recovery else None,
     }
+    if dual is not None:
+        if selector is not None:
+            policy_summary = selector.summary(common.FPS)
+        else:
+            policy_summary = {
+                "enabled": True,
+                "initial_policy": policy_selector.POLICY_RACING,
+                "final_policy": None,
+                "final_reason": "not_started",
+                "switches": 0,
+                "switch_reasons": {},
+                "racing_decisions": 0,
+                "recovery_decisions": 0,
+                "racing_seconds": 0.0,
+                "recovery_seconds": 0.0,
+                "stalled_events": 0,
+                "selector_frames": 0,
+                "frames_per_decision": None,
+            }
+        policy_summary.update({
+            "load_seconds": dual_load_seconds,
+            "mean_inference_ms": (
+                inference_total_ms / latency_decisions if latency_decisions else None
+            ),
+            "mean_decision_cycle_ms": (
+                cycle_total_ms / segments if segments else None
+            ),
+            "max_decision_cycle_ms": max_cycle_ms if segments else None,
+        })
+        summary["policy"] = policy_summary
     evaluation.write_json(run_dir / "summary.json", summary)
     build_reports([summary], run_dir)
     print(f"Evaluation output: {run_dir}", flush=True)
@@ -577,6 +897,12 @@ def main() -> int:
     status = 0
     _BATCH_ACTIVE = True
     try:
+        condition_by_path = {}
+        if args.state_manifest:
+            condition_by_path = {
+                str(Path(row["state_path"]).resolve()): row
+                for row in evaluation.load_state_conditions(args.state_manifest)
+            }
         for index, episode in enumerate(plan):
             episode_args = copy.copy(args)
             episode_args.run_id = f"{prefix}_{episode.episode_id}"
@@ -585,6 +911,12 @@ def main() -> int:
             episode_args.case_id = None
             if episode.state_path:
                 episode_args.state = episode.state_path
+            condition = condition_by_path.get(
+                str(Path(episode_args.state).resolve())
+            ) if episode_args.state else None
+            episode_args.expected_start_telemetry = (
+                None if condition is None else condition.get("telemetry")
+            )
             episode_args.condition_id = episode.condition_id
             _CASE_OVERRIDE = episode.case
             _CASE_OVERRIDE_SET = True
@@ -598,13 +930,16 @@ def main() -> int:
                 summaries.append(episode_dir)
                 print(f"resume: {episode_args.run_id} already complete", flush=True)
                 continue
+            # Every batch episode, including the first, must restore its
+            # declared state through Lua.  The former first-episode exception
+            # inherited --no-reset and silently evaluated the residual mGBA
+            # runtime instead of the manifest's first condition.
+            episode_args.no_reset = False
+            episode_args.auto_load_state = False
             if index:
-                # The Lua bridge stays connected; restore the embedded state
-                # through its LOAD command before each later episode.
+                # The Lua bridge stays connected after the first episode.
                 episode_args.launch_macos = False
-                episode_args.auto_load_state = False
                 episode_args.auto_load_lua = False
-                episode_args.no_reset = False
             status = run(episode_args)
             if (episode_dir / "summary.json").exists():
                 summaries.append(episode_dir)

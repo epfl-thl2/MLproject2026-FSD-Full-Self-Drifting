@@ -1,0 +1,62 @@
+{
+  "schema": "automation_selection_rules_v1",
+  "rule_version": "selection_rules_v1",
+  "frozen_before_training": true,
+  "decision_interval_frames": 4,
+  "action_masks": [1, 17, 33],
+  "observation_shape": [160, 240],
+  "race_admission": {
+    "require_started": true,
+    "invalid_termination_reasons": ["race_abandoned", "race_restarted"],
+    "uncertain_termination_reasons": ["race_ended_unspecified"],
+    "note": "Abandoned/restarted attempts keep raw data but are Invalid and unassigned; ambiguous exits are Uncertain and unassigned."
+  },
+  "generic": {
+    "require_frames_jsonl": true,
+    "require_screenshot": true,
+    "require_four_frame_window": true,
+    "require_action_window_consistency": true,
+    "require_legal_action": true,
+    "require_race_summary": true,
+    "require_frame_continuity": true
+  },
+  "track_registry": {
+    "Peach Circuit": {
+      "track_ids": [35],
+      "checkpoint_span": 29,
+      "drivable_terrain": [0, 1, 2],
+      "abnormal_terrain": [3, 4],
+      "forward_values": [0, 8],
+      "wrong_way_values": [16, 24],
+      "low_speed_threshold": 100,
+      "start_grace_frames": 180,
+      "recovery_window_frames": 480,
+      "stable_recovery_frames": 120,
+      "recovery_progress_units": 1,
+      "calibration_status": "verified",
+      "role": "racing",
+      "evidence": "Stage 5.4 / Stage 6 Peach calibration and frozen protocol"
+    },
+    "Riverside Park": {
+      "track_ids": [23],
+      "checkpoint_span": 49,
+      "calibration_status": "uncalibrated",
+      "role": "collection_only",
+      "evidence": "Reference checkpoint span table; stale track=35 resolved to span 49 in Stage 5.4"
+    }
+  },
+  "span_to_track_id": {
+    "29": 35,
+    "49": 23
+  },
+  "sealed_manifests": [
+    "Project2/SupervisedLearning/stage6/data/dataset_manifest.json",
+    "Project2/SupervisedLearning/stage6/peach_racing/dataset_manifest.json"
+  ],
+  "split_policy": {
+    "confirmed_verified_default": "train",
+    "uncalibrated_default": "unassigned",
+    "uncertain_default": "unassigned",
+    "note": "Validation/test sources found in sealed manifests are never reassigned to train by automation."
+  }
+}

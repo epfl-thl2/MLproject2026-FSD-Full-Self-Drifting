@@ -1,0 +1,83 @@
+{
+  "schema": "baseline_perturbation_cases_v1",
+  "notes": {
+    "status": "stage_1_4_frozen_baseline_cases",
+    "parent_condition": "standard_state_controlled_derivatives_v1",
+    "trigger": "frame offset from the restored condition; live lap/cp identifies the observed road section",
+    "splits": "6 tuning"
+  },
+  "cases": [
+    {
+      "case_id": "tune_release_18_f1200",
+      "description": "Tuning release",
+      "action_mask": 0,
+      "duration_frames": 18,
+      "trigger_after_frames": 1200,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_left_a_24_f3600",
+      "description": "Tuning A+Left",
+      "action_mask": 33,
+      "duration_frames": 24,
+      "trigger_after_frames": 3600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_right_a_24_f6600",
+      "description": "Tuning A+Right",
+      "action_mask": 17,
+      "duration_frames": 24,
+      "trigger_after_frames": 6600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_left_only_30_f9000",
+      "description": "Tuning left-only",
+      "action_mask": 32,
+      "duration_frames": 30,
+      "trigger_after_frames": 9000,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_right_only_30_f12600",
+      "description": "Tuning right-only",
+      "action_mask": 16,
+      "duration_frames": 30,
+      "trigger_after_frames": 12600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    },
+    {
+      "case_id": "tune_release_45_f15000",
+      "description": "Tuning long release",
+      "action_mask": 0,
+      "duration_frames": 45,
+      "trigger_after_frames": 15000,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "tuning"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "automation_track_provenance_v1",
+  "config_version": "track_provenance_v1",
+  "note": "Map certifications for historical NPZ files that predate the explicit tracks field. Certification is read-only; historical NPZ files are never modified.",
+  "certified_npz": {
+    "93f9ff05cac087ccc935fdf225411322ac18dfae42d754548a41f172b93bcde8": {
+      "path": "Project2/SupervisedLearning/stage6/data/legacy_train_1947.npz",
+      "track": "Peach Circuit",
+      "status": "certified_prior_audit",
+      "evidence": [
+        "Prior map audit: representative screenshots, shared start state and collection environment identified this source as Peach Circuit.",
+        "Project2/SupervisedLearning/stage4/PLAN.md:9 lists demonstrations/collect_racing_20261202_220618.npz as the original demonstration.",
+        "Project2/SupervisedLearning/stage4/FINAL_REPORT.md:11 records the same source.",
+        "Project2/SupervisedLearning/stage5_6/CANDIDATE_DATA_STATS.json:58-63 defines the 1947-sample Stage 6 train subset from the Stage 4 split.",
+        "Project2/SupervisedLearning/stage6/data/dataset_manifest.json:66-80 records this NPZ SHA and composition: original_demonstration 592, controlled_recovery 767, policy_correction 588."
+      ],
+      "preserve_categories": ["base_driving", "recovery", "policy_correction"],
+      "historical_npz_modified": false
+    }
+  }
+}

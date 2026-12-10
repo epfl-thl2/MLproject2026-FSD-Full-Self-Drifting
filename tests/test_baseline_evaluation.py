@@ -9,7 +9,7 @@ from pathlib import Path
 SUPERVISED = Path(__file__).resolve().parents[1] / "Project2" / "SupervisedLearning"
 sys.path.insert(0, str(SUPERVISED))
 
-from src import common, eval_states, evaluation  # noqa: E402
+from src import baseline_eval, common, eval_states, evaluation  # noqa: E402
 
 
 def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
@@ -27,6 +27,24 @@ def state(frame, lap=0, cp=0, place=5, game_time=100, race_state=113,
 
 
 class FinishTrackerTests(unittest.TestCase):
+    def test_start_telemetry_validation_accepts_small_runtime_drift(self):
+        expected = state(100, game_time=1000, race_state=113, terrain=4)
+        actual = state(112, game_time=1015, race_state=113, terrain=4)
+        actual["speed"] = 390
+        expected["speed"] = 408
+        result = baseline_eval.validate_expected_start_telemetry(actual, expected)
+        self.assertEqual(result["status"], "passed")
+
+    def test_start_telemetry_validation_rejects_residual_race_state(self):
+        expected = state(100, lap=0, cp=0, game_time=1000,
+                         race_state=113, backwards=0, terrain=4)
+        actual = state(5000, lap=2, cp=28, game_time=25000,
+                       race_state=81, backwards=24, terrain=4)
+        result = baseline_eval.validate_expected_start_telemetry(actual, expected)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("lap", {row["field"] for row in result["mismatches"]})
+        self.assertIn("frame", {row["field"] for row in result["mismatches"]})
+
     def test_default_state_prefers_newer_mgba_slot_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

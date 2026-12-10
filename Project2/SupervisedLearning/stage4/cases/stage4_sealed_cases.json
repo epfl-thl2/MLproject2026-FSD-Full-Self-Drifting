@@ -1,0 +1,83 @@
+{
+  "schema": "baseline_perturbation_cases_v1",
+  "notes": {
+    "status": "stage_1_4_frozen_baseline_cases",
+    "parent_condition": "standard_state_controlled_derivatives_v1",
+    "trigger": "frame offset from the restored condition; live lap/cp identifies the observed road section",
+    "splits": "6 sealed_test"
+  },
+  "cases": [
+    {
+      "case_id": "test_left_a_18_f2100",
+      "description": "Sealed A+Left",
+      "action_mask": 33,
+      "duration_frames": 18,
+      "trigger_after_frames": 2100,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    },
+    {
+      "case_id": "test_right_a_18_f5400",
+      "description": "Sealed A+Right",
+      "action_mask": 17,
+      "duration_frames": 18,
+      "trigger_after_frames": 5400,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    },
+    {
+      "case_id": "test_release_30_f7800",
+      "description": "Sealed release",
+      "action_mask": 0,
+      "duration_frames": 30,
+      "trigger_after_frames": 7800,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    },
+    {
+      "case_id": "test_left_only_45_f11400",
+      "description": "Sealed long left-only",
+      "action_mask": 32,
+      "duration_frames": 45,
+      "trigger_after_frames": 11400,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    },
+    {
+      "case_id": "test_right_only_45_f13800",
+      "description": "Sealed long right-only",
+      "action_mask": 16,
+      "duration_frames": 45,
+      "trigger_after_frames": 13800,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    },
+    {
+      "case_id": "test_right_a_45_f16800",
+      "description": "Sealed strong A+Right",
+      "action_mask": 17,
+      "duration_frames": 45,
+      "trigger_after_frames": 16800,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "sealed_test"
+    }
+  ]
+}

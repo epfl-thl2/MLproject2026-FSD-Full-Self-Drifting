@@ -1,0 +1,155 @@
+{
+  "schema": "baseline_perturbation_cases_v1",
+  "notes": {
+    "status": "stage_1_4_frozen_baseline_cases",
+    "parent_condition": "standard_state_controlled_derivatives_v1",
+    "trigger": "frame offset from the restored condition; live lap/cp identifies the observed road section",
+    "splits": "12 training_candidate independent regression"
+  },
+  "cases": [
+    {
+      "case_id": "train_left_a_06_f0300",
+      "description": "A+Left, early section",
+      "action_mask": 33,
+      "duration_frames": 6,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_right_a_06_f0900",
+      "description": "A+Right, early section",
+      "action_mask": 17,
+      "duration_frames": 6,
+      "trigger_after_frames": 900,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_release_12_f1500",
+      "description": "Release controls",
+      "action_mask": 0,
+      "duration_frames": 12,
+      "trigger_after_frames": 1500,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_left_only_12_f2400",
+      "description": "Left without acceleration",
+      "action_mask": 32,
+      "duration_frames": 12,
+      "trigger_after_frames": 2400,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_right_only_12_f3300",
+      "description": "Right without acceleration",
+      "action_mask": 16,
+      "duration_frames": 12,
+      "trigger_after_frames": 3300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_left_a_18_f4200",
+      "description": "A+Left, medium duration",
+      "action_mask": 33,
+      "duration_frames": 18,
+      "trigger_after_frames": 4200,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_right_a_18_f5100",
+      "description": "A+Right, medium duration",
+      "action_mask": 17,
+      "duration_frames": 18,
+      "trigger_after_frames": 5100,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_release_24_f6000",
+      "description": "Longer release",
+      "action_mask": 0,
+      "duration_frames": 24,
+      "trigger_after_frames": 6000,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_left_only_24_f7200",
+      "description": "Left-only, longer duration",
+      "action_mask": 32,
+      "duration_frames": 24,
+      "trigger_after_frames": 7200,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_right_only_24_f8400",
+      "description": "Right-only, longer duration",
+      "action_mask": 16,
+      "duration_frames": 24,
+      "trigger_after_frames": 8400,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_left_a_30_f9600",
+      "description": "A+Left, strong duration",
+      "action_mask": 33,
+      "duration_frames": 30,
+      "trigger_after_frames": 9600,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    },
+    {
+      "case_id": "train_right_a_30_f10800",
+      "description": "A+Right, strong duration",
+      "action_mask": 17,
+      "duration_frames": 30,
+      "trigger_after_frames": 10800,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null,
+      "split": "training_candidate"
+    }
+  ]
+}

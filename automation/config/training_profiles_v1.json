@@ -1,0 +1,75 @@
+{
+  "schema": "automation_training_profiles_v1",
+  "config_version": "training_profiles_v1",
+  "champion": {
+    "model_id": "stage4_combined",
+    "checkpoint": "Project2/SupervisedLearning/checkpoints/bc_stage4_combined.pt",
+    "sha256": "20fd665ab1966ba9f6b1667c08c6b8eeca7e09493b05c6e820661bc44e9f3fc2"
+  },
+  "profiles": {
+    "single_track_v1": {
+      "resume": "champion",
+      "epochs": 6,
+      "learning_rate": 0.0002,
+      "batch_size": 64,
+      "weight_decay": 0.0001,
+      "features_dim": 512,
+      "dropout": 0.05,
+      "seed": 2026,
+      "device": "auto",
+      "freeze_features": false,
+      "balanced": true,
+      "num_workers": 0,
+      "correction_repeat": 2,
+      "keep_epoch_checkpoints": true,
+      "default_replay": [
+        "Project2/SupervisedLearning/stage6/data/legacy_train_1947.npz",
+        "Project2/SupervisedLearning/stage6/peach_racing/peach_racing_train_pool.npz"
+      ],
+      "sampling_repeats": {},
+      "note": "Incremental fine-tuning from Champion using one explicitly selected track plus certified historical replay. Hyper-parameters mirror the validated Stage 4 Combined recipe (resume, LR 2e-4, 6 epochs, batch 64, --correction-repeat 2, seed 2026); every epoch checkpoint is retained so the selection can be re-scored on the independent validation split."
+    },
+    "multi_track_v1": {
+      "resume": "champion",
+      "epochs": 6,
+      "learning_rate": 0.0002,
+      "batch_size": 64,
+      "weight_decay": 0.0001,
+      "features_dim": 512,
+      "dropout": 0.05,
+      "seed": 2026,
+      "device": "auto",
+      "freeze_features": false,
+      "balanced": true,
+      "num_workers": 0,
+      "correction_repeat": 2,
+      "keep_epoch_checkpoints": true,
+      "requires_explicit_tracks": true,
+      "default_disabled": true,
+      "note": "Available by explicit configuration only; never auto-selected by the pipeline."
+    },
+    "full_replay_v1": {
+      "resume": "champion",
+      "epochs": 6,
+      "learning_rate": 0.0002,
+      "batch_size": 64,
+      "weight_decay": 0.0001,
+      "features_dim": 512,
+      "dropout": 0.05,
+      "seed": 2026,
+      "device": "auto",
+      "freeze_features": false,
+      "balanced": true,
+      "num_workers": 0,
+      "correction_repeat": 2,
+      "keep_epoch_checkpoints": true,
+      "default_replay": [
+        "Project2/SupervisedLearning/stage6/data/legacy_train_1947.npz",
+        "Project2/SupervisedLearning/stage6/peach_racing/peach_racing_train_pool.npz"
+      ],
+      "sampling_repeats": {},
+      "note": "Champion-era valid history plus new data; replay sources must be declared explicitly."
+    }
+  },
+  "default_profile": "single_track_v1"
+}

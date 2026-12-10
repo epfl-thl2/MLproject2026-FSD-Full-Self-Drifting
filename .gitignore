@@ -53,3 +53,6 @@ Project2/ReinforceLearning/src/state_reader.lua
 # Stage 3 local integration artifacts (never training or source data)
 Project2/SupervisedLearning/stage3/integration_test/
 Project2/SupervisedLearning/stage3b/integration_test/output/
+
+# Stage 5.2 environment integration artifacts (audit only, never training)
+Project2/SupervisedLearning/stage5_2/integration_output/

@@ -75,6 +75,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--correction-repeat", type=int, default=1,
         help="Repeat targeted correction/recovery runs N times in training",
     )
+    parser.add_argument(
+        "--keep-epoch-checkpoints", action="store_true",
+        help="Persist every epoch checkpoint next to the output for later re-scoring",
+    )
     return parser
 
 
@@ -666,6 +670,23 @@ def train(args) -> int:
             f"({elapsed:.1f}s)",
             flush=True,
         )
+        if args.keep_epoch_checkpoints:
+            epoch_path = output.with_name(
+                f"{output.stem}_epoch{epoch:02d}{output.suffix}"
+            )
+            epoch_checkpoint = model.build_checkpoint(
+                network,
+                class_masks,
+                training_config,
+                {"best": best_metrics, "history": history},
+                split_info,
+            )
+            epoch_checkpoint["model_state"] = {
+                key: value.detach().cpu()
+                for key, value in network.state_dict().items()
+            }
+            model.save_checkpoint(epoch_path, epoch_checkpoint)
+            print(f"Saved epoch checkpoint: {epoch_path}", flush=True)
 
     if best_state is None:
         print("Training produced no checkpoint.", flush=True)

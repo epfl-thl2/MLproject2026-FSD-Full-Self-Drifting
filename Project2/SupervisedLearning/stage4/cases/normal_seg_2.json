@@ -1,0 +1,123 @@
+{
+  "schema": "baseline_eval_state_manifest_v1",
+  "base_state": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/mgba_start.state",
+  "base_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+  "condition_count": 5,
+  "conditions": [
+    {
+      "condition_id": "start_delay_030",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/eval_states/start_delay_030.state",
+      "sha256": "46c2d17e1974333b5196c8b6cee11087e1d1fb2f9b793300b9ff3d6e59f17770",
+      "parent_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+      "parent_group": "standard_state_controlled_derivatives_v1",
+      "independence": "controlled_derivative_not_independent_random_race",
+      "release_delay_frames": 30,
+      "scripted_acceleration_frames": 270,
+      "takeover_target_frames": 300,
+      "telemetry": {
+        "speed": 604,
+        "lap": 0,
+        "cp": 0,
+        "place": 7,
+        "time": 2910,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 4,
+        "frame": 35246
+      },
+      "split": "training_candidate"
+    },
+    {
+      "condition_id": "start_delay_033",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/eval_states/start_delay_033.state",
+      "sha256": "7ec7c97ebf54d75fb65a5dd3a101a8800343e987702cb3ad52b5b4f0701cbf22",
+      "parent_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+      "parent_group": "standard_state_controlled_derivatives_v1",
+      "independence": "controlled_derivative_not_independent_random_race",
+      "release_delay_frames": 33,
+      "scripted_acceleration_frames": 267,
+      "takeover_target_frames": 300,
+      "telemetry": {
+        "speed": 652,
+        "lap": 0,
+        "cp": 0,
+        "place": 7,
+        "time": 2910,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 4,
+        "frame": 35246
+      },
+      "split": "training_candidate"
+    },
+    {
+      "condition_id": "start_delay_036",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/eval_states/start_delay_036.state",
+      "sha256": "ba81c2e5cce55a372948c40db6904d72cd13bdfa724bf2db4cd3169d8df85994",
+      "parent_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+      "parent_group": "standard_state_controlled_derivatives_v1",
+      "independence": "controlled_derivative_not_independent_random_race",
+      "release_delay_frames": 36,
+      "scripted_acceleration_frames": 264,
+      "takeover_target_frames": 300,
+      "telemetry": {
+        "speed": 706,
+        "lap": 0,
+        "cp": 0,
+        "place": 7,
+        "time": 2905,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 4,
+        "frame": 35243
+      },
+      "split": "tuning"
+    },
+    {
+      "condition_id": "start_delay_039",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/eval_states/start_delay_039.state",
+      "sha256": "16ec0d4e850756790ed510b279c4602a53f705fb7ecf775d57094ba158428067",
+      "parent_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+      "parent_group": "standard_state_controlled_derivatives_v1",
+      "independence": "controlled_derivative_not_independent_random_race",
+      "release_delay_frames": 39,
+      "scripted_acceleration_frames": 261,
+      "takeover_target_frames": 300,
+      "telemetry": {
+        "speed": 744,
+        "lap": 0,
+        "cp": 0,
+        "place": 7,
+        "time": 2908,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 4,
+        "frame": 35245
+      },
+      "split": "tuning"
+    },
+    {
+      "condition_id": "start_delay_042",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/eval_states/start_delay_042.state",
+      "sha256": "0a4d6a93b5d6ce4e4b7ead8b5eefde3bd9ec5478d26dadb09912253681fdd4fa",
+      "parent_state_sha256": "8ebd91a026650a375cc3270957315370954ad09f9c3e9a04957f83745c83b836",
+      "parent_group": "standard_state_controlled_derivatives_v1",
+      "independence": "controlled_derivative_not_independent_random_race",
+      "release_delay_frames": 42,
+      "scripted_acceleration_frames": 258,
+      "takeover_target_frames": 300,
+      "telemetry": {
+        "speed": 760,
+        "lap": 0,
+        "cp": 0,
+        "place": 7,
+        "time": 2908,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 4,
+        "frame": 35245
+      },
+      "split": "tuning"
+    }
+  ]
+}

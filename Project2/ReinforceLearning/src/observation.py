@@ -385,6 +385,95 @@ class ObservationReader:
                 continue
             raise ValueError(f"Unexpected mGBA response: {text}")
 
+    @staticmethod
+    def _atomic_path(path):
+        """Reject delimiters that would break the tab-separated Lua command."""
+        text = str(Path(path).resolve())
+        if any(character in text for character in ("\n", "\r", "\t")):
+            raise ValueError("Atomic command paths must not contain tabs or newlines")
+        return text
+
+    def _send_atomic_line(self, build):
+        self.request_id += 1
+        request = self.request_id
+        self.client.sendall(build(request).encode("utf-8"))
+        return request
+
+    def _receive_atomic(self, request, command):
+        state = self._receive(request)
+        acknowledgement = self._receive(request)
+        if acknowledgement.get("command") != command:
+            raise RuntimeError(
+                f"Unexpected atomic acknowledgement: {acknowledgement.get('command')}"
+            )
+        if state["generation"] != acknowledgement["generation"]:
+            raise RuntimeError("mGBA reset during an atomic command")
+        return state, acknowledgement
+
+    def atomic_capture(self, state_path, shot_path):
+        """Save state, screenshot and telemetry in one Lua frame callback."""
+        state = self._atomic_path(state_path)
+        shot = self._atomic_path(shot_path)
+        request = self._send_atomic_line(
+            lambda rid: f"ATOMIC_CAPTURE\t{rid}\t{shot}\t{state}\n"
+        )
+        return self._receive_atomic(request, "ATOMIC_CAPTURE")
+
+    def atomic_load(self, state_path, mask, hold_frames, shot_path):
+        """Load state, arm a key hold and capture telemetry in one callback."""
+        state = self._atomic_path(state_path)
+        shot = self._atomic_path(shot_path)
+        request = self._send_atomic_line(
+            lambda rid: (
+                f"ATOMIC_LOAD\t{rid}\t{int(mask)}\t{int(hold_frames)}\t{shot}\t{state}\n"
+            )
+        )
+        return self._receive_atomic(request, "ATOMIC_LOAD")
+
+    def atomic_step(self, start_frame, frames, mask, shot_path):
+        """Arm one exact-frame action; fail loudly if Python missed the boundary."""
+        shot = self._atomic_path(shot_path)
+        start_frame = int(start_frame)
+        frames = int(frames)
+        request = self._send_atomic_line(
+            lambda rid: (
+                f"ATOMIC_STEP\t{rid}\t{start_frame}\t{frames}\t{int(mask)}\t{shot}\n"
+            )
+        )
+        started = self._receive(request)
+        if started.get("command") != "ATOMIC_STEP":
+            raise RuntimeError(f"Atomic step did not arm: {started}")
+        state, acknowledgement = self._receive_atomic(request, "ATOMIC_STEP")
+        armed_frame = int(state["frame"]) - frames
+        return state, acknowledgement, armed_frame
+
+    def atomic_sequence(self, state_path, result_path, shot_dir, actions,
+                        initial_mask=0):
+        """Run exact-frame actions inside Lua, independent of Python timing."""
+        state = self._atomic_path(state_path)
+        result = self._atomic_path(result_path)
+        directory = self._atomic_path(shot_dir)
+        encoded = ",".join(
+            f"{int(mask)}:{int(frames)}" for mask, frames in actions
+        )
+        if not encoded:
+            raise ValueError("atomic_sequence requires at least one action")
+        request = self._send_atomic_line(
+            lambda rid: (
+                f"ATOMIC_SEQUENCE\t{rid}\t{state}\t{result}\t{directory}\t"
+                f"{int(initial_mask)}\t{encoded}\n"
+            )
+        )
+        started = self._receive(request)
+        finished = self._receive(request)
+        if started.get("command") != "ATOMIC_SEQUENCE":
+            raise RuntimeError(f"Atomic sequence did not start: {started}")
+        if finished.get("command") != "ATOMIC_SEQUENCE_DONE":
+            raise RuntimeError(f"Atomic sequence did not finish: {finished}")
+        if started["generation"] != finished["generation"]:
+            raise RuntimeError("mGBA reset during an atomic sequence")
+        return started, finished
+
     def read(self):
         """Request one decoded telemetry snapshot, reconnecting if the bridge drops.
 
@@ -539,6 +628,66 @@ class ObservationReader:
             time.sleep(0.005)
         raise TimeoutError("mGBA acknowledged SHOT but did not update the screenshot")
 
+    @staticmethod
+    def screenshot_frame(response):
+        """Emulator frame that produced a screenshot, or None if unknown.
+
+        The Lua bridge appends the frame to the SHOT acknowledgement.  A bridge
+        that was loaded from an older script answers without the frame; the
+        value is then reported as unknown instead of being guessed.
+        """
+        payload = str((response or {}).get("payload", ""))
+        try:
+            return int(payload)
+        except ValueError:
+            return None
+
+    def read_effective_frame(self):
+        """Frame on which the last step keys were first applied by keysRead.
+
+        Returns ``{"frame": int | None, "mask": int | None}``.  The values are
+        observations only: the reader never changes the control flow because of
+        this query.
+        """
+        response = self._receive(self._send("EFFECTIVE"))
+        payload = str(response.get("payload", ""))
+        frame_text, _, mask_text = payload.partition(":")
+        try:
+            frame = int(frame_text)
+        except ValueError:
+            frame = None
+        try:
+            mask = int(mask_text)
+        except ValueError:
+            mask = None
+        return {"frame": frame, "mask": mask}
+
+    def wait_for_screenshot(self, path, previous_mtime_ns=0, timeout=None):
+        """Wait for a screenshot written by an atomic Lua command."""
+        path = Path(path)
+        deadline = time.monotonic() + float(timeout or self.timeout)
+        while time.monotonic() < deadline:
+            if path.exists() and path.stat().st_mtime_ns != previous_mtime_ns:
+                return path
+            time.sleep(0.005)
+        raise TimeoutError(f"mGBA did not update atomic screenshot {path}")
+
+    def capture_rgb_from(self, path, previous_mtime_ns=0):
+        """Read a native screenshot produced by an atomic Lua command."""
+        path = self.wait_for_screenshot(path, previous_mtime_ns)
+        try:
+            from PIL import Image
+        except ImportError as error:
+            raise RuntimeError("Pillow is required to read mGBA screenshots") from error
+        with Image.open(path) as image:
+            return np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+
+    def capture_gray_from(self, path, size=config.FRAME_SIZE, previous_mtime_ns=0):
+        """Read and normalize an atomic screenshot with the shared pipeline."""
+        return resize_nearest(
+            rgb_to_gray(self.capture_rgb_from(path, previous_mtime_ns)), size
+        )
+
     def capture_rgb(self):
         """Return the native mGBA frame as an RGB array."""
         self.read_screenshot()
@@ -552,6 +701,24 @@ class ObservationReader:
     def capture_gray(self, size=config.FRAME_SIZE):
         """Return a resized grayscale observation from the native mGBA frame."""
         return resize_nearest(rgb_to_gray(self.capture_rgb()), size)
+
+    def capture_gray_timed(self, size=config.FRAME_SIZE):
+        """Return the observation together with the frame that produced it.
+
+        The screenshot frame is an observation only; the capture path and the
+        control flow are identical to :meth:`capture_gray`.
+        """
+        response = self.read_screenshot()
+        try:
+            from PIL import Image
+        except ImportError as error:
+            raise RuntimeError("Pillow is required to read mGBA screenshots") from error
+        with Image.open(self.screenshot_path) as image:
+            rgb = np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+        return (
+            resize_nearest(rgb_to_gray(rgb), size),
+            self.screenshot_frame(response),
+        )
 
     def close(self):
         for connection in (self.client, self.server):
@@ -987,6 +1154,9 @@ if initialStatePath then
 end
 
 local bridge = {generation = 0, input = "", output = "", offset = 1, retry_errors = 0}
+bridge.sequence = nil
+bridge.actionQueue = nil
+bridge.exact = nil
 MKSC_reader = bridge
 
 function bridge.stop()
@@ -1001,6 +1171,10 @@ function bridge.stop()
     bridge.server = nil
     bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
     bridge.releaseStepKeys = false
+    if bridge.sequence then
+        pcall(function() bridge.sequence.file:close() end)
+    end
+    bridge.sequence, bridge.actionQueue, bridge.exact = nil, nil, nil
 end
 
 local function fail(message)
@@ -1010,6 +1184,10 @@ local function fail(message)
     pcall(function() emu:setKeys(0) end)
     bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
     bridge.releaseStepKeys = false
+    if bridge.sequence then
+        pcall(function() bridge.sequence.file:close() end)
+    end
+    bridge.sequence, bridge.actionQueue, bridge.exact = nil, nil, nil
     bridge.input, bridge.output, bridge.offset = "", "", 1
     bridge.retry_errors = 0
     if bridge.server then
@@ -1040,6 +1218,93 @@ local function respond(line)
     bridge.output, bridge.offset = line .. "\\n", 1
 end
 
+-- emu:currentFrame() can still report the pre-LOAD frame inside the callback
+-- that issued LOAD.  The telemetry frame in snapshot() is already restored.
+local function snapshot_frame(line)
+    return tonumber(line:match("^MKSC1\t[^\t]+\t[^\t]+\t[^\t]+\t(%d+)"))
+end
+
+-- Atomic replies carry the telemetry snapshot and its acknowledgement in one
+-- output buffer, so Python never needs another READ round trip after LOAD.
+local function respond_atomic(request, command)
+    local frame = tostring(emu:currentFrame())
+    local keys = tostring(emu:getKeys())
+    bridge.output, bridge.offset = snapshot(request)
+        .. "MKSC_ACK " .. request .. " " .. command .. " " .. bridge.generation
+        .. " " .. frame .. " " .. keys .. "\\n", 1
+end
+
+local function sequence_shot_path(sequence, index)
+    return sequence.shotDir .. "/seq_" .. sequence.request .. "_" .. index .. ".png"
+end
+
+local function write_sequence_boundary(sequence, index, target)
+    local frame = emu:currentFrame()
+    local shot = sequence_shot_path(sequence, index)
+    pcall(function() emu:screenshot(shot) end)
+    sequence.file:write(snapshot(sequence.request))
+    sequence.file:write(string.format(
+        '{"schema":"stage5_atomic_boundary_v1","request":%d,"index":%d,'
+        .. '"scheduled_frame":%d,"observed_frame":%d,"frame_overshoot":%d,'
+        .. '"shot":"%s"}\\n',
+        sequence.request, index, target, frame, frame - target, shot
+    ))
+    sequence.file:flush()
+end
+
+local function sequence_tick()
+    local sequence = bridge.sequence
+    if not sequence or bridge.output ~= "" then return false end
+    local frame = emu:currentFrame()
+    if not sequence.startFrame then
+        sequence.startFrame = frame
+        sequence.targets = {}
+        local cumulative = 0
+        for _, action in ipairs(sequence.actions) do
+            cumulative = cumulative + action.frames
+            sequence.targets[#sequence.targets + 1] = sequence.startFrame + cumulative
+        end
+        write_sequence_boundary(sequence, 0, sequence.startFrame)
+        sequence.index = 1
+        return true
+    end
+    local target = sequence.targets[sequence.index]
+    if not target or frame < target then return false end
+    write_sequence_boundary(sequence, sequence.index, target)
+    sequence.index = sequence.index + 1
+    if sequence.index > #sequence.targets then
+        pcall(function() sequence.file:close() end)
+        bridge.sequence = nil
+        bridge.actionQueue = nil
+        respond("MKSC_ACK " .. sequence.request .. " ATOMIC_SEQUENCE_DONE "
+            .. bridge.generation .. " " .. tostring(frame))
+    end
+    return true
+end
+
+local function exact_tick()
+    local job = bridge.exact
+    if not job or bridge.output ~= "" then return false end
+    local frame = emu:currentFrame()
+    if not job.target then
+        -- Closed-loop model inference legitimately costs several emulator
+        -- frames.  Keep the action window exact from the arming callback and
+        -- report the lag; only reject an unbounded miss.
+        if frame > job.start + 300 then
+            bridge.exact = nil
+            respond("MKSC_ERR " .. job.request .. " atomic_step_missed")
+            return true
+        end
+        job.target = frame + job.frames
+        return false
+    end
+    if frame < job.target then return false end
+    pcall(function() emu:screenshot(job.shot) end)
+    respond_atomic(job.request, "ATOMIC_STEP")
+    bridge.exact = nil
+    return true
+end
+
 -- Only AGAIN is a documented would-block result. unknown error/unsupported
 -- can indicate an invalid/reused descriptor; do not silently spin on them.
 local function retryable_socket_error(err)
@@ -1057,6 +1322,111 @@ local function note_socket_success()
 end
 
 local function handle(command)
+    local captureRequest, captureShot, captureState = command:match(
+        "^ATOMIC_CAPTURE\t(%d+)\t([^\t]+)\t(.+)$"
+    )
+    if captureRequest then
+        local okSaved, saved = pcall(function() return emu:saveStateFile(captureState) end)
+        if not okSaved or not saved then
+            respond("MKSC_ERR " .. captureRequest .. " atomic_capture_save_failed")
+            return
+        end
+        pcall(function() emu:screenshot(captureShot) end)
+        respond_atomic(captureRequest, "ATOMIC_CAPTURE")
+        return
+    end
+    local loadRequest, loadMask, loadHold, loadShot, loadState = command:match(
+        "^ATOMIC_LOAD\t(%d+)\t(%d+)\t(%d+)\t([^\t]+)\t(.+)$"
+    )
+    if loadRequest then
+        local okLoaded, loaded = pcall(function() return emu:loadStateFile(loadState) end)
+        if not okLoaded or not loaded then
+            respond("MKSC_ERR " .. loadRequest .. " atomic_load_failed")
+            return
+        end
+        bridge.stepKeys = tonumber(loadMask)
+        bridge.stepFramesRemaining = tonumber(loadHold)
+        bridge.releaseStepKeys = false
+        -- The external key mask is not part of the savestate; make the
+        -- restored frame's reported keys deterministic before capturing it.
+        pcall(function() emu:setKeys(bridge.stepKeys) end)
+        pcall(function() emu:screenshot(loadShot) end)
+        respond_atomic(loadRequest, "ATOMIC_LOAD")
+        return
+    end
+    local stepRequest, stepStart, stepFrames, stepMask, stepShot = command:match(
+        "^ATOMIC_STEP\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t([^\t]+)$"
+    )
+    if stepRequest then
+        local frames = tonumber(stepFrames)
+        local start = tonumber(stepStart)
+        if not frames or frames < 1 or frames > 360 then
+            respond("MKSC_ERR " .. stepRequest .. " atomic_step_invalid_frames")
+            return
+        end
+        bridge.stepKeys = tonumber(stepMask)
+        bridge.stepFramesRemaining = frames
+        bridge.releaseStepKeys = false
+        -- The exact arming frame is taken on the next callback, when
+        -- emu:currentFrame() has caught up with the restored emulator state.
+        bridge.exact = {
+            request = tonumber(stepRequest), target = nil, start = start,
+            frames = frames, shot = stepShot,
+        }
+        respond("MKSC_ACK " .. stepRequest .. " ATOMIC_STEP "
+            .. bridge.generation .. " 0")
+        return
+    end
+    local sequenceRequest, sequenceState, sequenceResult, sequenceDir,
+        sequenceInitialMask, sequenceActions = command:match(
+        "^ATOMIC_SEQUENCE\t(%d+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t(%d+)\t(.+)$"
+    )
+    if sequenceRequest then
+        local okLoaded, loaded = pcall(function() return emu:loadStateFile(sequenceState) end)
+        if not okLoaded or not loaded then
+            respond("MKSC_ERR " .. sequenceRequest .. " atomic_sequence_load_failed")
+            return
+        end
+        pcall(function() emu:setKeys(tonumber(sequenceInitialMask)) end)
+        local file, openError = io.open(sequenceResult, "w")
+        if not file then
+            respond("MKSC_ERR " .. sequenceRequest .. " atomic_sequence_open_failed")
+            return
+        end
+        local actions = {}
+        for mask, frames in string.gmatch(sequenceActions, "(%d+):(%d+),?") do
+            local count = tonumber(frames)
+            if not count or count < 1 then
+                pcall(function() file:close() end)
+                respond("MKSC_ERR " .. sequenceRequest .. " atomic_sequence_bad_action")
+                return
+            end
+            actions[#actions + 1] = {mask = tonumber(mask), frames = count}
+        end
+        if #actions == 0 then
+            pcall(function() file:close() end)
+            respond("MKSC_ERR " .. sequenceRequest .. " atomic_sequence_no_actions")
+            return
+        end
+        -- emu:currentFrame() is stale inside the LOAD callback, so the real
+        -- start frame and target list are established on the next frame.
+        local sequence = {
+            request = tonumber(sequenceRequest), file = file,
+            shotDir = sequenceDir, actions = actions, targets = nil,
+            index = 0, startFrame = nil,
+        }
+        bridge.stepKeys = actions[1].mask
+        bridge.stepFramesRemaining = actions[1].frames
+        bridge.releaseStepKeys = false
+        bridge.actionQueue = {}
+        for index = 2, #actions do
+            bridge.actionQueue[index - 1] = actions[index]
+        end
+        bridge.sequence = sequence
+        respond("MKSC_ACK " .. sequenceRequest .. " ATOMIC_SEQUENCE "
+            .. bridge.generation .. " 0 " .. #actions)
+        return
+    end
     local pathOp, pathRequest, requestedPath = command:match(
         "^(%u+_PATH)%s+(%d+)%s+(.+)$"
     )
@@ -1133,10 +1503,20 @@ local function handle(command)
     elseif op == "SHOT" then
         local ok = pcall(function() emu:screenshot(screenshotPath) end)
         if ok then
-            respond("MKSC_ACK " .. request .. " SHOT " .. bridge.generation)
+            -- The frame is appended as an observation only.  It does not change
+            -- the command, the timing or the screenshot itself.
+            local okFrame, shotFrame = pcall(function() return emu:currentFrame() end)
+            respond("MKSC_ACK " .. request .. " SHOT " .. bridge.generation
+                .. " " .. tostring(okFrame and shotFrame or -1))
         else
             respond("MKSC_ERR " .. request .. " screenshot_failed")
         end
+    elseif op == "EFFECTIVE" then
+        -- Reports when the last step keys were first applied by keysRead and
+        -- which mask was applied.  Observation only, no control flow change.
+        respond("MKSC_ACK " .. request .. " EFFECTIVE " .. bridge.generation
+            .. " " .. tostring(bridge.appliedFrame or -1)
+            .. ":" .. tostring(bridge.appliedMask or -1))
     else
         respond("MKSC_ERR " .. request .. " unknown_command")
     end
@@ -1202,6 +1582,7 @@ local function start_bridge()
         pcall(function() emu:setKeys(0) end)
         bridge.stepKeys, bridge.stepFramesRemaining = nil, nil
         bridge.releaseStepKeys = false
+        bridge.sequence, bridge.actionQueue, bridge.exact = nil, nil, nil
         bridge.generation = bridge.generation + 1
     end)
     bridge.keysReadCallback = callbacks:add("keysRead", function()
@@ -1212,16 +1593,32 @@ local function start_bridge()
         if not bridge.stepKeys then return end
         if bridge.stepFramesRemaining > 0 then
             emu:setKeys(bridge.stepKeys)
+            -- Observation only: remember the first keysRead frame on which this
+            -- action became effective.  The control flow is unchanged.
+            local okFrame, appliedFrame = pcall(function() return emu:currentFrame() end)
+            bridge.appliedFrame = okFrame and appliedFrame or -1
+            bridge.appliedMask = bridge.stepKeys
             bridge.stepFramesRemaining = bridge.stepFramesRemaining - 1
             if bridge.stepFramesRemaining == 0 then
-                bridge.stepKeys = nil
-                bridge.releaseStepKeys = true
+                local nextAction = bridge.actionQueue and table.remove(bridge.actionQueue, 1)
+                if nextAction then
+                    bridge.stepKeys = nextAction.mask
+                    bridge.stepFramesRemaining = nextAction.frames
+                else
+                    bridge.stepKeys = nil
+                    bridge.releaseStepKeys = true
+                end
             end
         end
     end)
     bridge.frameCallback = callbacks:add("frame", function()
-        local ok, message = pcall(tick)
-        if not ok then fail(message) end
+        if not sequence_tick() and not exact_tick() then
+            local ok, message = pcall(tick)
+            if not ok then fail(message) end
+        else
+            local ok, message = pcall(flush_output)
+            if not ok then fail(message) end
+        end
     end)
 end
 

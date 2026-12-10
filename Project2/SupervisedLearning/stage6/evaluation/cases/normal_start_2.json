@@ -1,0 +1,58 @@
+{
+  "schema": "baseline_eval_state_manifest_v1",
+  "base_state": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/mgba_start.ss0",
+  "base_state_sha256": "06a39f5c736902ea06db5f2939573d1539d38e0cb32e36a3da4453389e0eeeef",
+  "condition_count": 2,
+  "conditions": [
+    {
+      "condition_id": "standing_grid_a1",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/mgba_start.ss0",
+      "sha256": "06a39f5c736902ea06db5f2939573d1539d38e0cb32e36a3da4453389e0eeeef",
+      "parent_state_sha256": "06a39f5c736902ea06db5f2939573d1539d38e0cb32e36a3da4453389e0eeeef",
+      "parent_group": "real_peach_start_grid_v1",
+      "independence": "real_start_line_save_not_derived_from_scripted_launch",
+      "start_class": "standing_grid",
+      "release_delay_frames": 0,
+      "scripted_acceleration_frames": 0,
+      "takeover_target_frames": 0,
+      "telemetry": {
+        "speed": 0,
+        "lap": 2005,
+        "cp": 0,
+        "place": 7,
+        "time": 733,
+        "isGoingBackwards": 0,
+        "race_state": 113,
+        "terrainType": 2,
+        "frame": 3323
+      },
+      "lap_sentinel_note": "lap 2005 is the prestart sentinel: lap not yet established at the grid",
+      "split": "normal_start_racing"
+    },
+    {
+      "condition_id": "standing_grid_a2",
+      "state_path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/checkpoints/mgba_countdown_native_v2.state",
+      "sha256": "19abd3006b07af26982c5516f9970387356a8a4edc9576ea57d810d8ffef0b5d",
+      "parent_state_sha256": "19abd3006b07af26982c5516f9970387356a8a4edc9576ea57d810d8ffef0b5d",
+      "parent_group": "real_peach_start_grid_v1",
+      "independence": "real_start_line_save_not_derived_from_scripted_launch",
+      "start_class": "standing_grid",
+      "release_delay_frames": 0,
+      "scripted_acceleration_frames": 0,
+      "takeover_target_frames": 0,
+      "telemetry": {
+        "speed": 0,
+        "lap": 2005,
+        "cp": 0,
+        "place": 7,
+        "time": 13191,
+        "isGoingBackwards": 0,
+        "race_state": 81,
+        "terrainType": 2,
+        "frame": 17255
+      },
+      "lap_sentinel_note": "lap 2005 is the prestart sentinel: lap not yet established at the grid",
+      "split": "normal_start_racing"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "automation_runtime_v1",
+  "config_version": "runtime_v1",
+  "raw_root": "automation/raw",
+  "pool_root": "automation/pools",
+  "state_root": "automation/state",
+  "simulator_lock": "automation/state/simulator.lock",
+  "default_collection_id": "human_passive_recording",
+  "port": 0,
+  "capture_every": 4,
+  "note": "Paths are relative to the MLproject repository root. The lock is advisory and stale PID entries are removed automatically."
+}

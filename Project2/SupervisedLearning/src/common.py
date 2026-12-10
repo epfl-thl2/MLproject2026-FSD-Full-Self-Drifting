@@ -700,6 +700,22 @@ def capture_observation(reader: FixedFrameReader) -> np.ndarray:
     return frame.astype(np.uint8, copy=False)
 
 
+def capture_observation_with_frame(reader: FixedFrameReader) -> tuple[np.ndarray, int | None]:
+    """Capture an observation and report the emulator frame that produced it.
+
+    The frame is an observation only.  It is used by the deployment timing
+    probe to record the real screenshot response frame; the capture path and
+    the control flow are identical to :func:`capture_observation`.
+    """
+    frame, screenshot_frame = reader.capture_gray_timed(size=FRAME_SIZE)
+    if frame.shape != OBSERVATION_SHAPE:
+        raise RuntimeError(
+            f"Unexpected observation shape {frame.shape}, "
+            f"expected {OBSERVATION_SHAPE}"
+        )
+    return frame.astype(np.uint8, copy=False), screenshot_frame
+
+
 TELEMETRY_FIELDS = (
     "speed",
     "lap",

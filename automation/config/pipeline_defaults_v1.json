@@ -1,0 +1,53 @@
+{
+  "schema": "automation_pipeline_defaults_v1",
+  "config_version": "pipeline_defaults_v1",
+  "default_profile": "single_track_v1",
+  "default_tracks": ["Peach Circuit"],
+  "default_parent": "Champion",
+  "dataset_version": "latest",
+  "offline": {
+    "enabled": true,
+    "selection_split": "racing_validation"
+  },
+  "validation_data": [
+    "Project2/SupervisedLearning/stage6/data/racing_validation_975.npz"
+  ],
+  "closed_loop": {
+    "enabled": true,
+    "python": "",
+    "script": "Project2/SupervisedLearning/baseline_eval.py",
+    "mgba": "/Applications/mGBA.app/Contents/MacOS/mGBA",
+    "rom": "../custom_integrations/MarioKartSuperCircuit-GbAdvance/rom.gba",
+    "calibration": "Project2/SupervisedLearning/evaluation_calibration.json",
+    "output_root": "automation/evaluation/{model_id}",
+    "normal": {
+      "enabled": true,
+      "state_manifest": "Project2/SupervisedLearning/stage6/evaluation/cases/normal_start_a1_only.json",
+      "run_id": "{model_id}_normal",
+      "repeats": 3,
+      "max_game_seconds": 180,
+      "max_wall_seconds": 300,
+      "start_state_policy": {
+        "default": "a1_only",
+        "note": "The default Normal evaluation and the promotion evidence use standing_grid_a1 (checkpoints/mgba_start.ss0) only. A2 is the same start line with a different leftover countdown and is reserved for explicit start-state robustness experiments.",
+        "robustness_manifest": "Project2/SupervisedLearning/stage6/evaluation/cases/normal_start_2.json",
+        "robustness_manifest_role": "explicit_experiment_only"
+      }
+    },
+    "recovery": {
+      "enabled": true,
+      "cases": "Project2/SupervisedLearning/stage6/evaluation/cases/tuning_3.json",
+      "state_manifest": "Project2/SupervisedLearning/stage6/evaluation/cases/normal_start_a1_only.json",
+      "run_id": "{model_id}_recovery",
+      "max_game_seconds": 600,
+      "max_wall_seconds": 900
+    },
+    "shared_args": {
+      "auto_load_lua": true,
+      "no_wait": true,
+      "batch_repeats": 1,
+      "decision_frames": 4
+    }
+  },
+  "scope_note": "Defaults reuse existing Peach baseline conditions. No new start state, no sealed test, no dual policy, no architecture change."
+}
