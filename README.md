@@ -1,75 +1,96 @@
 # Full Self Drifting (FSD)
 
-**Real-Time Mario Kart Co-Pilot for Visually Impaired Players**
+基于 **Mario Kart: Super Circuit（GBA）** 的驾驶辅助研究项目，长期目标是为视障玩家提供及时、易理解的语音驾驶提示。当前仓库包含强化学习、监督学习驾驶、动作条件画面预测，以及视觉道路感知和规则控制实验。语音提示与完整辅助系统仍属于后续工作。
 
-## 1. Project Overview
+## 从哪里开始
 
-Full Self Drifting (FSD) is a real-time driving assistance project based on *Mario Kart: Super Circuit* (Game Boy Advance). Its goal is to provide visually impaired players with timely, understandable voice guidance.
-
-The project combines an RL driving policy, visual state estimation, and voice guidance. It estimates driving state from game images, uses an RL agent to recommend actions, and converts those actions into spoken instructions for the player.
-
-It also investigates recovery from delayed reactions, incorrect steering, and missed inputs rather than replacing the player with a fully autonomous driving agent.
-
-## 2. Project Objectives
-
-- **RL Driving and Recovery:** Learn a baseline driving policy and simulate delayed, incorrect, or missed player inputs so the agent can recover from abnormal driving states.
-- **Visual State Estimation:** Predict the information needed for driving decisions from game images, gradually reducing dependence on emulator-internal data.
-- **Real-Time Voice Guidance:** Convert recommended actions into short, timely spoken instructions while accounting for speech and player reaction delays.
-- **Performance Evaluation:** Compare driving, recovery, and assistance performance across tracks and disturbance conditions.
-
-## 3. Technology Stack
-
-| Component | Technology |
+| 任务 | 入口 |
 |---|---|
-| Verified Platform | macOS ARM64 |
-| Windows Support | Setup documented; not yet verified |
-| Programming Language | Python 3.13.12 |
-| Game | Mario Kart: Super Circuit (GBA) |
-| Emulator | mGBA 0.10.5 |
-| RL Environment | Stable-Retro 1.0.1 / Gymnasium |
-| RL Framework | PyTorch / Stable-Baselines3 (TBD) |
-| RL Algorithm | DQN / PPO (TBD) |
+| 查看当前预测与驾驶实验、运行方法 | [prediction README](Project2/prediction/README.md) |
+| 查看实跑视频和阶段结论 | [2026-12-09 实验报告](Project2/prediction/docs/reports/2026-12-09.md) |
+| 录制比赛、采集动作分支 | [整圈录制](Project2/prediction/docs/collection/manual_lap.md) · [分支采集](Project2/prediction/docs/collection/collection.md) |
+| 训练与评估未来画面模型 | [训练说明](Project2/prediction/docs/training/training.md) · [评估流程](Project2/prediction/docs/evaluation/premetrics_evaluation.md) |
+| 使用监督学习驾驶管线 | [SupervisedLearning](Project2/SupervisedLearning/README.md) |
+| 了解强化学习代码与设计 | [ReinforceLearning](Project2/ReinforceLearning/README.md) |
+| 查找所有文档 | [项目文档索引](docs/README.md) · [预测模块文档索引](Project2/prediction/docs/README.md) |
 
-## 4. System Overview
+## 仓库结构
 
-The project consists of three cooperating functional modules. The first two are the main machine learning tasks:
+```text
+.
+├── README.md
+├── requirements.txt                # 早期 Stable-Retro 环境依赖
+├── docs/
+│   ├── SETUP.md                    # 环境安装与历史验证记录
+│   ├── architecture/               # Python/Lua 通信、键盘控制接口
+│   ├── reinforcement-learning/     # 训练、奖励、阶段验收与算法审查
+│   ├── planning/                   # 早期计划与结构草案
+│   └── history/                    # 开发日志与汇报
+├── Project2/
+│   ├── prediction/                 # 画面预测、视觉感知、驾驶控制
+│   │   ├── *.py / run_*.cmd        # 命令行与 Windows 启动入口
+│   │   ├── src/                    # Python/Lua 实现与查看器
+│   │   ├── examples/               # 配置、标定结果与赛道先验
+│   │   ├── tests/                  # 离线单元与回归测试
+│   │   ├── docs/                   # 按任务分类的操作和实验文档
+│   │   └── media/                  # 已提交的演示视频与结果摘要
+│   ├── SupervisedLearning/         # 示范采集、行为克隆、DAgger
+│   ├── ReinforceLearning/          # DQN/PPO 与模拟器环境
+│   ├── Automatic_test/             # 早期按键与菜单操作测试
+│   └── Reference/                  # 游戏集成参考配置
+└── tests/smoke_test.py              # Stable-Retro 实机集成检查
+```
 
-1. **Module 1 — RL Driving Policy:** Trains the baseline driving policy. User disturbance simulation remains part of this module, allowing the agent to learn recovery from delayed, incorrect, or missed player inputs.
-2. **Module 2 — Visual State Estimation:** Collects game screenshots and corresponding state data, then predicts the driving information needed by the RL agent. It will begin with direct game captures and later explore camera images; the model architecture is still TBD.
-3. **Module 3 — Voice Guidance:** Converts recommended actions into short spoken instructions using text-to-speech (TTS), while accounting for speech and player reaction delays. This software module may not require a separately trained ML model.
+代码入口保留原路径，文档集中在上述 `docs/` 目录。原 `Project2/note/` 已按主题迁入根目录 `docs/`；预测模块的需求和日报归入其 `docs/research/`、`docs/evaluation/` 与 `docs/reports/`。
 
-During operation, visual state estimation supplies inputs to the RL driving policy, which recommends an action. Voice guidance then communicates that action to the player as a real-time co-pilot.
+## 环境与快速检查
 
-## 5. Development Roadmap
+以下命令均从**仓库根目录**执行。预测模块使用独立的 Conda `fsd` 环境；根目录 `requirements.txt` 对应早期 Stable-Retro 路线，请分别配置。
 
-- [x] Set up the Python and mGBA development environments on macOS ARM64.
-- [x] Integrate Mario Kart with Stable-Retro.
-- [x] Verify game observations, actions, rewards, and reset functionality.
-- [ ] Implement and train a baseline RL driving policy with user disturbance simulation and recovery.
-- [ ] Develop visual state estimation from game captures.
-- [ ] Implement real-time voice guidance with TTS.
-- [ ] Evaluate driving recovery, visual prediction, and guidance performance.
+```powershell
+conda env create -f Project2/prediction/environment.yml
+conda activate fsd
+python -m pip check
+python Project2/prediction/start_game.py --check
+```
 
-## 6. Environment Setup
+最后一步检查本地模拟器和 ROM，缺少资产时会报错。仅检查命令行接口可运行：
 
-**Status: Verified on macOS ARM64**
+```powershell
+python Project2/prediction/collect_branches.py --help
+```
 
-The verified environment uses Python 3.13.12, mGBA 0.10.5, and Stable-Retro 1.0.1. Windows compatibility has not yet been verified.
+模型训练和完整离线测试还需训练依赖。仓库中的依赖文件记录本机 Windows / NVIDIA CUDA 12.8 配置，其他平台需匹配各自 PyTorch 环境：
 
-See [the development environment setup guide](docs/SETUP.md) for installation, custom integration, ROM verification, and smoke-test instructions.
+```powershell
+python -m pip install -r Project2/prediction/requirements-training.txt
+python -m unittest discover -s Project2/prediction/tests -p "test_*.py" -v
+```
 
-Game ROM files and save data are not distributed with this repository.
+可选 Lua 测试使用 `lupa`，未安装时相应测试会跳过。离线测试通过不等于真实模拟器完赛或模型泛化通过。详细安装说明见 [SETUP](docs/SETUP.md)，自动驾驶的额外准备见 [prediction README](Project2/prediction/README.md#驾驶与录制入口)。
 
-## 7. References
+## 当前进展与验证范围
 
-- [Stable-Retro](https://github.com/Farama-Foundation/stable-retro) — Reinforcement learning environments for retro games.
-- [mGBA](https://mgba.io/) — Game Boy Advance emulator.
-- [Mario Kart: Super Circuit — Gym Retro Integration](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance) — Existing game integration and related reinforcement learning research.
+截至 2026-12-09 的实验记录：
 
-The existing integration has been adapted locally for Stable-Retro compatibility after licensing and environment checks.
+- **画面预测**：已实现数据采集、训练、损失消融和评估；现有训练集拟合与多种子诊断不能证明独立比赛泛化。
+- **视觉驾驶**：RGB + PD、道路历史跟踪、小地图预瞄、速度与转向协调均有独立入口。已有 Peach Circuit 完整三圈记录，具体条件和失败对照见[实验报告](Project2/prediction/docs/reports/2026-12-09.md)。
+- **监督学习与 RL**：包含行为克隆、DAgger、DQN/PPO 的实现及实验记录，参见各模块 README 和[算法审查](docs/reinforcement-learning/RL_Algorithm_Review.md)。
+- **未来 Command**：有预测与展示原型；规则控制器驾驶成功不代表学习模型已可靠，见 [Command 实验](Project2/prediction/docs/control/command_forecast.md)。
 
-## 8. Project Status
+不同比赛模式、控制器和初始状态的成绩不能直接作公平排名。小地图实验使用已知赛道先验；语音引导和跨赛道的辅助效果尚待实现或验证。
 
-**Initial Development — Environment Verified**
+## 本地资产与提交约定
 
-Stable-Retro can initialize the game, load the supplied integration states, produce RGB observations, accept controller actions, and return rewards and termination flags. Game-integration validation remains in progress: the current `lap` memory variable is invalid, multi-lap reward behavior is unverified, and natural race completion has not yet been tested.
+ROM、模拟器、存档、原始采集数据、训练权重、日志和虚拟环境由 `.gitignore` 排除。克隆仓库不会获得这些资产；`examples/` 中的存档路径与哈希记录也不包含存档本身。演示用的选定视频、图片及摘要保存在 `Project2/prediction/media/`。
+
+- 通用文档放在 `docs/`，模块操作文档放在相应模块的 `docs/`。
+- 操作说明记录可执行步骤；实验报告注明日期、运行条件和验证边界。
+- 新文档添加到对应索引，链接使用相对路径；命令默认从仓库根目录执行，另有工作目录时明确注明。
+- 本地数据输出使用新目录，保留原始归档和失败记录。
+
+## 参考项目
+
+- [mGBA](https://mgba.io/)
+- [Stable-Retro](https://github.com/Farama-Foundation/stable-retro)
+- [Mario Kart: Super Circuit Gym Retro integration](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance)

@@ -167,11 +167,8 @@ def drive(args) -> int:
                 break
             observation = common.capture_observation(reader)
             state_before = reader.read()
-            tensor = torch.from_numpy(observation).to(
-                device=device, dtype=torch.float32
-            ).div_(255.0).unsqueeze_(0).unsqueeze_(0)
             with torch.no_grad():
-                logits = network(tensor)
+                logits = model.logits_on_frames(network, observation)
                 probabilities = torch.softmax(logits, dim=1).squeeze(0)
                 confidence, index = torch.max(probabilities, dim=0)
             index = int(index.item())

@@ -56,7 +56,8 @@ def prepare_replay(recording, output, anchor_id=None, frames=None, port=8769):
                     start_frame=snapshots[0]["frame"], restore_flags=29,
                     updates=[dict(frame=row["frame"], reads=row["reads"]) for row in snapshots[1:]])
     fields = [dict(name=name, address=address, width=int(dtype[-1]))
-              for name, (address, dtype) in common.rl_config.MEMORY_FIELDS.items()]
+              for name, (address, dtype) in probe.race_telemetry.MEMORY_FIELDS.items()
+              if name in snapshots[0]['raw']]
     source = Path(__file__).with_suffix(".lua").read_text(encoding="utf-8")
     source = source.replace("@SETTINGS@", probe.lua_literal(settings)).replace("@FIELDS@", probe.lua_literal(fields))
     (output / "replay_lap.lua").write_text(source, encoding="utf-8")

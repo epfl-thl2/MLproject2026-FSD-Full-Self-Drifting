@@ -1,0 +1,9 @@
+{
+  "minimum_speed": 350.0,
+  "speed_hysteresis": 60.0,
+  "throttle_hold_duty": 0.35,
+  "throttle_boost_duty": 0.75,
+  "throttle_unknown_duty": 0.25,
+  "throttle_speed_gain": 1.2,
+  "creep_steer_limit": 0.5
+}

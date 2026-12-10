@@ -1,0 +1,41 @@
+{
+  "source": "D:\\ml_proj\\MLproject2026-FSD-Full-Self-Drifting\\Project2\\prediction\\prediction_data\\lap01",
+  "source_sha256": "304aeb05ffcfe1024089cf5bb6b83761131afd3e12a6ab0a5017b61a431b452f",
+  "method": "Median visible two-edge half-width every 16 source frames; monotonic perspective prior; no action labels; live train tuning: extrapolate rows >=100 with slope from rows 84..96 to avoid sparse near-row plateau",
+  "half_widths": {
+    "84": 44.0,
+    "88": 53.25,
+    "92": 62.5,
+    "96": 72.75,
+    "100": 82.33333333333333,
+    "104": 91.91666666666667,
+    "108": 101.5,
+    "112": 111.08333333333334,
+    "116": 120.66666666666666,
+    "120": 130.25,
+    "124": 139.83333333333331,
+    "128": 149.41666666666669,
+    "132": 159.0,
+    "136": 168.58333333333331,
+    "140": 178.16666666666669,
+    "144": 187.75
+  },
+  "samples": {
+    "84": 57,
+    "88": 64,
+    "92": 54,
+    "96": 38,
+    "100": 4,
+    "104": 2,
+    "108": 2,
+    "112": 2,
+    "116": 1,
+    "120": 0,
+    "124": 0,
+    "128": 0,
+    "132": 0,
+    "136": 0,
+    "140": 0,
+    "144": 0
+  }
+}

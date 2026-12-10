@@ -1,0 +1,17 @@
+{
+  "frame": 3375,
+  "offset": 240,
+  "lap_counter": 127,
+  "course_id": 4,
+  "speed": 0,
+  "keys": 0,
+  "menu_only": true,
+  "format": "manual_countdown_v1",
+  "state_path": "Project2/prediction/prediction_data/tt_start03/countdown_240.state",
+  "state_sha256": "401a34752b378964dfc41fd66b3566e62d0df3dcb72660b3a58580fa3ce1808c",
+  "preview_path": "Project2/prediction/prediction_data/tt_start03/countdown_240.png",
+  "rom_sha256": "aadc8b9f3c947ff6f610b6c8d7fddaaa9bea98b4bd43576df84f26c457ae1f90",
+  "emulator_sha256": "c5b1fdb81e5db3faa0b2da6262380caa4f779e1c14b2fd3e3896046ea4bee087",
+  "mode": "time_trial",
+  "menu_preset": "Single Player / Time Trial / Mario / Peach Circuit"
+}

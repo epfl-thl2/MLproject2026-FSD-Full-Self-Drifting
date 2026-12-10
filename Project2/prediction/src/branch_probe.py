@@ -8,6 +8,7 @@ ordering must still be verified on the user's emulator before training use.
 from __future__ import annotations
 
 import json
+import socket
 import time
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import numpy as np
 from PIL import Image
 
 from Project2.SupervisedLearning.src import common
+from . import race_telemetry
 
 
 _A = 1 << common.KEY_BITS["a"]
@@ -50,7 +52,7 @@ def lua_literal(value):
 def generate_lua(settings, output):
     """Generate a dedicated bridge; do not change the driving Lua protocol."""
     fields = [dict(name=name, address=address, width=int(dtype[-1]))
-              for name, (address, dtype) in common.rl_config.MEMORY_FIELDS.items()]
+              for name, (address, dtype) in race_telemetry.MEMORY_FIELDS.items()]
     source = Path(__file__).with_suffix(".lua").read_text(encoding="utf-8")
     source = source.replace("@SETTINGS@", lua_literal(settings))
     source = source.replace("@FIELDS@", lua_literal(fields))
@@ -66,9 +68,15 @@ def decode_snapshot(snapshot):
         for name, (_, dtype) in common.rl_config.MEMORY_FIELDS.items()
     }
     telemetry = result["telemetry"]
+    for name, (_, dtype) in race_telemetry.EXTRA_FIELDS.items():
+        if name in snapshot['raw']:
+            telemetry[name] = common.observation.decode_value(bytes.fromhex(snapshot['raw'][name]), dtype)
+    telemetry = result['telemetry'] = race_telemetry.normalize(telemetry)
     result["position"] = {
         "world_xy": None, "units": None,
-        "track_id": telemetry["track"], "lap_raw": telemetry["lap"],
+        "track_id": telemetry.get('course_id', telemetry['track']),
+        "track_id_source": 'course_id' if 'course_id' in telemetry else 'legacy_track',
+        "lap_raw": telemetry.get('lap_counter', telemetry['lap']),
         "checkpoint_raw": telemetry["cp"],
         "note": "Track/lap/checkpoint describe coarse progress, not coordinates.",
     }
@@ -124,11 +132,11 @@ def _validate_pair(pair, images, expected_horizon):
         if state["game_code"] != start["game_code"]:
             reasons.append("game_changed")
         telemetry = state["telemetry"]
-        if telemetry["track"] != start["telemetry"]["track"]:
+        if race_telemetry.course_identity(telemetry) != race_telemetry.course_identity(start['telemetry']):
             reasons.append("track_changed")
-        if telemetry["track"] != 35:
+        if not race_telemetry.is_peach(telemetry):
             reasons.append("not_peach_circuit")
-        if telemetry["race_state"] not in (113, 115):
+        if not race_telemetry.is_active_race(telemetry):
             reasons.append("not_active_race")
         if not 0 <= telemetry["lap"] < common.rl_config.TOTAL_LAPS:
             reasons.append("prestart_or_finished")
@@ -168,14 +176,21 @@ def evaluate_repeats(records, images, branches=BRANCHES):
     return dict(same_start=same_start, repeat_equal=repeat_equal, complete=True)
 
 
-def receive_json_lines(connection, delay_seconds=0):
+def receive_json_lines(connection, delay_seconds=0, stop_event=None):
     """Receive buffered results; host delay never chooses a screenshot frame."""
     buffer = b""
     while True:
+        if stop_event is not None and stop_event.is_set():
+            raise InterruptedError('recording_cancelled')
         if b"\n" not in buffer:
             if delay_seconds:
                 time.sleep(delay_seconds)
-            chunk = connection.recv(65536)
+            try:
+                chunk = connection.recv(65536)
+            except socket.timeout:
+                if stop_event is None:
+                    raise
+                continue
             if not chunk:
                 raise ConnectionError("mGBA disconnected before the done record")
             buffer += chunk

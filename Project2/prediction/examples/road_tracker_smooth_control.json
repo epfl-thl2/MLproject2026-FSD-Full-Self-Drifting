@@ -1,0 +1,10 @@
+{
+  "max_age_frames": 24,
+  "observation_priority": false,
+  "curve_smoothing": true,
+  "curve_control": true,
+  "curve_strength": 8.0,
+  "curve_temporal_weight": 0.6,
+  "fast_motion": false,
+  "adaptive_lookahead": false
+}

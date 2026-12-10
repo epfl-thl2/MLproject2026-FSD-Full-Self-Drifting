@@ -144,7 +144,12 @@ function emu:getKeys()
     return self.keys
 end
 function emu:read8(address)
+    if address >= 0x03002E20 and address <= 0x03002E23 then
+        return math.floor(0x0805167D / 256 ^ (address - 0x03002E20)) % 256
+    end
     if address == 0x0700000D then return 113 end
+    if address == 0x03003621 then return 4 end
+    if address == 0x03003C5F then return 128 end
     if address == 0x02004B66 then return 35 end
     if address == 0x03003C56 then return self.accum % 256 end
     if address == 0x03003C57 then return math.floor(self.accum / 256) % 256 end

@@ -12,6 +12,42 @@ from Project2.SupervisedLearning.src import common
 BUTTONS = tuple(common.DRIVING_BUTTONS)
 BUTTON_BITS = {name: common.KEY_BITS[name] for name in BUTTONS}
 MODEL_VERSION = "frame_predictor_unet_v1"
+RESIDUAL_MODEL_VERSION = "frame_predictor_unet_residual_v1"
+# Same function as F.interpolate(bilinear, align_corners=False), computed as two
+# fixed matrix products. CUDA's deterministic bilinear backward is ~30x slower;
+# matmul backward is deterministic and fast. Parameters are unchanged, so old
+# checkpoints load as before (outputs agree to float rounding, not bitwise).
+UPSAMPLE = "separable_matmul_bilinear_v1"
+_INTERPOLATION = {}
+
+
+def interpolation_matrix(size_in, size_out, device, dtype):
+    """[size_out, size_in] weights matching PyTorch bilinear, align_corners=False."""
+    key = (size_in, size_out, str(device), dtype)
+    if key not in _INTERPOLATION:
+        _INTERPOLATION[key] = _build_matrix(size_in, size_out, device, dtype)
+    return _INTERPOLATION[key]
+
+
+def _build_matrix(size_in, size_out, device, dtype):
+    # Built outside inference mode so a matrix first cached during evaluation
+    # can still be saved for backward in later training.
+    with torch.inference_mode(False), torch.no_grad():
+        source = ((torch.arange(size_out, dtype=torch.float64) + 0.5) * (size_in / size_out) - 0.5).clamp_min(0)
+        low = source.floor().long().clamp_max(size_in - 1)
+        high = (low + 1).clamp_max(size_in - 1)
+        weight = source - low
+        matrix = torch.zeros(size_out, size_in, dtype=torch.float64)
+        rows = torch.arange(size_out)
+        matrix.index_put_((rows, low), 1 - weight, accumulate=True)
+        matrix.index_put_((rows, high), weight, accumulate=True)
+        return matrix.to(device=device, dtype=dtype)
+
+
+def bilinear_resize(x, size):
+    rows = interpolation_matrix(x.shape[-2], size[0], x.device, x.dtype)
+    cols = interpolation_matrix(x.shape[-1], size[1], x.device, x.dtype)
+    return torch.matmul(torch.matmul(rows, x), cols.transpose(0, 1))
 
 
 def encode_mask(mask):
@@ -27,8 +63,11 @@ def block(inputs, outputs):
 
 
 class FramePredictor(nn.Module):
-    def __init__(self, width=16):
+    def __init__(self, width=16, output_mode="direct"):
         super().__init__()
+        if output_mode not in ("direct", "residual"):
+            raise ValueError(f"Unknown output mode: {output_mode}")
+        self.output_mode = output_mode
         self.width = width
         self.enc1 = block(1, width)
         self.enc2 = block(width, width * 2)
@@ -40,10 +79,13 @@ class FramePredictor(nn.Module):
         self.dec2 = block(width * 6, width * 2)
         self.dec1 = block(width * 3, width)
         self.output = nn.Conv2d(width, 1, 1)
+        if output_mode == "residual":
+            nn.init.zeros_(self.output.weight)
+            nn.init.zeros_(self.output.bias)
 
     @staticmethod
     def up(x, skip):
-        return torch.cat((F.interpolate(x, size=skip.shape[-2:], mode="bilinear", align_corners=False), skip), 1)
+        return torch.cat((bilinear_resize(x, skip.shape[-2:]), skip), 1)
 
     def forward(self, image, action):
         e1 = self.enc1(image)
@@ -55,17 +97,22 @@ class FramePredictor(nn.Module):
         x = self.dec3(self.up(x, e3))
         x = self.dec2(self.up(x, e2))
         x = self.dec1(self.up(x, e1))
-        return torch.sigmoid(self.output(x))
+        delta_or_logits = self.output(x)
+        if self.output_mode == "residual":
+            return (image + delta_or_logits).clamp(0, 1)
+        return torch.sigmoid(delta_or_logits)
 
 
 def load_predictor(path, device="cpu"):
     checkpoint = torch.load(path, map_location=device, weights_only=True)
-    if (checkpoint["model_version"] != MODEL_VERSION
+    mode = checkpoint.get("output_mode", "direct")
+    versions = {"direct": MODEL_VERSION, "residual": RESIDUAL_MODEL_VERSION}
+    if (mode not in versions or checkpoint["model_version"] != versions[mode]
             or checkpoint["button_bits"] != BUTTON_BITS
             or checkpoint["image_shape"] != [160, 240]
             or checkpoint["horizon"] != 60):
         raise ValueError("Incompatible predictor checkpoint")
-    model = FramePredictor(checkpoint["width"]).to(device)
+    model = FramePredictor(checkpoint["width"], output_mode=mode).to(device)
     model.load_state_dict(checkpoint["state_dict"])
     return model.eval(), checkpoint
 

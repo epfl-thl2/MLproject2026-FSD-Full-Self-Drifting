@@ -1,0 +1,25 @@
+{
+  "status": "planned_not_collected",
+  "source": "frozen_v8; new boot and new race each time; no race01 savestate restores",
+  "existing_train_collection": "Project2/prediction/prediction_data/lap01/a_only_retry01",
+  "output_parent": "Project2/prediction/prediction_data/validation_campaign01",
+  "horizon": 60,
+  "actions": ["A"],
+  "anchors_per_race": 40,
+  "sampling_seed": 2026,
+  "races": [
+    {"race_id": "v8_train01", "split": "train"},
+    {"race_id": "v8_train02", "split": "train"},
+    {"race_id": "v8_val01", "split": "val"},
+    {"race_id": "v8_val02", "split": "val"},
+    {"race_id": "v8_test01", "split": "test"},
+    {"race_id": "v8_test02", "split": "test"}
+  ],
+  "notes": [
+    "Whole races and all branch descendants stay in the declared split.",
+    "Repeated or delayed branch captures are verification copies, never additional training samples.",
+    "Fresh boot is necessary but does not guarantee diverse trajectories; inspect and reject duplicate source states/images across splits.",
+    "Inspect validation left/right support before training. Missing support requires additional validation races.",
+    "Do not inspect test scores to choose recipes, epochs, seeds, or ROI."
+  ]
+}

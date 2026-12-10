@@ -1,0 +1,180 @@
+{
+  "version": "steering_response_v1",
+  "accel_rad_per_frame2": 0.0013455027025726072,
+  "coast_drag_rad_per_frame2": 0.001404801069509656,
+  "delay_frames": 1,
+  "max_target_rate_rad_per_frame": 0.015707963267948967,
+  "calibration_report_sha256": "db4638a4e1af56d189ef859396213611e66fa4eed14f765b439a3042d99ae874",
+  "calibration_config_sha256": "79dd68acf31a118278291b920a922cc6884361cf4bb84ef43051b0a49af0b44a",
+  "scope": "Same Mario straight-road state, targets 250/450/650/850, controlled speed feedback during calibration only. Camera yaw model, not guaranteed vehicle-body dynamics. 8-frame pulses and speed 850 excluded from fitting.",
+  "errors": [
+    {
+      "speed": 250,
+      "frames": 4,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 250,
+      "frames": 4,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 250,
+      "frames": 8,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 250,
+      "frames": 8,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 250,
+      "frames": 16,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 250,
+      "frames": 16,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 450,
+      "frames": 4,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 450,
+      "frames": 4,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 450,
+      "frames": 8,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 450,
+      "frames": 8,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 450,
+      "frames": 16,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 450,
+      "frames": 16,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 650,
+      "frames": 4,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 650,
+      "frames": 4,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 650,
+      "frames": 8,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 650,
+      "frames": 8,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.23816685102305848
+    },
+    {
+      "speed": 650,
+      "frames": 16,
+      "direction": -1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 650,
+      "frames": 16,
+      "direction": 1,
+      "held_out": false,
+      "rms_yaw_deg": 0.08097162393604662
+    },
+    {
+      "speed": 850,
+      "frames": 4,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 850,
+      "frames": 4,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.1569298546762481
+    },
+    {
+      "speed": 850,
+      "frames": 8,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.2423258680593081
+    },
+    {
+      "speed": 850,
+      "frames": 8,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.2423258680593081
+    },
+    {
+      "speed": 850,
+      "frames": 16,
+      "direction": -1,
+      "held_out": true,
+      "rms_yaw_deg": 0.4725130229434765
+    },
+    {
+      "speed": 850,
+      "frames": 16,
+      "direction": 1,
+      "held_out": true,
+      "rms_yaw_deg": 0.4725130229434765
+    }
+  ]
+}

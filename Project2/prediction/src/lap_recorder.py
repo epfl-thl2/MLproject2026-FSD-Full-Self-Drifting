@@ -19,6 +19,7 @@ from Project2.SupervisedLearning.src import common
 from . import branch_probe as probe
 from .future_dataset import PREDICTION_DIR, safe_id
 from . import recording_archive as archive
+from . import race_telemetry
 
 FORMAT = "manual_lap_archive_v2"
 VALIDATION_POLICY = "peach_circuit_ordered_cp_v2"
@@ -28,29 +29,38 @@ VALIDATION_POLICY = "peach_circuit_ordered_cp_v2"
 PEACH_CHECKPOINT_MILESTONES = tuple(range(0, 29, 4))
 
 
-def prepare_recording(output, race_id, interval=30, port=8768, max_frames=36000, runtime=None):
+def prepare_recording(output, race_id, interval=30, port=8768, max_frames=36000, runtime=None, control_source=None, laps=1):
     output = Path(output).resolve()
     safe_id(race_id)
     if not 1 <= interval <= 600 or not 600 <= max_frames <= 216000:
         raise ValueError("interval must be 1..600; max-frames must be 600..216000")
+    if laps not in (1,3):
+        raise ValueError('Record either one lap or a complete three-lap race')
     output.mkdir(parents=True, exist_ok=False)
     (output / "states").mkdir()
     (output / "frames").mkdir()
     settings = dict(output=output.as_posix(), race_id=race_id, interval=interval,
-                    host="127.0.0.1", port=port, max_frames=max_frames)
+                    host="127.0.0.1", port=port, max_frames=max_frames,
+                    telemetry_schema=race_telemetry.SCHEMA, laps=laps)
+    if control_source is not None:
+        if control_source.get("kind") not in ("frozen_v8", "rgb_road"):
+            raise ValueError("Unsupported automatic recording source")
+        settings["keep_reader"] = 1
     if runtime:
         settings["rom_crc32"] = runtime["rom"]["crc32"]
     fields = [dict(name=name, address=address, width=int(dtype[-1]))
-              for name, (address, dtype) in common.rl_config.MEMORY_FIELDS.items()]
+              for name, (address, dtype) in race_telemetry.MEMORY_FIELDS.items()]
     source = Path(__file__).with_suffix(".lua").read_text(encoding="utf-8")
     source = source.replace("@SETTINGS@", probe.lua_literal(settings))
     source = source.replace("@FIELDS@", probe.lua_literal(fields))
     (output / "record_lap.lua").write_text(source, encoding="utf-8")
-    manifest = dict(format=FORMAT, parent_race_id=race_id, fps=common.FPS,
+    manifest = dict(format=FORMAT if laps==1 else 'peach_race_archive_v1', parent_race_id=race_id, fps=common.FPS,
                     settings=settings, button_bits=common.KEY_BITS, status="prepared",
                     memory_fields={name: dict(address=hex(address), dtype=dtype)
-                                   for name, (address, dtype) in common.rl_config.MEMORY_FIELDS.items()},
-                    inputs="Observed getKeys at keysRead; no injected driving commands",
+                                   for name, (address, dtype) in race_telemetry.MEMORY_FIELDS.items()},
+                    inputs=("Observed getKeys after the declared driver's keysRead callback" if control_source else
+                            "Observed getKeys at keysRead; no injected driving commands"),
+                    control_source=control_source or {"kind": "manual"},
                     images="Every completed frame including endpoint: native lossless color PNG; no resize or grayscale",
                     savestate_flags=31, replay_verified=False,
                     boundary="Observed lap transition plus checkpoint wrap; finish lap may end at lap=3",
@@ -73,6 +83,22 @@ class LapTrace:
         self.missing_input_frames = 0
         self.image_count = 0
         self.session_info = None
+        self.target_laps = manifest['settings'].get('laps',1)
+        self.lap_reports = []
+        self.segment_start = None
+        self.segment_grass = 0
+
+    def finish_segment(self, state):
+        start=self.segment_start
+        frames=state['frame']-start['frame']
+        coverage=len(self.checkpoint_milestone_frames)==len(PEACH_CHECKPOINT_MILESTONES)
+        report=dict(lap=start['telemetry']['lap']+1,start_frame=start['frame'],end_frame=state['frame'],
+                    frames=frames,emulator_seconds=frames/common.FPS,
+                    grass_frames=self.segment_grass,grass_frame_fraction=self.segment_grass/frames if frames else None,
+                    checkpoint_frames=list(self.checkpoint_milestone_frames),
+                    complete_lap=coverage and frames>=300)
+        self.lap_reports.append(report)
+        return report
 
     def validate_inputs(self, state):
         reads = state["reads"]
@@ -93,7 +119,12 @@ class LapTrace:
 
     def decode(self, state):
         state = probe.decode_snapshot(state)
-        if state["game_code"] not in ("AMKE", "AGB-AMKE") or state["telemetry"]["track"] != 35:
+        schema = self.manifest['settings'].get('telemetry_schema')
+        required = (race_telemetry.EXTRA_FIELDS if schema == race_telemetry.SCHEMA else
+                    race_telemetry.V2_FIELDS if schema == 'mksc_race_v2' else {})
+        if not set(required) <= set(state['raw']):
+            raise ValueError('Missing required race telemetry: ' + str(schema))
+        if state["game_code"] not in ("AMKE", "AGB-AMKE") or not race_telemetry.is_peach(state['telemetry']):
             raise ValueError("Recording must stay on USA Mario Kart / Peach Circuit")
         return state
 
@@ -117,6 +148,9 @@ class LapTrace:
             telemetry = self.start["telemetry"]
             if not 0 <= telemetry["lap"] < 3 or not 0 <= telemetry["cp"] <= 2:
                 raise ValueError("Lap must start at an observed start/finish crossing")
+            if self.target_laps==3 and telemetry['lap']!=0:
+                raise ValueError('A full race must start at the first lap crossing')
+            self.segment_start=self.start
             return dict(type=kind, snapshot=self.start)
         if self.start is None or self.end is not None:
             raise ValueError("Frame/end received outside a lap")
@@ -128,7 +162,7 @@ class LapTrace:
         if kind == "done":
             if row["anchor_count"] != len(self.anchors):
                 raise ValueError("Anchor count mismatch")
-            if state["telemetry"]["lap"] != self.start["telemetry"]["lap"] + 1:
+            if state["telemetry"]["lap"] != self.start["telemetry"]["lap"] + self.target_laps:
                 raise ValueError("Missing end-of-lap transition")
             if state["telemetry"]["lap"] < 3 and state["telemetry"]["cp"] > 2:
                 raise ValueError("Missing checkpoint wrap at lap end")
@@ -136,14 +170,25 @@ class LapTrace:
                 raise ValueError("Missing endpoint savestate")
             state["state_sha256"] = archive.sha256(self.output / "states/end.state")
             self.end = state
+            if state['telemetry']['lap'] != self.segment_start['telemetry']['lap']+1:
+                raise ValueError('Missing intermediate lap transition')
+            self.finish_segment(state)
             return dict(type=kind, snapshot=state, anchor_count=len(self.anchors))
         if kind != "frame":
             raise ValueError(f"Unknown recording message: {kind}")
         telemetry = state["telemetry"]
-        if telemetry["race_state"] not in (113, 115):
+        if not race_telemetry.is_active_race(telemetry):
             raise ValueError("Inactive race frame in lap")
-        if telemetry["lap"] not in (self.start["telemetry"]["lap"], self.start["telemetry"]["lap"] + 1):
+        if telemetry["lap"] not in (self.segment_start["telemetry"]["lap"], self.segment_start["telemetry"]["lap"] + 1):
             raise ValueError("Lap counter changed unexpectedly")
+        if telemetry['lap']==self.segment_start['telemetry']['lap']+1 and telemetry['cp']<=2:
+            if self.target_laps==1 or telemetry['lap']>=self.target_laps:
+                raise ValueError('Expected final endpoint, not another recording frame')
+            self.finish_segment(state)
+            self.segment_start=state
+            self.segment_grass=0
+            self.checkpoint_milestone_frames=[]
+        self.segment_grass+=telemetry.get('terrainType')==4
         self.checkpoints.add(telemetry["cp"])
         milestone = len(self.checkpoint_milestone_frames)
         if (milestone < len(PEACH_CHECKPOINT_MILESTONES)
@@ -187,8 +232,15 @@ class LapTrace:
             reasons.append("missing_input_reads")
         if self.image_count != self.frames + 1:
             reasons.append("missing_full_frame_images")
-        return dict(format=FORMAT, validation_policy=VALIDATION_POLICY,
-                    complete_lap=not reasons, reasons=reasons,
+        if self.target_laps==3 and (len(self.lap_reports)!=3 or not all(r['complete_lap'] for r in self.lap_reports)):
+            reasons.append('missing_three_complete_laps')
+        return dict(format=self.manifest['format'], validation_policy=(VALIDATION_POLICY if self.target_laps==1 else 'peach_three_laps_ordered_cp_v1'),
+                    complete_lap=not reasons and self.target_laps==1,
+                    complete_race=not reasons and self.target_laps==3,
+                    target_laps=self.target_laps, lap_reports=self.lap_reports,
+                    finish_place=(self.end['telemetry']['place']+1 if self.end and 0<=self.end['telemetry'].get('place',-1)<8 else None),
+                    finish_time_raw=self.end['telemetry'].get('time') if self.end else None,
+                    reasons=reasons,
                     frames=self.frames, emulator_seconds=self.frames / common.FPS,
                     saved_anchors=len(self.anchors), checkpoints=sorted(self.checkpoints),
                     checkpoint_coverage=dict(required_in_order=list(PEACH_CHECKPOINT_MILESTONES),
@@ -293,33 +345,45 @@ def sample_recording(recording, output=None, count=10, seed=2026, min_gap=120):
     return output / "anchors.json"
 
 
-def record(manifest, output, connect_timeout=300, idle_timeout=600):
+def record(manifest, output, connect_timeout=300, idle_timeout=600, listener=None, stop_event=None):
     output = Path(output)
     trace, failure, connected = LapTrace(output, manifest), None, False
     try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
-            server.bind(("127.0.0.1", manifest["settings"]["port"]))
-            server.listen(1)
-            server.settimeout(connect_timeout)
+        with (listener if listener is not None else socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as server:
+            if listener is None:
+                server.bind(("127.0.0.1", manifest["settings"]["port"]))
+                server.listen(1)
+            server.settimeout(min(1, connect_timeout) if stop_event is not None else connect_timeout)
             script = output.resolve() / "record_lap.lua"
             print(f"Output: {output.resolve()}", flush=True)
-            print(f"Lua script: {script}", flush=True)
-            print(f"Paste into mGBA Tools > Scripting, then click Run:\ndofile({probe.lua_literal(script.as_posix())})", flush=True)
-            print(f"Waiting up to {connect_timeout:g}s for mGBA. Resume and drive Peach Circuit manually.", flush=True)
-            connection, _ = server.accept()
+            if manifest.get('control_source', {}).get('kind') not in ('frozen_v8', 'rgb_road') and not manifest.get('control_source',{}).get('auto_load'):
+                print(f"Lua script: {script}", flush=True)
+                print(f"Paste into mGBA Tools > Scripting, then click Run:\ndofile({probe.lua_literal(script.as_posix())})", flush=True)
+            print(f"Waiting up to {connect_timeout:g}s for mGBA. Source: {manifest.get('control_source', {'kind': 'manual'})['kind']}. Resume Peach Circuit.", flush=True)
+            deadline = time.monotonic() + connect_timeout
+            while True:
+                if stop_event is not None and stop_event.is_set():
+                    raise InterruptedError('recording_cancelled')
+                try:
+                    connection, _ = server.accept()
+                    break
+                except socket.timeout:
+                    if time.monotonic() >= deadline:
+                        raise
             connected = True
             print("mGBA connected. Waiting for the next start/finish crossing; keep driving.", flush=True)
             with connection, (output / "trace.jsonl").open("w", encoding="utf-8") as handle, (output / "raw_stream.jsonl").open("w", encoding="utf-8") as raw:
-                connection.settimeout(idle_timeout)
+                connection.settimeout(min(1, idle_timeout) if stop_event is not None else idle_timeout)
                 started = time.monotonic()
-                for row in probe.receive_json_lines(connection):
+                for row in probe.receive_json_lines(connection, stop_event=stop_event):
                     # Keep the original message even if decoding/validation fails.
                     raw.write(json.dumps(row, ensure_ascii=False) + "\n")
                     decoded = trace.consume(row)
                     decoded["received_elapsed_seconds"] = time.monotonic() - started
                     handle.write(json.dumps(decoded, ensure_ascii=False) + "\n")
                     if row["type"] in ("start", "done"):
-                        print("Recording one full lap now." if row["type"] == "start" else "Lap complete.", flush=True)
+                        print(("Recording three-lap race now." if trace.target_laps==3 else "Recording one full lap now.")
+                              if row["type"]=="start" else ("Race complete." if trace.target_laps==3 else "Lap complete."),flush=True)
                     if "anchor_id" in row:
                         handle.flush()
                         raw.flush()
@@ -337,10 +401,11 @@ def record(manifest, output, connect_timeout=300, idle_timeout=600):
     report["connection_established"] = connected
     common.write_json(output / "lap_report.json", report)
     common.write_json(output / "anchors_all.json", dict(anchors=trace.anchors))
-    manifest["status"] = "complete" if report["complete_lap"] else "incomplete"
+    completed=report['complete_lap'] or report.get('complete_race',False)
+    manifest["status"] = "complete" if completed else "incomplete"
     common.write_json(output / "recording.json", manifest)
     archive.seal_archive(output)
-    archive.write_viewer(output, report["complete_lap"])
+    archive.write_viewer(output, completed)
     preview_rows = [dict(row, image_path=str(output / row["image_path"])) for row in trace.anchors]
     preview_lap(preview_rows, output / "lap_preview.gif")
     return report

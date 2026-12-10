@@ -33,6 +33,10 @@ function emu:screenshot(path) save_image(path, self.frame % 256) end
 function emu:setKeys(_) error('manual_input_was_overwritten') end
 function emu:loadStateFile(_) error('manual_game_was_restored') end
 function emu:read8(address)
+    if address >= 0x03002E20 and address <= 0x03002E23 then
+        local scene = (wrong_scene or (leave_scene and self.frame > 200)) and 0 or 0x0805167D
+        return math.floor(scene / 256 ^ (address - 0x03002E20)) % 256
+    end
     local f = self.frame
     local lap, cp = 0, 28
     if f >= 131 and not no_crossing then lap = 1 end
@@ -44,12 +48,13 @@ function emu:read8(address)
         lap = lap - 1
         if f < 135 then lap, cp = 2005, 0 end
     end
-    if address == 0x0700000D then return 113 end
+    if address == 0x0700000D then return varying_oam and (self.frame % 256) or 113 end
     if address == 0x02004B66 then return wrong_track and 11 or 35 end
+    if address == 0x03003621 then return wrong_track and 5 or 4 end
     if address == 0x030023CC then return cp end
     if address == 0x03003C5D then return math.floor(lap / 100) % 10 end
     if address == 0x03003C5E then return math.floor(lap / 1000) % 10 end
-    if address == 0x03003C5F then return 128 + lap % 10 end
+    if address == 0x03003C5F then return lap == 2005 and 127 or 128 + lap end
     if address == 0x03003C60 then return math.floor(lap / 10) % 10 end
     if address == 0x03003C56 then return 10 end
     return 0
@@ -66,13 +71,17 @@ end
 '''
 
 
-def run_lap(output, **flags):
+def run_lap(output, automatic=False, **flags):
     from lupa import LuaRuntime
-    manifest = lap.prepare_recording(output, "race1", max_frames=1200)
+    manifest = lap.prepare_recording(output, "race1", max_frames=1200,
+                                     control_source={"kind": "frozen_v8"} if automatic else None)
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.globals().save_state = lambda path, frame: Path(path).write_text(f"MOCK STATE {frame}")
     lua.globals().save_image = lambda path, value: Image.new("RGB", (240, 160), (value, value, value)).save(path)
     lua.execute(MOCK_LUA + MANUAL_LUA)
+    if automatic:
+        lua.execute("MKSC_reader = {stop = function() error('active_driver_stopped') end}; "
+                    "callbacks:add('keysRead', function() emu.keys = 17 end)")
     for key, value in flags.items():
         lua.globals()[key] = value
     lua.execute((output / "record_lap.lua").read_text(encoding="utf-8"))
@@ -120,6 +129,31 @@ class SelectionTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_LUA, "optional lupa runtime unavailable")
 class ManualLapTests(unittest.TestCase):
+    def test_oam_changes_do_not_abort_active_scene(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'lap'
+            manifest, rows = run_lap(output, varying_oam=True)
+            self.assertTrue(consume(output, manifest, rows).report()['complete_lap'])
+
+    def test_real_scene_exit_is_rejected_with_error_snapshot(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'lap'
+            manifest, rows = run_lap(output, leave_scene=True)
+            self.assertEqual(rows[-1]['type'], 'error')
+            self.assertIn('left_active_race', rows[-1]['reason'])
+            self.assertEqual(rows[-1]['snapshot']['raw']['scene_main'], '00000000')
+            with self.assertRaisesRegex(ValueError, 'left_active_race'):
+                consume(output, manifest, rows)
+
+    def test_declared_autodriver_observed_after_injection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "lap"
+            manifest, rows = run_lap(output, automatic=True)
+            self.assertEqual(manifest['control_source']['kind'], 'frozen_v8')
+            self.assertTrue(consume(output, manifest, rows).report()['complete_lap'])
+            frames = [row for row in rows if row['type'] == 'frame']
+            self.assertEqual({read['mask'] for row in frames for read in row['reads']}, {17})
+
     def test_real_peach_checkpoint_stride_is_complete(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "lap"

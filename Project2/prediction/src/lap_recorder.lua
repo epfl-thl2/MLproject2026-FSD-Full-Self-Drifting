@@ -1,11 +1,13 @@
 -- Passive manual-lap recording. No key injection, reset or state restore.
 -- API: https://mgba.io/docs/scripting.html (mGBA 0.10.x)
-if MKSC_reader then MKSC_reader.stop() end
+local settings = @SETTINGS@
+-- An explicitly declared automatic recording attaches AFTER the driver's
+-- keysRead callback so the recorder sees the effective injected input.
+if settings.keep_reader ~= 1 and MKSC_reader then MKSC_reader.stop() end
 if MKSC_probe then MKSC_probe.stop() end
 if MKSC_lap then MKSC_lap.stop() end
 if MKSC_replay then MKSC_replay.stop() end
 
-local settings = @SETTINGS@
 local fields = @FIELDS@
 local recorder = {callbacks = {}, phase = "waiting", output = "", offset = 1,
                   reads = {}, count = 0, ticks = 0}
@@ -89,16 +91,10 @@ local function byte(raw, offset)
     return tonumber(raw:sub(offset * 2 + 1, offset * 2 + 2), 16)
 end
 
-local function lapNumber(raw)
-    -- The project's lap dtype is ><n4, not a little-endian integer.
-    return (byte(raw, 2) % 16) % 10 + 10 * ((byte(raw, 3) % 16) % 10)
-        + 100 * ((byte(raw, 0) % 16) % 10) + 1000 * ((byte(raw, 1) % 16) % 10)
-end
-
 local function fail(reason)
     if recorder.phase == "done" then return end
     recorder.phase = "done"
-    emit({type = "error", reason = reason})
+    emit({type = "error", reason = reason, snapshot = snapshot()})
     console:error("Lap recording stopped: " .. reason)
 end
 
@@ -115,40 +111,45 @@ local function tick()
     if state.game_code ~= "AGB-AMKE" and state.game_code ~= "AMKE" then error("expected_USA_Mario_Kart_AMKE") end
     if recorder.last_frame and state.frame ~= recorder.last_frame + 1 then error("frame_discontinuity") end
     recorder.last_frame = state.frame
-    local lap, cp = lapNumber(state.raw.lap), byte(state.raw.cp, 0)
-    local track, race = byte(state.raw.track, 0), byte(state.raw.race_state, 0)
-    local active = track == 35 and (race == 113 or race == 115)
+    local lap, cp = byte(state.raw.lap_counter, 0) - 128, byte(state.raw.cp, 0)
+    local track = byte(state.raw.course_id, 0)
+    local scene = 0
+    for i = 0, 3 do scene = scene + byte(state.raw.scene_main, i) * 256 ^ i end
+    local active = track == 4 and scene == 0x0805167D and lap >= -1 and lap < 3
     if recorder.phase == "waiting" then
         -- Require an observed transition; attaching halfway through a lap
         -- cannot turn that partial lap into a complete one.
-        if track == 35 and recorder.previous_lap then
-            if (lap == 0 and recorder.previous_lap > 3)
+        if track == 4 and recorder.previous_lap then
+            if (lap == 0 and recorder.previous_lap == -1)
                 or (lap == recorder.previous_lap + 1 and lap < 3) then
                 recorder.pending_lap = lap
             end
         end
         if active and lap == recorder.pending_lap and cp <= 2 then
+            if (settings.laps or 1) == 3 and lap ~= 0 then error("full_race_requires_first_lap") end
             recorder.start_lap, recorder.start_frame = lap, state.frame
+            recorder.current_lap = lap
             recorder.phase = "recording"
             emit({type = "start", snapshot = state})
-            console:log("Recording one full lap now. Keep driving normally.")
-        elseif track == 35 and lap == 3 then
+            console:log((settings.laps or 1)==3 and "Recording a complete three-lap race." or "Recording one full lap now. Keep driving normally.")
+        elseif track == 4 and lap == 3 then
             error("race_finished_before_recording_started_restart_race")
         elseif recorder.ticks % 60 == 1 then
             emit({type = "waiting", frame = state.frame, lap = lap, cp = cp, track = track})
         end
-        recorder.previous_lap = track == 35 and lap or nil
+        recorder.previous_lap = track == 4 and lap or nil
     end
     if recorder.phase ~= "recording" then return end
-    if track ~= 35 then error("track_changed") end
-    if lap < recorder.start_lap or lap > recorder.start_lap + 1 then error("lap_discontinuity") end
-    if lap == recorder.start_lap + 1 and (cp <= 2 or lap == 3) then
+    if track ~= 4 then error("track_changed") end
+    if lap < recorder.current_lap or lap > recorder.current_lap + 1 then error("lap_discontinuity") end
+    if lap == recorder.start_lap + (settings.laps or 1) and (cp <= 2 or lap == 3) then
         capture(state, true)
         emit({type = "done", snapshot = state, anchor_count = recorder.count})
         recorder.phase = "done"
-        console:log("Lap complete. Recording stopped; inspect the Python terminal.")
+        console:log((settings.laps or 1)==3 and "Race complete. Recording stopped." or "Lap complete. Recording stopped; inspect the Python terminal.")
         return
     end
+    if lap == recorder.current_lap + 1 and cp <= 2 then recorder.current_lap = lap end
     if not active then error("left_active_race") end
     state.type = "frame"
     capture(state, false)

@@ -92,6 +92,7 @@ def save_provenance(output, runtime=None):
     # Keep the precise parser/memory map and capture code alongside the data.
     sources = [Path(__file__), Path(__file__).with_name("lap_recorder.py"),
                Path(__file__).with_name("lap_recorder.lua"), Path(__file__).with_name("branch_probe.py"),
+               Path(__file__).with_name("race_telemetry.py"),
                Path(common.__file__), Path(common.observation.__file__), Path(common.rl_config.__file__),
                root / "Project2/prediction/environment.yml"]
     for source in sources:

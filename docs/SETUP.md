@@ -1,6 +1,15 @@
 # Development environment setup
 
-This guide reproduces the environment verified for Full Self Drifting.
+This guide records the environments used by Full Self Drifting.
+
+**2026-12-10 documentation update:** For the current entry points and prerequisites,
+start with the [prediction README](../Project2/prediction/README.md).
+Sections 1–10 preserve the earlier Stable-Retro setup and its verification scope;
+their Windows caveats refer to that backend, not the standalone mGBA experiments.
+Section 11 records the 2026-12-02 collection setup. Later automatic driving uses
+a separate mGBA development build supporting `--script`; see
+[automatic driving setup](../Project2/prediction/docs/control/road_autopilot.md).
+The older “pending” statements below describe the state at the recorded date.
 
 **2026-12-02 update:** Sections 1–10 describe the earlier Stable-Retro setup.
 For the current standalone mGBA + Lua data collector on Windows, use
@@ -333,7 +342,7 @@ python Project2/SupervisedLearning/save_state.py --output Project2/prediction/pr
 ```
 
 Load the generated Lua script printed by Python in mGBA's scripting window,
-then resume emulation. Follow the [collection README](../Project2/prediction/docs/collection.md)
+then resume emulation. Follow the [collection README](../Project2/prediction/docs/collection/collection.md)
 to capture the remaining anchors and perform normal/slow-receive validation.
 Use `python` after activating `fsd`, or the `conda run` form above.
 
