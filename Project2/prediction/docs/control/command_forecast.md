@@ -1,6 +1,6 @@
 # 画面 → 提前 Command：第一轮实验
 
-一键演示：双击 `Project2/prediction/run_commands.cmd`。自动载入 Peach Circuit 单车计时赛倒计时，打开游戏和信息窗口。默认由规则控制器驾驶一圈，学习模型同时显示未来提示；不需要选择菜单或手动加载 Lua。`run_record.cmd` 的人工录制流程保持原样。
+一键演示：双击 `Project2/prediction/control/run_commands.cmd`。自动载入 Peach Circuit 单车计时赛倒计时，打开游戏和信息窗口。默认由规则控制器驾驶一圈，学习模型同时显示未来提示；不需要选择菜单或手动加载 Lua。`collection/run_record.cmd` 的人工录制流程保持原样。
 
 当前模型是实验原型，提示仍有较多漏报、误报。计时赛规则控制器只验证了单圈；三圈试跑在第二圈失败。模型直接控制按键已完成一次单圈，但草地帧占比明显更高。默认入口因此使用规则驾驶和预告显示；单独的学习模型闭环结果见下文，不能把默认演示完成混同为学习模型驾驶成功。
 
@@ -25,7 +25,7 @@
 重建计时赛存档：
 
 ```powershell
-python Project2/prediction/prepare_manual_start.py --mode time_trial --install
+python Project2/prediction/collection/prepare_manual_start.py --mode time_trial --install
 ```
 
 重建会使用当前游戏保存数据；若其中已有 Ghost，应另行核验幽灵显示。默认演示使用上述已经检查过的冻结存档。
@@ -55,16 +55,16 @@ python Project2/prediction/prepare_manual_start.py --mode time_trial --install
 
 ```powershell
 # 规则驾驶，模型显示未来 Command；默认一圈
-python Project2/prediction/launch_commands.py
+python Project2/prediction/control/launch_commands.py
 
 # 单独试验学习模型接管，已完成一次单圈但驾驶质量较差
-python Project2/prediction/launch_commands.py --execute
+python Project2/prediction/control/launch_commands.py --execute
 
 # 重新扫描六组参数，每次使用全新的输出目录
-python Project2/prediction/sweep_time_trial.py --output Project2/prediction/prediction_data/tt_sweep_new
+python Project2/prediction/evaluation/sweep_time_trial.py --output Project2/prediction/prediction_data/tt_sweep_new
 
 # 查看开发验证集中的提示
-python Project2/prediction/evaluate_commands.py --model Project2/prediction/prediction_data/command_model02/model.pt --recording Project2/prediction/prediction_data/road_race_live03 --output Project2/prediction/prediction_data/command_review_new
+python Project2/prediction/evaluation/evaluate_commands.py --model Project2/prediction/prediction_data/command_model02/model.pt --recording Project2/prediction/prediction_data/road_race_live03 --output Project2/prediction/prediction_data/command_review_new
 ```
 
 离线查看现有 `prediction_data/command_review02/viewer.html`，可播放/拖动原始画面，对照模型提示与示范操作段。训练参数与源码快照在 `command_model02/arguments.json`、`train_source.py`、`forecast_source.py`；模型、来源哈希和完整指标在 `report.json`。这里新增的 Command 模型与原未来画面预测模型相互独立。

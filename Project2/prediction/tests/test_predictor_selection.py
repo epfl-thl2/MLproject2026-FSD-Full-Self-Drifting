@@ -14,7 +14,7 @@ from Project2.prediction.src.frame_predictor import (
 from Project2.prediction.src.predictor_selection import TurnValidator, selection_summary, selection_rank
 from Project2.prediction.src.predictor_training import load_pairs, main, read_json
 from Project2.prediction.tests.test_frame_predictor import collection
-from Project2.prediction.run_validation_grid import summarize, trials
+from Project2.prediction.training.run_validation_grid import summarize, trials
 
 
 class SelectionTests(unittest.TestCase):

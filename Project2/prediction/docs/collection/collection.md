@@ -42,7 +42,7 @@ Lua 使用项目已使用的 `currentFrame`、`read8`、`getKeys/setKeys`、`scr
 
 ```powershell
 python -c "import numpy, PIL; print(numpy.__version__, PIL.__version__)"
-python Project2/prediction/collect_branches.py --help
+python Project2/prediction/collection/collect_branches.py --help
 ```
 
 如果缺少现有截图依赖，可安装：
@@ -70,13 +70,13 @@ python -m pip install -r Project2/prediction/requirements-collection.txt
 3. 保留这个起点文件。另开一个只用于采集的 mGBA 实例：
 
    ```powershell
-   python Project2/prediction/start_game.py
+   python Project2/prediction/tools/start_game.py
    ```
 
    新实例打开同一 ROM 即可，不必再手动进入比赛；采集脚本会恢复刚保存的起点。在新实例中先打开脚本窗口，再运行：
 
    ```powershell
-   python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/smoke_anchor.json --num-anchors 1 --horizon 60 --actions A A+Left A+Right --output Project2/prediction/prediction_data/smoke_normal
+   python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/smoke_anchor.json --num-anchors 1 --horizon 60 --actions A A+Left A+Right --output Project2/prediction/prediction_data/smoke_normal
    ```
 
    默认有 300 秒在新实例加载终端打印的 `branch_probe.lua`。也可把终端打印的整行 `dofile("...")` 粘贴到 mGBA 脚本窗口底部输入框，点击“运行”（这是 Lua 命令，在 mGBA 中执行）。看到 Lua 中的 `Branch probe ready` 和 Python 中的 `mGBA connected` 后，恢复模拟器运行；若“模拟 → 暂停”已勾选，取消勾选即可。这与步骤 2 的 `state_reader.lua` 是两个不同脚本，旧存档脚本无法连接到采集端口 8767。采集期间不要操作游戏按键、读档或重置。若超时或重试，改用新的输出目录名，避免覆盖已有证据。
@@ -84,8 +84,8 @@ python -m pip install -r Project2/prediction/requirements-collection.txt
 5. 再做一次慢接收对照。先让采集实例回到运行状态，执行下面第一条命令，并在该实例中加载**本轮新生成**的 Lua。采集完成后再执行第二条比较命令：
 
    ```powershell
-   python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/smoke_anchor.json --num-anchors 1 --horizon 60 --actions A A+Left A+Right --read-delay 0.5 --output Project2/prediction/prediction_data/smoke_slow
-   python Project2/prediction/collect_branches.py --compare-runs Project2/prediction/prediction_data/smoke_normal Project2/prediction/prediction_data/smoke_slow
+   python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/smoke_anchor.json --num-anchors 1 --horizon 60 --actions A A+Left A+Right --read-delay 0.5 --output Project2/prediction/prediction_data/smoke_slow
+   python Project2/prediction/collection/collect_branches.py --compare-runs Project2/prediction/prediction_data/smoke_normal Project2/prediction/prediction_data/smoke_slow
    ```
 
    期望 `compared_samples=4`、`delay_check_passed=true`，即 Python 接收变慢没有改变采样帧或图片。随后还需审核 `raw/smoke01/*_raw.json` 的真实回调时序。单起点测试中 `pilot_scope_met=false` 是正常的；`live_emulator_verified` 和 `training_ready` 不会被自动设为 true。通过后再扩展到下面的十起点实验。
@@ -115,7 +115,7 @@ python Project2/SupervisedLearning/save_state.py --output Project2/prediction/pr
 ## 无模拟器时准备脚本
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --output Project2/prediction/prediction_data/prepared --prepare-only
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --output Project2/prediction/prediction_data/prepared --prepare-only
 ```
 
 `--prepare-only` 允许源存档暂时不存在，只生成清单和 Lua，不会生成训练样本。输出目录必须不存在，避免覆盖已有数据。真实采集需重新运行下面命令，不能把 prepared 目录当成已采集数据。
@@ -123,7 +123,7 @@ python Project2/prediction/collect_branches.py --anchors Project2/prediction/exa
 ## 首轮采集：10 ×（3 个动作 + 1 次重复）
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --output Project2/prediction/prediction_data/pilot_normal
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --output Project2/prediction/prediction_data/pilot_normal
 ```
 
 程序监听默认端口 8767。打开独立 mGBA 实例并加载对应游戏 ROM，然后在默认 300 秒连接等待窗口内通过 `Tools > Scripting` 加载终端打印的 `branch_probe.lua`（或在其 Lua 输入框执行打印的 `dofile(...)`），恢复运行。每个起点会采三个动作，并重复 `--actions` 中的第一个动作。
@@ -139,8 +139,8 @@ python Project2/prediction/collect_branches.py --anchors Project2/prediction/exa
 在全新输出目录中复用同一清单、seed、动作、horizon，再次加载新生成的 Lua：
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --read-delay 0.5 --output Project2/prediction/prediction_data/pilot_slow
-python Project2/prediction/collect_branches.py --compare-runs Project2/prediction/prediction_data/pilot_normal Project2/prediction/prediction_data/pilot_slow
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --horizon 60 --actions A A+Left A+Right --seed 2026 --read-delay 0.5 --output Project2/prediction/prediction_data/pilot_slow
+python Project2/prediction/collection/collect_branches.py --compare-runs Project2/prediction/prediction_data/pilot_normal Project2/prediction/prediction_data/pilot_slow
 ```
 
 这里的 sleep 仅故意延迟接收网络数据，**不定义预测时长**。比较两次源存档哈希、比赛归属、配置、样本集合、起终图、帧号、有效动作和执行次数；结果写入慢读取目录的 `delay_comparison.json`。只有记录一致且实际设置了不同读取延迟，`delay_check_passed` 才为 true。
@@ -199,7 +199,7 @@ pilot_normal/
 
 ```powershell
 python -m unittest discover -s Project2/prediction/tests -p "test_*.py" -v
-python -m py_compile Project2/prediction/collect_branches.py Project2/prediction/src/branch_probe.py Project2/prediction/src/future_dataset.py
+python -m py_compile Project2/prediction/collection/collect_branches.py Project2/prediction/src/branch_probe.py Project2/prediction/src/future_dataset.py
 ```
 
 Lua 状态机测试使用可选的 `lupa`，生产采集不依赖它。未安装时测试会明确 skip Lua 用例；要复现全部测试可安装到已忽略的临时目录：
@@ -215,7 +215,7 @@ python -m unittest discover -s Project2/prediction/tests -p "test_*.py" -v
 
 ## 文件与剩余工作
 
-- `collect_branches.py`：命令行入口。
+- `collection/collect_branches.py`：命令行入口。
 - `src/future_dataset.py`：起点清单、比赛划分、采集编排、NPZ、拒收、图和报告。
 - `src/branch_probe.py`：Lua 生成、原始遥测解码、逐帧验证、接收与图像读取。
 - `src/branch_probe.lua`：规范化边界存档、恢复、动作保持、精确端点和逐帧证据。

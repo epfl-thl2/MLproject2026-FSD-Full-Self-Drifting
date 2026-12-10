@@ -1,12 +1,12 @@
 # 车体相对坐标与道路历史跟踪
 
-本次已实现并进行了离线、真实计时赛测试。短暂丢失边界时，历史道路可以补位；但当前整体驾驶效果尚未优于原方案，所以保留为独立实验入口，没有替换 `run_commands.cmd` 或 `run_road.cmd`。
+本次已实现并进行了离线、真实计时赛测试。短暂丢失边界时，历史道路可以补位；但当前整体驾驶效果尚未优于原方案，所以保留为独立实验入口，没有替换 `control/run_commands.cmd` 或 `control/run_road.cmd`。
 
-双击 `run_tracker.cmd` 可自动从同一计时赛倒计时开始，显示游戏画面和右下角局部地面图。默认测试一圈，`--laps 3` 可测试三圈。该入口仍可能驶出道路，不能理解为已经解决长时间丢失问题。
+双击 `control/run_tracker.cmd` 可自动从同一计时赛倒计时开始，显示游戏画面和右下角局部地面图。默认测试一圈，`--laps 3` 可测试三圈。该入口仍可能驶出道路，不能理解为已经解决长时间丢失问题。
 
 ## 2026-12-09：relative 曲线的前后帧平滑
 
-`run_tracker.cmd` 现在默认加载 `examples/road_tracker_smooth.json`。保留现有 relative 感知和驾驶，在局部地图上增加因果曲线平滑。`curve_smoothing=true`、`curve_control=false` 表示只平滑地图；未把更顺的图线当作已经验证的驾驶收益。此次没有重新进行真实比赛。对 `tracker_live04` 的 593 次记录观测/视觉运动进行配对重放，新旧控制量和按键 593/593 一致；其中 516 次有地图，484 次进行了超过 1 SU 的曲线修正。
+`control/run_tracker.cmd` 现在默认加载 `examples/road_tracker_smooth.json`。保留现有 relative 感知和驾驶，在局部地图上增加因果曲线平滑。`curve_smoothing=true`、`curve_control=false` 表示只平滑地图；未把更顺的图线当作已经验证的驾驶收益。此次没有重新进行真实比赛。对 `tracker_live04` 的 593 次记录观测/视觉运动进行配对重放，新旧控制量和按键 593/593 一致；其中 516 次有地图，484 次进行了超过 1 SU 的曲线修正。
 
 `src/road_curve.py` 的处理顺序：
 
@@ -33,13 +33,13 @@
 
 ```powershell
 # 默认：原有驾驶，平滑 relative 地图
-python Project2/prediction/launch_tracker.py
+python Project2/prediction/control/launch_tracker.py
 
 # 对同一记录地图进行配对离线回放；输出目录必须是新的
-python Project2/prediction/evaluate_road_curve.py --recording Project2/prediction/prediction_data/tracker_live04 --output Project2/prediction/prediction_data/curve_review_new
+python Project2/prediction/evaluation/evaluate_road_curve.py --recording Project2/prediction/prediction_data/tracker_live04 --output Project2/prediction/prediction_data/curve_review_new
 
 # 仅供后续闭环实验：让平滑曲线参与转向，尚无真实比赛验证
-python Project2/prediction/launch_tracker.py --tracker-config Project2/prediction/examples/road_tracker_smooth_control.json
+python Project2/prediction/control/launch_tracker.py --tracker-config Project2/prediction/examples/road_tracker_smooth_control.json
 ```
 
 控制实验配置同时设置 `observation_priority=false` 与 `curve_control=true`，避免被“当前观测优先”覆盖。曲线控制不再使用逐点原始中心夹紧，否则会把刚平滑的曲线再次弄折；仍保留上游观测门限、有限历史、支持范围和目标距离检查。默认显示配置完全保留原控制逻辑。
@@ -110,13 +110,13 @@ python Project2/prediction/launch_tracker.py --tracker-config Project2/predictio
 
 ```powershell
 # 实验入口：保守接法、局部地面图、一圈
-python Project2/prediction/launch_tracker.py
+python Project2/prediction/control/launch_tracker.py
 
 # 三圈测试
-python Project2/prediction/launch_tracker.py --laps 3
+python Project2/prediction/control/launch_tracker.py --laps 3
 
 # 对已有失败片段做融合与缺失观测测试；输出目录必须是新的
-python Project2/prediction/evaluate_road_tracker.py --recording Project2/prediction/prediction_data/tt_full01 --start 4800 --decisions 100 --output Project2/prediction/prediction_data/tracker_review_new
+python Project2/prediction/evaluation/evaluate_road_tracker.py --recording Project2/prediction/prediction_data/tt_full01 --start 4800 --decisions 100 --output Project2/prediction/prediction_data/tracker_review_new
 ```
 
 `--motion-cache` 可以复用同一归档、相同帧上的纯视觉运动结果；会检查归档哈希，不能混用另一段录像。缓存延迟字段是原测量值，不是回放读取缓存的耗时。

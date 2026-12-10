@@ -110,13 +110,13 @@
 | 文件 | 内容 |
 |---|---|
 | `src/predictor_training.py` | `enable_determinism()`：严格确定性模式 + `CUBLAS_WORKSPACE_CONFIG`，写入 `run.json` 的 `determinism`。默认开启，所有训练入口自动生效 |
-| `run_seed_study.py` | 多配置 × 多种子对照，只训练。自动加一次“同配置同种子重复”对照，检查权重逐位一致 |
+| `training/run_seed_study.py` | 多配置 × 多种子对照，只训练。自动加一次“同配置同种子重复”对照，检查权重逐位一致 |
 | `src/image_quality.py` | 不依赖 v8 的指标（见下） |
-| `evaluate_image_quality.py` | 对多种子实验评分，附参照行，按配置汇总均值±标准差，并与基线逐种子配对比较；`--v8` 可选附加次要的 v8 检查 |
-| `src/curb_labels.py`、`src/curb_labeler.html`、`label_curbs.py` | 路缘（可行驶区与草地交界）扫描线人工标注工具 |
+| `evaluation/evaluate_image_quality.py` | 对多种子实验评分，附参照行，按配置汇总均值±标准差，并与基线逐种子配对比较；`--v8` 可选附加次要的 v8 检查 |
+| `src/curb_labels.py`、`src/curb_labeler.html`、`calibration/label_curbs.py` | 路缘（可行驶区与草地交界）扫描线人工标注工具 |
 | `tests/test_image_quality.py` | 11 项新测试 |
 
-确定性的代价：单次 250 轮训练从约 50 秒变为约 2.3 分钟，3 个进程并行时每次约 6 分钟，整组 31 次约 1 小时。原因是 PyTorch 对双线性上采样反向传播的确定性实现很慢（单层 46 ms，默认实现 1.4 ms）。2026-12-09 已替换为两次固定矩阵乘法（`frame_predictor.UPSAMPLE = separable_matmul_bilinear_v1`）：与原函数在 float64 下相差 1e-15，旧检查点可照常加载（56 张预测中只有 114 个像素相差 1 个灰度级）；严格确定性下单层上采样从 6.4 ms 降到 0.37 ms，**完整 250 轮训练约 39 秒**，同种子仍逐位一致。注意：新旧实现的训练结果并非逐位相同，跨实现比较时应在同一实现下重跑基线（`run_seed_study.py` 每次都会包含 full_l1）。
+确定性的代价：单次 250 轮训练从约 50 秒变为约 2.3 分钟，3 个进程并行时每次约 6 分钟，整组 31 次约 1 小时。原因是 PyTorch 对双线性上采样反向传播的确定性实现很慢（单层 46 ms，默认实现 1.4 ms）。2026-12-09 已替换为两次固定矩阵乘法（`frame_predictor.UPSAMPLE = separable_matmul_bilinear_v1`）：与原函数在 float64 下相差 1e-15，旧检查点可照常加载（56 张预测中只有 114 个像素相差 1 个灰度级）；严格确定性下单层上采样从 6.4 ms 降到 0.37 ms，**完整 250 轮训练约 39 秒**，同种子仍逐位一致。注意：新旧实现的训练结果并非逐位相同，跨实现比较时应在同一实现下重跑基线（`training/run_seed_study.py` 每次都会包含 full_l1）。
 
 与 v8 负责人需要对齐的问题（v8 对 HUD 与小地图的依赖、A-only 数据中车冲上草地等）整理在 [v8_coordination.md](../research/v8_coordination.md)。
 
@@ -139,16 +139,16 @@
 
 ```powershell
 # 1. 多种子对照（默认 6 种配置 × 5 个种子 + 1 次重复对照，约 1 小时）
-python Project2/prediction/run_seed_study.py --output Project2/prediction/prediction_data/seed_study_new --device cuda
+python Project2/prediction/training/run_seed_study.py --output Project2/prediction/prediction_data/seed_study_new --device cuda
 
 # 2. 评分；--v8 附加次要的 v8 检查，--curb-labels 在有人工标注后加入
-python Project2/prediction/evaluate_image_quality.py --study Project2/prediction/prediction_data/seed_study_new --v8 --output Project2/prediction/prediction_data/seed_study_new/image_quality
+python Project2/prediction/evaluation/evaluate_image_quality.py --study Project2/prediction/prediction_data/seed_study_new --v8 --output Project2/prediction/prediction_data/seed_study_new/image_quality
 
 # 评单个已有模型：NAME[@SEED]=训练输出目录
-python Project2/prediction/evaluate_image_quality.py --runs mymodel@2026=Project2/prediction/prediction_data/some_run --output ...
+python Project2/prediction/evaluation/evaluate_image_quality.py --runs mymodel@2026=Project2/prediction/prediction_data/some_run --output ...
 ```
 
-`--split` 只接受 train/val。留出测试集仍走 `evaluate_predictor.py`，它负责泄漏检查。
+`--split` 只接受 train/val。留出测试集仍走 `evaluation/evaluate_predictor.py`，它负责泄漏检查。
 
 ## 五、路缘标注（需要人工完成）
 

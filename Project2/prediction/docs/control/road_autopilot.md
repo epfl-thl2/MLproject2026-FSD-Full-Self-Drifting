@@ -4,13 +4,13 @@
 
 ## 一键运行
 
-本机双击 `Project2/prediction/run_road.cmd`，或从仓库根目录运行：
+本机双击 `Project2/prediction/control/run_road.cmd`，或从仓库根目录运行：
 
 ```powershell
-& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/launch_road.py
+& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/control/launch_road.py
 ```
 
-程序自动建立新的带时间戳输出目录、启动独立模拟器、加载 Lua、从开机菜单选择 Mario GP / 50cc / Mario / Peach Circuit，然后驾驶和录制。**一键入口现在默认跑完整三圈比赛**，用 `launch_road.py --laps 1` 可恢复原来的一圈模式。无需手动粘贴 `dofile(...)`，无需按游戏键。默认显示 3 倍大小的游戏窗口，可直接观看自动菜单和驾驶；仅启动前的命令行能力检查隐藏运行。成功跑完三圈会松开按键并保留游戏结算画面；一圈模式结束或运行失败会关闭本次启动的模拟器。不会关闭用户另开的模拟器。默认等待连接 45 秒，连接后墙钟预算 600 秒；Ctrl+C 可提前停止。时间预算包含菜单和采集等待，成绩使用模拟器帧数换算。
+程序自动建立新的带时间戳输出目录、启动独立模拟器、加载 Lua、从开机菜单选择 Mario GP / 50cc / Mario / Peach Circuit，然后驾驶和录制。**一键入口现在默认跑完整三圈比赛**，用 `control/launch_road.py --laps 1` 可恢复原来的一圈模式。无需手动粘贴 `dofile(...)`，无需按游戏键。默认显示 3 倍大小的游戏窗口，可直接观看自动菜单和驾驶；仅启动前的命令行能力检查隐藏运行。成功跑完三圈会松开按键并保留游戏结算画面；一圈模式结束或运行失败会关闭本次启动的模拟器。不会关闭用户另开的模拟器。默认等待连接 45 秒，连接后墙钟预算 600 秒；Ctrl+C 可提前停止。时间预算包含菜单和采集等待，成绩使用模拟器帧数换算。
 
 菜单由 `src/peach_menu.lua` 中的固定短按序列完成。开机先等待 360 个视频帧（约 6 秒），之后每 240 帧（约 4 秒）发一次短按：Start → A → A → A → 上 → 左 → 连续几次 A 确认。对应单人、Mario GP、默认 50cc；角色页默认光标在中央 RANDOM，上移到 Luigi、左移到 Mario，再确认蘑菇杯第一条 Peach Circuit。生成的 RGB 菜单脚本额外留了两个 A 确认机会。每一步前保存 `control/menu_before_XX.png`。
 
@@ -22,7 +22,7 @@
 
 一键入口默认还会打开“自动驾驶实时信息”窗口：按键灯显示本次 4 帧动作指令，下面单独列出模拟器动作后的实际按键回读。画面叠加控制采用的路边、双边或推断中心及前瞻目标；右侧显示横向偏移、前瞻偏移、中心线角度、综合误差及其变化、最终转向量 u、置信度、感知/恢复状态、连续丢失次数、圈数、检查点、地面和原始速度。图像与计算量对应动作前同一决策帧，回读另标动作后帧号。
 
-信息窗口在录制结束后保留最后一次决策和结果，按键灯熄灭；数据超过 3 秒未更新也会熄灭并提示。关闭信息窗不影响驾驶。用 `launch_road.py --no-dashboard` 可关闭此功能，直接使用 `autodrive_road.py` 时用 `--dashboard` 开启。信息窗读取 `control/dashboard.json`，不连接模拟器、不发送按键，约 10 Hz 更新，沿用现有 Pillow 和 Python 自带 Tkinter。
+信息窗口在录制结束后保留最后一次决策和结果，按键灯熄灭；数据超过 3 秒未更新也会熄灭并提示。关闭信息窗不影响驾驶。用 `control/launch_road.py --no-dashboard` 可关闭此功能，直接使用 `control/autodrive_road.py` 时用 `--dashboard` 开启。信息窗读取 `control/dashboard.json`，不连接模拟器、不发送按键，约 10 Hz 更新，沿用现有 Pillow 和 Python 自带 Tkinter。
 
 官方包：[mGBA 9034 win64](https://s3.amazonaws.com/mgba/build/mGBA-build-2026-04-01-win64-9034-701a4f79623548f594567117ef82aa4944f2a62b.7z)，包 SHA-256：`e4726130cd3955fa55190a902e302331dc0ee08fe0aded8993d215fe2e37fcee`。清理 tmp 后需恢复该便携版，或指定另一个经过验证的 `--emulator PATH`；脚本不自动下载程序。
 
@@ -31,18 +31,18 @@
 可显式指定参数：
 
 ```powershell
-python Project2/prediction/launch_road.py --output Project2/prediction/prediction_data/road_new01 --config controller.json --max-seconds 600
+python Project2/prediction/control/launch_road.py --output Project2/prediction/prediction_data/road_new01 --config controller.json --max-seconds 600
 ```
 
-输出目录必须不存在。`launch_road.py` 默认加载随代码保存的 `examples/road_follow_widths.json`，缺失会报错；也可用 `--widths PATH` 指定。三圈模式自动加载已通过整场实测的 `examples/road_race_controller.json`（k_d=6、max_hold_decisions=40、recovery_u=.85），其余参数沿用 `RoadFollowConfig`。`--laps 1` 使用原来的一圈参数；显式 `--config` 可替换默认配置。原来的手动加载入口保留：
+输出目录必须不存在。`control/launch_road.py` 默认加载随代码保存的 `examples/road_follow_widths.json`，缺失会报错；也可用 `--widths PATH` 指定。三圈模式自动加载已通过整场实测的 `examples/road_race_controller.json`（k_d=6、max_hold_decisions=40、recovery_u=.85），其余参数沿用 `RoadFollowConfig`。`--laps 1` 使用原来的一圈参数；显式 `--config` 可替换默认配置。原来的手动加载入口保留：
 
 ```powershell
-python Project2/prediction/autodrive_road.py --output Project2/prediction/prediction_data/road_manual01 --race-id rgb_manual01 --auto-menu --widths Project2/prediction/examples/road_follow_widths.json
+python Project2/prediction/control/autodrive_road.py --output Project2/prediction/prediction_data/road_manual01 --race-id rgb_manual01 --auto-menu --widths Project2/prediction/examples/road_follow_widths.json
 ```
 
 `--prepare-only` 只生成文件，不保留 TCP 监听，不能加载它生成的脚本后期待连接。实际运行应使用新目录重新启动。其他采集入口生成的 Lua 也可以用支持 `--script` 的模拟器加载，但必须先启动对应 Python 监听；本次没有改写已有分支采集工作流。
 
-三圈模式只在初次起跑线跨越（lap 从 -1 到 0）开始记录，连续跨过 lap=1、2、3；每一圈必须依次观察到 CP 0/4/8/12/16/20/24/28。最终 `lap_report.json` / `provenance/autodrive_summary.json` 用 `complete_race` 标记整场是否完整，`lap_reports` 保存逐圈耗时、边界、检查点和草地比例。为避免被旧的一圈采样流程误用，三圈归档的 `complete_lap` 为 false，格式为 `peach_race_archive_v1`。旧录制/采样入口和 `autodrive_road.py` 默认仍是一圈；后者加 `--laps 3` 可运行整场。
+三圈模式只在初次起跑线跨越（lap 从 -1 到 0）开始记录，连续跨过 lap=1、2、3；每一圈必须依次观察到 CP 0/4/8/12/16/20/24/28。最终 `lap_report.json` / `provenance/autodrive_summary.json` 用 `complete_race` 标记整场是否完整，`lap_reports` 保存逐圈耗时、边界、检查点和草地比例。为避免被旧的一圈采样流程误用，三圈归档的 `complete_lap` 为 false，格式为 `peach_race_archive_v1`。旧录制/采样入口和 `control/autodrive_road.py` 默认仍是一圈；后者加 `--laps 3` 可运行整场。
 
 三圈总时长是三段跨线帧数之和，不包含起跑信号到第一次越线的距离；保留终点的原始游戏计时 `finish_time_raw` 和零基名次转换后的 `finish_place` 供核对。不能把三圈总时间直接与 v8 的一圈 30.86 秒比较。
 
@@ -126,11 +126,11 @@ python -m unittest discover -s Project2/prediction/tests -p "test_*.py"
 
 ## 文件清单
 
-- 新增 `run_road.cmd`、`launch_road.py`、`src/mgba_launch.py`：一键启动、命令行加载与所属进程清理。
+- 新增 `control/run_road.cmd`、`control/launch_road.py`、`src/mgba_launch.py`：一键启动、命令行加载与所属进程清理。
 - 新增 `src/road_dashboard.py`、`tests/test_road_dashboard.py`：独立实时信息窗、识别叠加图与显示数据核验。
 - 新增 `examples/road_race_controller.json`、`tests/test_full_race.py`：三圈预设，以及三次跨线/中间圈缺检查点/未完赛拒绝通过的验证。`lap_recorder.py/.lua` 增加可选三圈记录，原一圈模式默认不变。
-- 新增 `autodrive_road.py`、`src/road_follow.py`、`src/road_bridge.py`：实机录制、控制器和四帧锁步。
-- 新增 `replay_road_follow.py`、`evaluate_road_follow_labels.py`：离线回放和人工边界核验。
+- 新增 `control/autodrive_road.py`、`src/road_follow.py`、`src/road_bridge.py`：实机录制、控制器和四帧锁步。
+- 新增 `evaluation/replay_road_follow.py`、`evaluation/evaluate_road_follow_labels.py`：离线回放和人工边界核验。
 - 新增 `examples/road_follow_widths.json`、`tests/test_road_follow.py`、`tests/test_mgba_launch.py`、本文档。
 - 修改 `src/road_edges.py`：只增加控制接口；修改 `src/lap_recorder.py`：接受 `rgb_road` 来源；修改 `readme.md`：增加入口索引。
 - 所有试跑、调参和统计只写入新的 `prediction_data/road_follow_*` 目录。冻结 v8 权重、`PreMetrics.md`、原有采集数据及原检测/训练默认行为保持原样。

@@ -455,7 +455,7 @@ def main(argv=None):
         return 1
     print(f"Selected anchors: {anchors}")
     print("Next: run the following command, then load its NEW branch_probe.lua in a separate mGBA session:")
-    print(f'python Project2/prediction/collect_branches.py --anchors "{anchors}" --num-anchors {args.num_anchors} --output "{output / "branches"}"')
+    print(f'python Project2/prediction/collection/collect_branches.py --anchors "{anchors}" --num-anchors {args.num_anchors} --output "{output / "branches"}"')
     return 0
 
 

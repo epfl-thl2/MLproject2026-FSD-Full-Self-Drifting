@@ -25,7 +25,7 @@
 ## 三组同预算对照
 
 ```powershell
-python Project2/prediction/run_boundary_study.py --output Project2/prediction/prediction_data/boundary_study_new --device cuda
+python Project2/prediction/training/run_boundary_study.py --output Project2/prediction/prediction_data/boundary_study_new --device cuda
 ```
 
 全图 L1、有效区域 L1、有效区域 L1＋位置代理三组使用同一批 56 个 A 分支、seed=2026、250 epochs。三组都按同一有效区域训练 MAE 选 checkpoint，每 10 epochs 评估一次；不根据 v8 结果选模型。它仍是单场训练集诊断，不提供泛化结论。原来的 full-MAE 选模、固定矩形和颜色加权选项继续可用，默认不变。

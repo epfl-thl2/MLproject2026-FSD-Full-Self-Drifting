@@ -29,7 +29,7 @@ ROI 预先固定为 `y=[64,140), x=[32,176)`，覆盖中央近处路面并尽量
 从仓库根目录、Conda `fsd` 环境运行。每次使用新的输出目录。
 
 ```powershell
-python Project2/prediction/evaluate_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --split train --diagnostic --output Project2/prediction/prediction_data/lap01/premetrics_diagnostic_new
+python Project2/prediction/evaluation/evaluate_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --split train --diagnostic --output Project2/prediction/prediction_data/lap01/premetrics_diagnostic_new
 ```
 
 程序重新检查原始逐帧输入、连续帧号、60 帧目标、世代、比赛状态以及 PNG 与 NPZ 的一致性。诊断重复分支不计入样本。无效集合／样本会使评估报错，不会静默混入分母。报告同时给出源集合过滤记录；未提供的失败采集目录不会计入这些分母。
@@ -41,8 +41,8 @@ python Project2/prediction/evaluate_predictor.py --data Project2/prediction/pred
 先启动窗口模式的游戏，再运行自动录制：
 
 ```powershell
-python Project2/prediction/start_game.py --scale 3
-python Project2/prediction/autodrive_lap.py --output Project2/prediction/prediction_data/v8_test01 --race-id v8_test01 --split test
+python Project2/prediction/tools/start_game.py --scale 3
+python Project2/prediction/control/autodrive_lap.py --output Project2/prediction/prediction_data/v8_test01 --race-id v8_test01 --split test
 ```
 
 1. 在 mGBA「工具 → 脚本」中运行终端打印的 **`bootstrap.lua`** 那一条 `dofile(...)`。不要只加载 `record_lap.lua`。脚本会重置游戏到开机状态，避免使用 race01 的存档。
@@ -59,13 +59,13 @@ python Project2/prediction/autodrive_lap.py --output Project2/prediction/predict
 成功录制会生成 `anchors_test.json`，整场比赛的所有起点预先分配为 test。下面随机选择 20 个起点，各自恢复后持续 A 共 60 帧，并采重复分支用于确定性检查。若可用起点不足 20，减少数量。
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/prediction_data/v8_test01/anchors_test.json --num-anchors 20 --actions A --output Project2/prediction/prediction_data/v8_test01/a_pairs
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/prediction_data/v8_test01/anchors_test.json --num-anchors 20 --actions A --output Project2/prediction/prediction_data/v8_test01/a_pairs
 ```
 
 在 mGBA 加载这一次打印的 `branch_probe.lua`，恢复运行，采集期间不要按键或读档。原存档保留不动。可用同一清单与 `--read-delay 0.5` 采另一份校验数据，再用 `--compare-runs` 检查延迟是否改变结果；延迟／重复运行不能重复计入训练或评估。
 
 ```powershell
-python Project2/prediction/evaluate_predictor.py --data Project2/prediction/prediction_data/v8_test01/a_pairs --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --split test --output Project2/prediction/prediction_data/v8_test01/evaluation
+python Project2/prediction/evaluation/evaluate_predictor.py --data Project2/prediction/prediction_data/v8_test01/a_pairs --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --split test --output Project2/prediction/prediction_data/v8_test01/evaluation
 ```
 
 评估会用检查点旁的原始 `run.json`，校验训练来源文件哈希，并拒绝与拟合／选模型比赛重叠的 race-id、存档哈希或完全相同输入图。不要复制训练数据后改名字冒充测试集。第一次新比赛只能给出单场探索性结果；仍需更多比赛确认转向子集改善是否稳定。

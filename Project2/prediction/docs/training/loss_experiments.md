@@ -49,15 +49,15 @@ loss = full_frame_L1 + 0.25 * road_gradient_difference
 复现整个实验：
 
 ```powershell
-python Project2/prediction/run_loss_ablation.py --output Project2/prediction/prediction_data/loss_study_new
-python Project2/prediction/evaluate_loss_ensembles.py Project2/prediction/prediction_data/loss_study_new
-python Project2/prediction/summarize_loss_ablation.py Project2/prediction/prediction_data/loss_study_new
+python Project2/prediction/training/run_loss_ablation.py --output Project2/prediction/prediction_data/loss_study_new
+python Project2/prediction/evaluation/evaluate_loss_ensembles.py Project2/prediction/prediction_data/loss_study_new
+python Project2/prediction/evaluation/summarize_loss_ablation.py Project2/prediction/prediction_data/loss_study_new
 ```
 
 单独训练候选：
 
 ```powershell
-python Project2/prediction/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/gradient_candidate_new --fit-only --epochs 250 --seed 2026 --gradient-weight 0.25
+python Project2/prediction/training/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/gradient_candidate_new --fit-only --epochs 250 --seed 2026 --gradient-weight 0.25
 ```
 
 本轮筛选完成后，优先补新比赛的验证／测试录制，含低速、入弯、偏航与车群场景；冻结候选方案后报告逐场左右转一致率与漏转。A／A+Left／A+Right 分支区分、仅图像模型对照及实时延迟仍待验证。操作见 [v8 自动录制与评估](../evaluation/premetrics_evaluation.md)。

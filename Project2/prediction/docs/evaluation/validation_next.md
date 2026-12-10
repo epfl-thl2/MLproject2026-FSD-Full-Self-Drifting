@@ -14,12 +14,12 @@
 
 ## 已实现的修改
 
-- `autodrive_lap.py --split` 支持 `train / val / test`。每次从游戏开机重新开始比赛，整场比赛及所有分支归入同一集合。
-- `train_predictor.py --output-mode residual` 计算 `clamp(current + delta, 0, 1)`。最后一层初始化为零，因此训练开始时精确复制当前帧；参数量不变。默认仍为 `direct`，旧 checkpoint 仍可加载。残差 checkpoint 有独立版本标识，防止误用直接输出的解释方式。
+- `control/autodrive_lap.py --split` 支持 `train / val / test`。每次从游戏开机重新开始比赛，整场比赛及所有分支归入同一集合。
+- `training/train_predictor.py --output-mode residual` 计算 `clamp(current + delta, 0, 1)`。最后一层初始化为零，因此训练开始时精确复制当前帧；参数量不变。默认仍为 `direct`，旧 checkpoint 仍可加载。残差 checkpoint 有独立版本标识，防止误用直接输出的解释方式。
 - `--select-by val-turn-agreement` 使用冻结 v8 评估验证集。预测图先四舍五入为原生 uint8，再与真实未来帧使用相同预处理。v8 不参与损失和反向传播。
 - 主分数为 `(应左转时一致率 + 应右转时一致率) / 2`，采用整个验证集的分母；同分优先漏转率更低，再优先固定赛道 ROI 的 MAE 更低。完全同分保留较早 epoch。每次还记录逐场结果、混淆矩阵及转向样本数，缺失类别记 null。
 - 左右任一类没有样本时，训练开始前报错。左右任一类低于复制当前帧时，该 epoch 不可成为 `best.pt`。若整轮没有合格 checkpoint，只保留 `candidate.pt` 和 `last.pt`，状态为 `no_eligible_checkpoint`。这里“合格”只指选模条件，不代表通过最终验收。
-- 训练入口拒绝包含 test 的集合，并在打开该集合的 NPZ 前检查。最终测试使用单独的 `evaluate_predictor.py`；评估器核对训练/验证来源的比赛、存档、输入图及冻结 v8 哈希。
+- 训练入口拒绝包含 test 的集合，并在打开该集合的 NPZ 前检查。最终测试使用单独的 `evaluation/evaluate_predictor.py`；评估器核对训练/验证来源的比赛、存档、输入图及冻结 v8 哈希。
 
 ## 先采集六场新比赛
 
@@ -28,7 +28,7 @@
 在仓库根目录激活 `fsd` 后，先运行窗口模式游戏：
 
 ```powershell
-python Project2/prediction/start_game.py --scale 3
+python Project2/prediction/tools/start_game.py --scale 3
 ```
 
 以下示范第一场；六场分别使用清单中的 race-id 和 split，每次使用新的目录，禁止复用旧比赛存档：
@@ -37,20 +37,20 @@ python Project2/prediction/start_game.py --scale 3
 $raceId = 'v8_train01'
 $raceSplit = 'train'
 $lapDir = "Project2/prediction/prediction_data/validation_campaign01/$raceId"
-python Project2/prediction/autodrive_lap.py --output $lapDir --race-id $raceId --split $raceSplit --auto-menu
+python Project2/prediction/control/autodrive_lap.py --output $lapDir --race-id $raceId --split $raceSplit --auto-menu
 ```
 
 在 mGBA「工具 → 脚本」运行打印的 `dofile(...bootstrap.lua)`，恢复游戏。`--auto-menu` 自动选择 Single Player → Mario GP → 50cc → Mario → Mushroom Cup / Peach Circuit，之后 v8 驾驶；无需按游戏键。只有 `complete_lap: true` 才继续采分支。每次重新生成脚本并加载本轮路径；模拟器没有自动加载 Lua 的已实现命令行入口，代理可用已恢复的桌面工具完成这一步。
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors "$lapDir/anchors_$raceSplit.json" --num-anchors 40 --seed 2026 --actions A --output "$lapDir/a_pairs"
+python Project2/prediction/collection/collect_branches.py --anchors "$lapDir/anchors_$raceSplit.json" --num-anchors 40 --seed 2026 --actions A --output "$lapDir/a_pairs"
 ```
 
 加载本次打印的 `branch_probe.lua`，恢复运行后等待结束。采完后检查原始逐帧按键、60 帧目标、比赛状态、重复分支及图像。用同一清单、数量、seed 加 `--read-delay 0.5` 采到 `a_pairs_slow`，再复核：
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors "$lapDir/anchors_$raceSplit.json" --num-anchors 40 --seed 2026 --actions A --read-delay 0.5 --output "$lapDir/a_pairs_slow"
-python Project2/prediction/collect_branches.py --compare-runs "$lapDir/a_pairs" "$lapDir/a_pairs_slow"
+python Project2/prediction/collection/collect_branches.py --anchors "$lapDir/anchors_$raceSplit.json" --num-anchors 40 --seed 2026 --actions A --read-delay 0.5 --output "$lapDir/a_pairs_slow"
+python Project2/prediction/collection/collect_branches.py --compare-runs "$lapDir/a_pairs" "$lapDir/a_pairs_slow"
 ```
 
 延迟副本不加入训练。保留所有失败记录，不手改报告状态。当前采集器不会自动把 `training_ready` 改为 true；`--diagnostic-unreviewed` 允许在结构检查和原始逐帧证据复核通过后进行 train/val 诊断实验，并把未完成的现场认证状态写入报告。它不跳过泄漏检查、不放行失败样本，也不产生正式验收结论。
@@ -66,7 +66,7 @@ $trainVal = @(
   "$base/v8_train01/a_pairs", "$base/v8_train02/a_pairs",
   "$base/v8_val01/a_pairs", "$base/v8_val02/a_pairs"
 )
-python Project2/prediction/run_validation_grid.py --data $trainVal --output Project2/prediction/prediction_data/validation_grid01 --diagnostic-unreviewed --execute
+python Project2/prediction/training/run_validation_grid.py --data $trainVal --output Project2/prediction/prediction_data/validation_grid01 --diagnostic-unreviewed --execute
 ```
 
 不加 `--execute` 只写实验计划，不加载图像、不训练。计划目录和实际运行目录必须不同；所有输出目录禁止覆盖。
@@ -77,7 +77,7 @@ python Project2/prediction/run_validation_grid.py --data $trainVal --output Proj
 
 ```powershell
 # 将 CHECKPOINT 与 OUTPUT 换成 locked_recipe.json 中的模型及一个新的输出目录。
-python Project2/prediction/evaluate_predictor.py --data "$base/v8_test01/a_pairs" "$base/v8_test02/a_pairs" --checkpoint CHECKPOINT --split test --output OUTPUT
+python Project2/prediction/evaluation/evaluate_predictor.py --data "$base/v8_test01/a_pairs" "$base/v8_test02/a_pairs" --checkpoint CHECKPOINT --split test --output OUTPUT
 ```
 
 这轮仍是 A-only，不能证明模型理解左右按键的效果。下一阶段才加入同一起点的 A / A+Left / A+Right 及仅图像模型对照。是否接实时预览仍以 `PreMetrics.md` 的独立比赛与动作分支结果为准。

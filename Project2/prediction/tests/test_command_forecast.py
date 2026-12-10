@@ -17,7 +17,7 @@ def records(n=100):
 
 class ForecastTests(unittest.TestCase):
     def test_initial_state_group_and_duplicate_content_cannot_cross_split(self):
-        from Project2.prediction.train_commands import validate_split
+        from Project2.prediction.training.train_commands import validate_split
         source=[dict(group='same_countdown',sha256='original')]
         for other in (dict(group='same_countdown',sha256='different'),dict(group='new_name',sha256='original')):
             with self.assertRaises(ValueError): validate_split(source,[other])

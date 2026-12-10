@@ -9,7 +9,12 @@
 ```text
 prediction/
 ├── README.md
-├── *.py / run_*.cmd        # 稳定保留的 CLI 和 Windows 一键入口
+├── control/               # 自动驾驶、控制实验与一键启动
+├── collection/            # 人工录制、分支采集、回放和归档审计
+├── training/              # 模型训练与损失/种子对照
+├── evaluation/            # 指标、验证、回放诊断与参数比较
+├── calibration/           # 转向响应、地图构建与路缘标注
+├── tools/                 # 游戏启动、单次推理、检测与视频导出
 ├── environment.yml        # Conda fsd：Python 3.13.7 + 采集依赖
 ├── requirements-collection.txt
 ├── requirements-training.txt
@@ -28,6 +33,19 @@ prediction/
 └── prediction_data/       # 本地采集与实验输出，不提交
 ```
 
+## 按任务找入口
+
+| 文件夹 | 常用操作 |
+|---|---|
+| [control](control/README.md) | 自动驾驶、道路跟踪、小地图、速度协调、Command 提示 |
+| [collection](collection/README.md) | 人工录圈、起点准备、动作分支采集、回放与审计 |
+| [training](training/README.md) | 图像/Command 训练、损失消融、多种子和验证集实验 |
+| [evaluation](evaluation/README.md) | 图像指标、模型评估、控制诊断与实跑复核 |
+| [calibration](calibration/README.md) | 转向响应标定、地图构建、路缘人工标注 |
+| [tools](tools/README.md) | 打开游戏、预测单帧、v8 建议、检测与视频导出 |
+
+2026-12-10 起，原根目录脚本已迁入这些文件夹；旧命令需要加对应目录。共享实现保存在 `src/`，配置仍在 `examples/`，本地数据仍在 `prediction_data/`。每个任务文件夹都有脚本清单和文档链接。
+
 ## 安装
 
 下列命令从**仓库根目录**执行：
@@ -36,7 +54,7 @@ prediction/
 conda env create -f Project2/prediction/environment.yml
 conda activate fsd
 python -m pip check
-python Project2/prediction/start_game.py --check
+python Project2/prediction/tools/start_game.py --check
 ```
 
 已有 `fsd` 时只需激活。普通 PowerShell 无法加载 Conda 时，可直接使用自己的环境解释器；本机示例为 `D:/miniconda3/envs/fsd/python.exe`。采集环境与根目录的 Stable-Retro 环境分开。
@@ -51,52 +69,52 @@ python -m pip install -r Project2/prediction/requirements-training.txt
 
 ## 驾驶与录制入口
 
-**首次克隆后的准备：**自行准备合法 ROM 和兼容模拟器。`start_game.py` 的普通启动使用本地 mGBA；自动加载 Lua 的入口要求支持 `--script` 的开发版，当前固定路径、版本和哈希见 [RGB 自动驾驶说明](docs/control/road_autopilot.md)。`start_game.py --check` 通过不代表一键驾驶依赖全部就绪。
+**首次克隆后的准备：**自行准备合法 ROM 和兼容模拟器。`tools/start_game.py` 的普通启动使用本地 mGBA；自动加载 Lua 的入口要求支持 `--script` 的开发版，当前固定路径、版本和哈希见 [RGB 自动驾驶说明](docs/control/road_autopilot.md)。`tools/start_game.py --check` 通过不代表一键驾驶依赖全部就绪。
 
 倒计时启动还要求与模拟器/ROM 对应的 `.state`；它们不在 Git 中。准备好兼容版本后，可按需生成 GP 或 Time Trial 起点，命令会自动操作菜单并更新本机起点配置：
 
 ```powershell
 # GP 起点，供手动录制使用
-python Project2/prediction/prepare_manual_start.py --install
+python Project2/prediction/collection/prepare_manual_start.py --install
 # Time Trial 起点，供小地图等实验使用
-python Project2/prediction/prepare_manual_start.py --mode time_trial --install
+python Project2/prediction/collection/prepare_manual_start.py --mode time_trial --install
 ```
 
 下列 CMD 文件在 Windows 双击运行。它们优先使用本机 `D:/miniconda3/envs/fsd/python.exe`，不存在时使用 PATH 中的 `python`；其他机器可在激活环境后直接运行相应 Python 入口。
 
 | 入口 | 用途与说明 |
 |---|---|
-| `run_record.cmd` | 人工驾驶录圈，[录制与回放](docs/collection/manual_lap.md) |
-| `run_road.cmd` | RGB 规则控制，默认 GP 三圈，[自动驾驶](docs/control/road_autopilot.md) |
-| `run_commands.cmd` | 规则驾驶 + 学习模型的未来转向提示；需要本地模型，[Command](docs/control/command_forecast.md) |
-| `run_tracker.cmd` | 道路历史跟踪实验，[跟踪说明](docs/control/road_tracking.md) |
-| `run_curve_pid.cmd` | 曲线 PID 独立实验，尚未完成单圈，[方法与失败记录](docs/control/road_control_research.md) |
-| `run_minimap.cmd` | 已知赛道小地图预瞄，[小地图驾驶](docs/control/minimap_driving.md) |
-| `run_minimap_local.cmd` | 局部道路主控 + 小地图看弯，[分工实验](docs/control/minimap_local.md) |
-| `run_speed_control.cmd` | 速度与转向协调，默认 Time Trial 三圈，[控制说明](docs/control/speed_control.md) |
+| `collection/run_record.cmd` | 人工驾驶录圈，[录制与回放](docs/collection/manual_lap.md) |
+| `control/run_road.cmd` | RGB 规则控制，默认 GP 三圈，[自动驾驶](docs/control/road_autopilot.md) |
+| `control/run_commands.cmd` | 规则驾驶 + 学习模型的未来转向提示；需要本地模型，[Command](docs/control/command_forecast.md) |
+| `control/run_tracker.cmd` | 道路历史跟踪实验，[跟踪说明](docs/control/road_tracking.md) |
+| `control/run_curve_pid.cmd` | 曲线 PID 独立实验，尚未完成单圈，[方法与失败记录](docs/control/road_control_research.md) |
+| `control/run_minimap.cmd` | 已知赛道小地图预瞄，[小地图驾驶](docs/control/minimap_driving.md) |
+| `control/run_minimap_local.cmd` | 局部道路主控 + 小地图看弯，[分工实验](docs/control/minimap_local.md) |
+| `control/run_speed_control.cmd` | 速度与转向协调，默认 Time Trial 三圈，[控制说明](docs/control/speed_control.md) |
 
 例如，依赖齐全后运行速度控制：
 
 ```powershell
-python Project2/prediction/launch_minimap.py --speed-control --laps 3 --max-seconds 1500
+python Project2/prediction/control/launch_minimap.py --speed-control --laps 3 --max-seconds 1500
 ```
 
 每次运行保存到新的 `prediction_data/` 子目录。具体输出、启停条件和本地查看器路径见对应操作文档。
 
 ## 采集、训练与评估
 
-1. **录制真实比赛**：[manual_lap](docs/collection/manual_lap.md) 保存 RGB、输入、遥测和周期存档；用 `replay_lap.py` / `revalidate_lap.py` 检查归档或复核。
-2. **选择起点和采集动作分支**：[collection](docs/collection/collection.md) 说明 `sample_anchors.py`、`collect_branches.py` 的协议、重复性与拒收规则。
-3. **训练未来画面模型**：[training](docs/training/training.md) 使用 `train_predictor.py`，用 `predict_frame.py` 生成单张预测；原始目标保存在 [PredictionModel](docs/research/PredictionModel.md)。
+1. **录制真实比赛**：[manual_lap](docs/collection/manual_lap.md) 保存 RGB、输入、遥测和周期存档；用 `collection/replay_lap.py` / `collection/revalidate_lap.py` 检查归档或复核。
+2. **选择起点和采集动作分支**：[collection](docs/collection/collection.md) 说明 `collection/sample_anchors.py`、`collection/collect_branches.py` 的协议、重复性与拒收规则。
+3. **训练未来画面模型**：[training](docs/training/training.md) 使用 `training/train_predictor.py`，用 `tools/predict_frame.py` 生成单张预测；原始目标保存在 [PredictionModel](docs/research/PredictionModel.md)。
 4. **评估**：[PreMetrics](docs/evaluation/PreMetrics.md) 定义交付问题，[v8 三图评估](docs/evaluation/premetrics_evaluation.md)与[图像质量](docs/evaluation/image_quality.md)提供不同视角。
 5. **独立验证**：[validation_next](docs/evaluation/validation_next.md) 记录按比赛划分、选模和后续实验。准备配置不等于已采集数据或已完成训练。
 
 只准备采集配置、查看 CLI 的命令：
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --prepare-only
-python Project2/prediction/train_predictor.py --help
-python Project2/prediction/evaluate_predictor.py --help
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/examples/prediction_anchors.json --num-anchors 10 --prepare-only
+python Project2/prediction/training/train_predictor.py --help
+python Project2/prediction/evaluation/evaluate_predictor.py --help
 ```
 
 ## 测试与验证边界

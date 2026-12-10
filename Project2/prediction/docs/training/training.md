@@ -69,7 +69,7 @@ python -m pip check
 重新训练时使用**新的输出目录**，例如 `a_fit02`，不会覆盖已有结果：
 
 ```powershell
-python Project2/prediction/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/lap01/a_fit02 --fit-only --epochs 250 --device cuda
+python Project2/prediction/training/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/lap01/a_fit02 --fit-only --epochs 250 --device cuda
 ```
 
 训练无需打开游戏。`--device cpu` 也能运行，但更慢。`--fit-only` 明确表示诊断性训练拟合，允许使用结构检查通过、尚未完成正式验收的采集数据；它不会把 `training_ready` 改成 true，也不会创建虚假的验证集。普通训练模式要求采集已验收且包含独立验证比赛。
@@ -77,7 +77,7 @@ python Project2/prediction/train_predictor.py --data Project2/prediction/predict
 若需要重新采集 A 数据（输出目录必须不存在）：
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/prediction_data/lap01/anchors_all.json --num-anchors 56 --actions A --output Project2/prediction/prediction_data/lap01/a_only_new
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/prediction_data/lap01/anchors_all.json --num-anchors 56 --actions A --output Project2/prediction/prediction_data/lap01/a_only_new
 ```
 
 在独立 mGBA 会话中打开 ROM，把终端打印的 `dofile(...)` 放入「工具 → 脚本」底部输入栏，点运行。模拟器需要继续运行，期间不要手动按键、读档或重置。
@@ -87,7 +87,7 @@ python Project2/prediction/collect_branches.py --anchors Project2/prediction/pre
 输入必须是原生 240×160 PNG，程序使用与采集相同的灰度公式。输出为预测的灰度 PNG，已有文件不会覆盖：
 
 ```powershell
-python Project2/prediction/predict_frame.py --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --image Project2/prediction/prediction_data/lap01/a_only_retry01/raw/race01_a00001/mask_1_start.png --mask A --output Project2/prediction/prediction_data/lap01/a_fit01/example_prediction.png
+python Project2/prediction/tools/predict_frame.py --checkpoint Project2/prediction/prediction_data/lap01/a_fit01/best.pt --image Project2/prediction/prediction_data/lap01/a_only_retry01/raw/race01_a00001/mask_1_start.png --mask A --output Project2/prediction/prediction_data/lap01/a_fit01/example_prediction.png
 ```
 
 当前 checkpoint 对 `A+Left`、`A+Right` 等未训练动作会明确拒绝预测。模型只接收当前图像和按键；速度、位置、圈数、帧号、比赛 ID 不进入网络。
@@ -113,8 +113,8 @@ ROI 使用与 v8 评估相同的 `y=[64,140), x=[32,176)`，不重新根据实�
 一次运行预先声明的四组、三个种子实验（默认各 250 轮）：
 
 ```powershell
-python Project2/prediction/run_loss_ablation.py --output Project2/prediction/prediction_data/loss_study_new
-python Project2/prediction/summarize_loss_ablation.py Project2/prediction/prediction_data/loss_study_new
+python Project2/prediction/training/run_loss_ablation.py --output Project2/prediction/prediction_data/loss_study_new
+python Project2/prediction/evaluation/summarize_loss_ablation.py Project2/prediction/prediction_data/loss_study_new
 ```
 
 四组为原 L1、路面 4 倍、梯度系数 0.25、两者组合。每次训练均从随机初始化开始，选择全图训练 MAE 最低的检查点，随后单独用冻结 v8 评分。模型选择规则没有使用 v8 的得分。比较表保留全部试验和同种子基线的配对差值，不能只报最好种子。失败会停止实验并保留原因与日志。

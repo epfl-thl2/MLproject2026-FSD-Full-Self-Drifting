@@ -37,7 +37,7 @@
 
 **当前阻塞：Windows 已锁屏。** `activate_window` 失败，截图为锁屏背景，存在 LogonUI。`validation_campaign02/v8_train01` 只生成了新脚本，尚未加载或实测；等待连接的进程已取消，状态见 `attempt_status.json`。解锁后须换新目录重新启动 Python，再由代理加载本次新脚本，验证 v3 整圈及分支。无需用户操作游戏菜单或驾驶。六场正式采集、训练和评估尚未执行；`training_ready` 未改为 true。
 
-可复现的数据检查入口为 `audit_collection.py`；结果见 `prediction_data/telemetry_fix04/quality_audit.json`。`isGoingBackwards`、地形等字段目前仅报告原始值，不把“非零”直接解释为逆行事件。
+可复现的数据检查入口为 `collection/audit_collection.py`；结果见 `prediction_data/telemetry_fix04/quality_audit.json`。`isGoingBackwards`、地形等字段目前仅报告原始值，不把“非零”直接解释为逆行事件。
 
 ## 修复后的实测结果
 
@@ -65,7 +65,7 @@
 在仓库根目录使用项目 `fsd` Python，换一个不存在的输出目录：
 
 ```powershell
-D:\miniconda3\envs\fsd\python.exe Project2/prediction/autodrive_lap.py --output Project2/prediction/prediction_data/NEXT_RACE --race-id NEXT_RACE --split train --auto-menu
+D:\miniconda3\envs\fsd\python.exe Project2/prediction/control/autodrive_lap.py --output Project2/prediction/prediction_data/NEXT_RACE --race-id NEXT_RACE --split train --auto-menu
 ```
 
 加载本轮打印的 `bootstrap.lua` 并恢复模拟器后，无需手动选择菜单或驾驶。首次加载 Lua 仍由桌面代理完成；并未声称 mGBA 支持 `--script` 参数。
@@ -78,7 +78,7 @@ D:\miniconda3\envs\fsd\python.exe Project2/prediction/autodrive_lap.py --output 
 
 - 使用 computer-use 插件的 `node_repl` 与 `@oai/sky` 标准入口。初始化后 `list_apps`、`list_windows` 和截图均成功，本次未重现“找不到指定的路径”；此前错误的具体根因尚未确定。
 - 在受隔离的命令环境启动 mGBA 时，进程存在，但桌面工具的 `list_windows` 看不到窗口。通过已授权的可交互桌面启动后，窗口可见且可操作。原隔离实例已关闭。
-- 使用项目的 `start_game.py --scale 3`，它会核对本地 ROM SHA-1。不要把安装程序当作 mGBA 可执行文件。
+- 使用项目的 `tools/start_game.py --scale 3`，它会核对本地 ROM SHA-1。不要把安装程序当作 mGBA 可执行文件。
 - 工具 → 脚本：先激活脚本窗口并重新观察，再对 prompt 输入框调用 `set_value`，检查值确实出现，然后点击“运行”。本次 `type_text` 未写入文本，而 `set_value` 有效。
 - 普通游戏键事件没有推进菜单。通过脚本输入框执行以下一次性短按键成功；仅在已确认的菜单界面使用，比赛中交给 v8：
 
@@ -102,4 +102,4 @@ MKSC_reader.releaseStepKeys=false
 
 本次主动停止两个 Lua 连接，因此最终摘要中的 WinError 10053、录制报告中的断连是结束诊断造成的，不是最初的启动原因。结果为 `decisions=0`、`complete_lap=false`、0 帧、0 起点。未采分支、未训练，也未放宽任何验收条件。mGBA 留在暂停的比赛现场。
 
-`autodrive_lap.py` 现每 10 秒打印实际等待状态，并保存 `provenance/startup_diagnostic.json`（含原始字节），最终摘要保留最后一次等待状态。此修改仅增加诊断，未修正上述遥测问题。
+`control/autodrive_lap.py` 现每 10 秒打印实际等待状态，并保存 `provenance/startup_diagnostic.json`（含原始字节），最终摘要保留最后一次等待状态。此修改仅增加诊断，未修正上述遥测问题。

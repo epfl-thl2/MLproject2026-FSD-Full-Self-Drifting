@@ -1,10 +1,10 @@
 # 局部道路主控，小地图提前看弯
 
-一键入口：`Project2/prediction/run_minimap_local.cmd`。自动载入同一个 Mario / Peach Circuit / Time Trial 倒计时，默认一圈，带实时图像、按键与控制来源显示。原 `run_minimap.cmd` 仍保留小地图主控方案用于对照。
+一键入口：`Project2/prediction/control/run_minimap_local.cmd`。自动载入同一个 Mario / Peach Circuit / Time Trial 倒计时，默认一圈，带实时图像、按键与控制来源显示。原 `control/run_minimap.cmd` 仍保留小地图主控方案用于对照。
 
 ```powershell
-& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/launch_minimap.py --local-primary
-& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/launch_minimap.py --local-primary --laps 3 --max-seconds 1200
+& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/control/launch_minimap.py --local-primary
+& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/control/launch_minimap.py --local-primary --laps 3 --max-seconds 1200
 ```
 
 ## 为什么调整

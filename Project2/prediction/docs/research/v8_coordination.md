@@ -69,11 +69,11 @@
 2. **v8 是否有意使用小地图和 HUD？** 如果不是有意的，可以考虑训练时把 HUD 区域遮成固定颜色，这样 v8 会更依赖路面，对预测图的评估也会更干净。这是可选建议，取决于你那边的计划。
 3. **实时预测最终给谁用？** 给玩家看（更需要清晰的道路边界，彩色输出更合适），还是给 v8 读（必须是 v8 能正确理解的灰度图），还是两者都要？这决定预测模型优化什么。
 4. **验收标准**：项目最终交付时，预测模型达到什么条件算完成？目前 PreMetrics 写的是“转向子集上稳定优于复制当前帧”，有没有具体门槛？
-5. **自动录圈依赖 v8 驾驶**（`autodrive_lap.py`）：新比赛的数据分布会随 v8 版本变化。采集期间能否保持 v8 不更新？
+5. **自动录圈依赖 v8 驾驶**（`control/autodrive_lap.py`）：新比赛的数据分布会随 v8 版本变化。采集期间能否保持 v8 不更新？
 
 ## 附：复现与数据位置
 
-- 第一节第 2、3 点的实验（区域模糊、区域替换、车身旁草地统计）：`python Project2/prediction/probe_v8_regions.py --output <新路径>.json`，结果保存在 `prediction_data/v8_probe01/probe.json`，其中记录了 v8 检查点的完整哈希。
+- 第一节第 2、3 点的实验（区域模糊、区域替换、车身旁草地统计）：`python Project2/prediction/evaluation/probe_v8_regions.py --output <新路径>.json`，结果保存在 `prediction_data/v8_probe01/probe.json`，其中记录了 v8 检查点的完整哈希。
 - 多种子对照与图像指标：[image_quality.md](../evaluation/image_quality.md)、`prediction_data/seed_study01/`。
 - 路缘人工标注：`prediction_data/curb_labels01/curb_labels.json`。
 - 之前的 v8 一致率结果：[loss_experiments.md](../training/loss_experiments.md)、[color_mask_training.md](../training/color_mask_training.md)、[boundary_training.md](../training/boundary_training.md)。

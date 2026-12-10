@@ -6,16 +6,16 @@
 
 ## 一键从倒计时存档开始（推荐）
 
-双击 `Project2/prediction/run_record.cmd`：自动打开有游戏画面的 mGBA，载入已保存的 Peach Circuit 倒计时状态并连接录制器。无需再选角色、选赛道或粘贴 Lua。当前存档为 Mario、50cc、Mushroom Cup 首场，起跑灯可见、车速为零、无按键。
+双击 `Project2/prediction/collection/run_record.cmd`：自动打开有游戏画面的 mGBA，载入已保存的 Peach Circuit 倒计时状态并连接录制器。无需再选角色、选赛道或粘贴 Lua。当前存档为 Mario、50cc、Mushroom Cup 首场，起跑灯可见、车速为零、无按键。
 
 将焦点放到新打开的游戏窗口，**X 加速，方向键转向**。倒计时载入后正常继续；你负责驾驶。第一次过起点线才开始逐帧采集，再次过线后完成一圈，检查数据并抽取起点。结束录制会保留游戏窗口。
 
 等价命令（从仓库根目录运行）：
 
 ```powershell
-python Project2/prediction/record_lap.py --from-countdown
+python Project2/prediction/collection/record_lap.py --from-countdown
 # 如需手动录完整场三圈：
-python Project2/prediction/record_lap.py --from-countdown --laps 3
+python Project2/prediction/collection/record_lap.py --from-countdown --laps 3
 ```
 
 每次创建新的 `prediction_data/manual_lap_<时间戳>/`，不会覆盖旧记录。三圈归档单独标记为 `complete_race`，不直接按单圈抽样。仅启动时恢复存档并清空旧按键；交接后的录制器被动观察输入，不执行自动驾驶。
@@ -25,7 +25,7 @@ python Project2/prediction/record_lap.py --from-countdown --laps 3
 当前存档已备好；如需重建，以下命令仅自动操作菜单、保存倒计时，不自动驾驶：
 
 ```powershell
-python Project2/prediction/prepare_manual_start.py --install
+python Project2/prediction/collection/prepare_manual_start.py --install
 ```
 
 ## 1. 手动加载录制器（保留原方式）
@@ -34,13 +34,13 @@ python Project2/prediction/prepare_manual_start.py --install
 
 ```powershell
 conda activate fsd
-python Project2/prediction/record_lap.py --output Project2/prediction/prediction_data/lap01 --race-id race01
+python Project2/prediction/collection/record_lap.py --output Project2/prediction/prediction_data/lap01 --race-id race01
 ```
 
 若 PowerShell 无法正确激活 Conda，可直接运行：
 
 ```powershell
-& 'D:\miniconda3\Scripts\conda.exe' run --no-capture-output -n fsd python Project2/prediction/record_lap.py --output Project2/prediction/prediction_data/lap01 --race-id race01
+& 'D:\miniconda3\Scripts\conda.exe' run --no-capture-output -n fsd python Project2/prediction/collection/record_lap.py --output Project2/prediction/prediction_data/lap01 --race-id race01
 ```
 
 在 mGBA 选好 **Peach Circuit**，建议在倒计时或第一圈时，用模拟器「暂停」暂停一下。终端等待后，将其打印的整行 `dofile(...)` 粘贴到「工具 → 脚本」窗口底部输入框，点击「运行」。本例为：
@@ -107,7 +107,7 @@ lap01/
 不重新驾驶也能换一组随机起点：
 
 ```powershell
-python Project2/prediction/sample_anchors.py --recording Project2/prediction/prediction_data/lap01 --num-anchors 10 --seed 2027
+python Project2/prediction/collection/sample_anchors.py --recording Project2/prediction/prediction_data/lap01 --num-anchors 10 --seed 2027
 ```
 
 如果数量和间隔无法同时满足，原始录制仍保留，可减少 `--num-anchors` 或 `--min-gap-frames` 重试。每次选择保存为独立目录；SHA-256 校验会拒绝被改写或缺失的原始文件。整体搬迁目录后，图片、状态和选中起点的相对路径仍可用。原始生成脚本保留当时路径，重新回放时由命令生成适合新位置的脚本。
@@ -117,7 +117,7 @@ python Project2/prediction/sample_anchors.py --recording Project2/prediction/pre
 录制成功后终端会打印下一步命令。本例为：
 
 ```powershell
-python Project2/prediction/collect_branches.py --anchors Project2/prediction/prediction_data/lap01/selection_seed2026_n10_gap120/anchors.json --num-anchors 10 --output Project2/prediction/prediction_data/lap01/branches
+python Project2/prediction/collection/collect_branches.py --anchors Project2/prediction/prediction_data/lap01/selection_seed2026_n10_gap120/anchors.json --num-anchors 10 --output Project2/prediction/prediction_data/lap01/branches
 ```
 
 在独立 mGBA 会话加载 ROM，再运行新生成的 **`branch_probe.lua`**，恢复模拟器运行，等待自动采集。这个阶段不要手动按游戏键，也不要再加载 `record_lap.lua`。
@@ -131,7 +131,7 @@ python Project2/prediction/collect_branches.py --anchors Project2/prediction/pre
 观看保存的画面使用 `viewer.html`；让模拟器真正按原操作重新运行则使用：
 
 ```powershell
-python Project2/prediction/replay_lap.py --recording Project2/prediction/prediction_data/lap01
+python Project2/prediction/collection/replay_lap.py --recording Project2/prediction/prediction_data/lap01
 ```
 
 在独立 mGBA 会话打开同一 ROM，加载终端打印的新 `replay_lap.lua`，恢复运行并松开游戏按键。程序从第一个完整存档恢复，按原先每次按键读取的顺序注入操作，一直运行到结束帧。
@@ -149,7 +149,7 @@ python Project2/prediction/replay_lap.py --recording Project2/prediction/predict
 搬移或长期保存后，可只检查文件完整性：
 
 ```powershell
-python Project2/prediction/replay_lap.py --recording Project2/prediction/prediction_data/lap01 --verify-only
+python Project2/prediction/collection/replay_lap.py --recording Project2/prediction/prediction_data/lap01 --verify-only
 ```
 
 这只检查文件是否缺失或变化，不等同于模拟器重放通过。哈希清单用于发现意外损坏，并非签名认证。
@@ -167,7 +167,7 @@ python Project2/prediction/replay_lap.py --recording Project2/prediction/predict
 若日志已有 `Lap complete.`，但唯一拒绝原因是 `insufficient_checkpoint_coverage`，且 `checkpoints` 为 `[0,4,8,12,16,20,24,28]`，可以在修正后的代码中重新验证，不必重新驾驶：
 
 ```powershell
-python Project2/prediction/revalidate_lap.py --recording Project2/prediction/prediction_data/lap01
+python Project2/prediction/collection/revalidate_lap.py --recording Project2/prediction/prediction_data/lap01
 ```
 
 这会先验证原始文件哈希，然后逐帧重新读取 `raw_stream.jsonl`，检查图片、存档、输入、进度顺序，并核对已有 `trace.jsonl` 和起点索引。完成后保存独立复核报告和验证源码快照。原始 `lap_report.json`、`recording.json`、`integrity.json` 及原始数据均保留原样，因此旧报告仍可能显示 `false`。

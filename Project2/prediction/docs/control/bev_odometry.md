@@ -58,7 +58,7 @@
 |---|---|
 | `src/bev.py` | 固定对照表：`screen_to_ground`、`ground_to_screen`、`bev_image`（整帧转俯视图）、`warp_points`（帧间刚体运动）；离线用的 `load_savestate`、`camera_pose`、`heading_change`、`to_kart_frame` |
 | `src/visual_odometry.py` | 纯视觉帧间运动估计 `MotionEstimator`：在地面区域上做光度配准，同时估计横移、前进、转角和 1 像素纵向抖动；支持用上一步结果作为先验进行跟踪；`ground_update_parity` 判断地面在哪种奇偶的帧上重绘 |
-| `validate_bev.py` | 用存档和遥测检验对照表的精确性、速度估计和方向估计 |
+| `evaluation/validate_bev.py` | 用存档和遥测检验对照表的精确性、速度估计和方向估计 |
 | `tests/test_bev.py`、`tests/test_visual_odometry.py` | 10 项测试，包括与游戏投影公式逐点一致、合成 Mode 7 画面上的运动恢复 |
 
 坐标约定：`lat` 向右为正，`fwd` 向前为正，原点在车精灵底部（屏幕第 148 行）对应的地面点；转角 `d_yaw` 向右转为正。
@@ -84,7 +84,7 @@ speed = motion['d_fwd'] / 2                                        # SU/帧，�
 命令行验证（输出目录必须不存在）：
 
 ```powershell
-python Project2/prediction/validate_bev.py --recording Project2/prediction/prediction_data/validation_campaign03/v8_train01 --output Project2/prediction/prediction_data/bev_validation_new
+python Project2/prediction/evaluation/validate_bev.py --recording Project2/prediction/prediction_data/validation_campaign03/v8_train01 --output Project2/prediction/prediction_data/bev_validation_new
 ```
 
 ## 调试中发现并解决的问题

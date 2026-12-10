@@ -14,7 +14,7 @@ import zlib
 
 from PIL import Image
 
-from Project2.prediction import start_game
+from Project2.prediction.tools import start_game
 from Project2.SupervisedLearning.src import common
 
 

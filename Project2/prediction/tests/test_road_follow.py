@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 from Project2.prediction.src import road_edges, road_bridge
 from Project2.prediction.src.road_follow import RoadFollowConfig, RoadFollower
-from Project2.prediction.autodrive_road import main, recorded_lap_decisions
+from Project2.prediction.control.autodrive_road import main, recorded_lap_decisions
 from Project2.prediction.tests.test_state_session import HAS_LUA, MOCK
 
 
@@ -126,7 +126,7 @@ class RoadTests(unittest.TestCase):
             def wait_for_mgba(self,timeout): raise TimeoutError('synthetic connect timeout')
             def release(self): FakeReader.releases+=1
             def close(self): pass
-        with tempfile.TemporaryDirectory() as t,patch('Project2.prediction.autodrive_road.road_bridge.RoadReader',FakeReader),patch('Project2.prediction.autodrive_road.archive.runtime_provenance',return_value=None),patch('builtins.print'):
+        with tempfile.TemporaryDirectory() as t,patch('Project2.prediction.control.autodrive_road.road_bridge.RoadReader',FakeReader),patch('Project2.prediction.control.autodrive_road.archive.runtime_provenance',return_value=None),patch('builtins.print'):
             out=Path(t)/'new'
             code=main(['--output',str(out),'--race-id','test_rgb','--auto-menu','--connect-timeout','.1'])
             report=json.loads((out/'provenance/autodrive_summary.json').read_text())

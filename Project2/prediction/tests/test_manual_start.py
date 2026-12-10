@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 from test_lap_recorder import HAS_LUA, MANUAL_LUA, MOCK_LUA, consume
-from Project2.prediction import launch_manual
+from Project2.prediction.collection import launch_manual
 from Project2.prediction.src import lap_recorder as lap
 
 

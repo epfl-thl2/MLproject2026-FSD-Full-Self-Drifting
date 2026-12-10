@@ -1,10 +1,10 @@
 # 道路时序跟踪与曲线 PID：调研及实验接入
 
-调研日期：2026-12-09。目标是从 RGB 提取可靠道路几何，驱动可解释的实时控制，并为后续提前 Command 提示生成有时间对齐的监督信号。本轮把若干低成本方法接入独立实验控制器；默认 `run_tracker.cmd` 保持原有驾驶和平滑地图显示。
+调研日期：2026-12-09。目标是从 RGB 提取可靠道路几何，驱动可解释的实时控制，并为后续提前 Command 提示生成有时间对齐的监督信号。本轮把若干低成本方法接入独立实验控制器；默认 `control/run_tracker.cmd` 保持原有驾驶和平滑地图显示。
 
 ## 更新：最低目标速度与 A 键间歇补油
 
-用户提出降速时仍维持低速前进，因此 `curve_pid_v2` 加入速度下限目标和脉冲油门。`run_curve_pid.cmd` 默认加载 [curve_pid_min_speed.json](../../examples/curve_pid_min_speed.json)，无需改脚本或手动按 A。
+用户提出降速时仍维持低速前进，因此 `curve_pid_v2` 加入速度下限目标和脉冲油门。`control/run_curve_pid.cmd` 默认加载 [curve_pid_min_speed.json](../../examples/curve_pid_min_speed.json)，无需改脚本或手动按 A。
 
 | 配置 | 默认值 | 含义 |
 |---|---:|---|
@@ -32,7 +32,7 @@
 | `curve_pid_floor01` | 203 | 0 | 首版同时改变正常巡航油门，入弯后丢路；该巡航改动已撤回 |
 | `curve_pid_floor02` | 372 | 4 | 保留正常巡航，只在降速/低速寻路补油；153 次最低目标速度决策中按 A 20 次，后续仍因道路参考不可用停下 |
 
-第二次记录有 1264 个比赛帧，其中 429 帧草地，不能用“继续前进”替代越界/完整比赛验证。两次归档分别校验 720、1348 个文件通过，统计保存于 `prediction_data/curve_pid_floor_validation.json`。该功能已接通，但仍属于独立 PID 实验入口，默认 `run_tracker.cmd` 驾驶未改。
+第二次记录有 1264 个比赛帧，其中 429 帧草地，不能用“继续前进”替代越界/完整比赛验证。两次归档分别校验 720、1348 个文件通过，统计保存于 `prediction_data/curve_pid_floor_validation.json`。该功能已接通，但仍属于独立 PID 实验入口，默认 `control/run_tracker.cmd` 驾驶未改。
 
 ## 对当前实现的诊断
 
@@ -94,11 +94,11 @@ u = slew_limit(clip(u_raw, -1, 1))
 
 ## 实验入口与验证
 
-双击 `run_curve_pid.cmd` 自动打开 mGBA、恢复计时赛倒计时、显示地图/PID 分量/按键并驾驶。默认一圈，300 秒墙钟上限。无需手动选择角色、赛道或加载脚本。
+双击 `control/run_curve_pid.cmd` 自动打开 mGBA、恢复计时赛倒计时、显示地图/PID 分量/按键并驾驶。默认一圈，300 秒墙钟上限。无需手动选择角色、赛道或加载脚本。
 
 ```powershell
-python Project2/prediction/launch_curve_pid.py
-python Project2/prediction/launch_curve_pid.py --no-dashboard --max-seconds 180 --output Project2/prediction/prediction_data/new_curve_pid_trial
+python Project2/prediction/control/launch_curve_pid.py
+python Project2/prediction/control/launch_curve_pid.py --no-dashboard --max-seconds 180 --output Project2/prediction/prediction_data/new_curve_pid_trial
 ```
 
 测试覆盖几何左右对称性、曲率符号、缺口与近车盲区、过期/低质量退化、转向变化率、积分防饱和、秒制微分及重置、曲率/质量松油门、JSON 日志与输入不变、按键桥显式松油门权限，以及 Lua 端中立/只转向的四帧锁步。

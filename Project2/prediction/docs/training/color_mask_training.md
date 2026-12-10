@@ -17,13 +17,13 @@
 单独训练（新输出目录）：
 
 ```powershell
-python Project2/prediction/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/color_fit_new --fit-only --road-region color --road-weight 4 --gradient-weight 0 --epochs 250 --seed 2026
+python Project2/prediction/training/train_predictor.py --data Project2/prediction/prediction_data/lap01/a_only_retry01 --output Project2/prediction/prediction_data/color_fit_new --fit-only --road-region color --road-weight 4 --gradient-weight 0 --epochs 250 --seed 2026
 ```
 
 三组同预算对照：
 
 ```powershell
-python Project2/prediction/run_color_mask_study.py --output Project2/prediction/prediction_data/color_study_new --device cuda
+python Project2/prediction/training/run_color_mask_study.py --output Project2/prediction/prediction_data/color_study_new --device cuda
 ```
 
 对照固定为全图 L1、固定矩形 4 倍、颜色候选 4 倍；同一 seed=2026、数据、网络和 250 epochs，梯度系数均为 0。每组都按全图训练 MAE 选择 checkpoint，再用同一个冻结 v8 离线评估，不能根据 v8 结果回改当前轮参数。

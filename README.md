@@ -28,7 +28,12 @@
 │   └── history/                    # 开发日志与汇报
 ├── Project2/
 │   ├── prediction/                 # 画面预测、视觉感知、驾驶控制
-│   │   ├── *.py / run_*.cmd        # 命令行与 Windows 启动入口
+│   │   ├── control/               # 自动驾驶和 Windows 一键控制
+│   │   ├── collection/            # 录制、采集、回放与归档检查
+│   │   ├── training/              # 模型训练与对照实验
+│   │   ├── evaluation/            # 指标、验证与控制诊断
+│   │   ├── calibration/           # 转向标定、地图与人工标注
+│   │   ├── tools/                 # 游戏启动、推理、检测与视频导出
 │   │   ├── src/                    # Python/Lua 实现与查看器
 │   │   ├── examples/               # 配置、标定结果与赛道先验
 │   │   ├── tests/                  # 离线单元与回归测试
@@ -41,7 +46,7 @@
 └── tests/smoke_test.py              # Stable-Retro 实机集成检查
 ```
 
-代码入口保留原路径，文档集中在上述 `docs/` 目录。原 `Project2/note/` 已按主题迁入根目录 `docs/`；预测模块的需求和日报归入其 `docs/research/`、`docs/evaluation/` 与 `docs/reports/`。
+预测模块的操作入口已按功能移入子目录，命令示例使用新路径；例如一键速度控制位于 `Project2/prediction/control/run_speed_control.cmd`。原 `Project2/note/` 已按主题迁入根目录 `docs/`；预测模块的需求和日报归入其 `docs/research/`、`docs/evaluation/` 与 `docs/reports/`。
 
 ## 环境与快速检查
 
@@ -51,13 +56,13 @@
 conda env create -f Project2/prediction/environment.yml
 conda activate fsd
 python -m pip check
-python Project2/prediction/start_game.py --check
+python Project2/prediction/tools/start_game.py --check
 ```
 
 最后一步检查本地模拟器和 ROM，缺少资产时会报错。仅检查命令行接口可运行：
 
 ```powershell
-python Project2/prediction/collect_branches.py --help
+python Project2/prediction/collection/collect_branches.py --help
 ```
 
 模型训练和完整离线测试还需训练依赖。仓库中的依赖文件记录本机 Windows / NVIDIA CUDA 12.8 配置，其他平台需匹配各自 PyTorch 环境：

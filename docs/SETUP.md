@@ -253,7 +253,7 @@ These are game-integration tasks. Do not compensate for them by guessing memory 
 
 ## 11. Windows standalone mGBA + Lua collection setup
 
-This path runs `Project2/prediction/collect_branches.py`. It does not
+This path runs `Project2/prediction/collection/collect_branches.py`. It does not
 require Stable-Retro or a trained model. Commands below run from the repository root.
 
 ### Installed and checked on 2026-12-02
@@ -283,7 +283,7 @@ The portable distribution, generated data and virtual environment are ignored by
 conda env create -f Project2/prediction/environment.yml
 conda activate fsd
 python -m pip check
-python Project2/prediction/collect_branches.py --help
+python Project2/prediction/collection/collect_branches.py --help
 ```
 
 On this machine `fsd` lives at `D:\miniconda3\envs\fsd` and is already created;
@@ -292,7 +292,7 @@ PowerShell session does not recognize `conda`, and its script policy blocks the
 activation hook. Instead, use the executable directly without changing that policy:
 
 ```powershell
-& 'D:\miniconda3\Scripts\conda.exe' run --no-capture-output -n fsd python Project2/prediction/start_game.py --check
+& 'D:\miniconda3\Scripts\conda.exe' run --no-capture-output -n fsd python Project2/prediction/tools/start_game.py --check
 ```
 
 Python 3.13.7 was approved because defaults and conda-forge do not provide Windows
@@ -323,8 +323,8 @@ installed x64 portable executable at `Project2/Mario_install/mGBA.exe`.
 The prediction launcher finds these locations without moving the ROM:
 
 ```powershell
-python Project2/prediction/start_game.py --check
-python Project2/prediction/start_game.py
+python Project2/prediction/tools/start_game.py --check
+python Project2/prediction/tools/start_game.py
 ```
 
 It also supports `--rom` and `--emulator` overrides, and will find a future

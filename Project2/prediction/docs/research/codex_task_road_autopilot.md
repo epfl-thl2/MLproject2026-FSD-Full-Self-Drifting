@@ -34,8 +34,8 @@
 
 | 路径 | 作用与用法 |
 |---|---|
-| `Project2/prediction/start_game.py` | 启动 mGBA 并加载 ROM：`python Project2/prediction/start_game.py --scale 3`；`--check` 只检查环境 |
-| `Project2/prediction/autodrive_lap.py` | **最适合作为新驾驶脚本的模板**。v8 驾驶一场新比赛并录制完整一圈：`python Project2/prediction/autodrive_lap.py --output Project2/prediction/prediction_data/<新目录> --race-id <id> --split train --auto-menu`。它会打印 `dofile(.../bootstrap.lua)`，人在 mGBA 中运行后，菜单自动选择 Mario GP / 50cc / Mario / Peach Circuit；等到 `course_id=4` 且 `scene_main=race_main` 才开始驾驶。主循环：`common.capture_observation(reader)`（灰度）→ v8 → `limiter.apply` → `reader.step_keys(mask, 4, start_frame=state['frame'])`。日志写入 `provenance/v8_decisions.jsonl`，结果写入 `provenance/autodrive_summary.json`（含 `complete_lap`） |
+| `Project2/prediction/tools/start_game.py` | 启动 mGBA 并加载 ROM：`python Project2/prediction/tools/start_game.py --scale 3`；`--check` 只检查环境 |
+| `Project2/prediction/control/autodrive_lap.py` | **最适合作为新驾驶脚本的模板**。v8 驾驶一场新比赛并录制完整一圈：`python Project2/prediction/control/autodrive_lap.py --output Project2/prediction/prediction_data/<新目录> --race-id <id> --split train --auto-menu`。它会打印 `dofile(.../bootstrap.lua)`，人在 mGBA 中运行后，菜单自动选择 Mario GP / 50cc / Mario / Peach Circuit；等到 `course_id=4` 且 `scene_main=race_main` 才开始驾驶。主循环：`common.capture_observation(reader)`（灰度）→ v8 → `limiter.apply` → `reader.step_keys(mask, 4, start_frame=state['frame'])`。日志写入 `provenance/v8_decisions.jsonl`，结果写入 `provenance/autodrive_summary.json`（含 `complete_lap`） |
 | `Project2/SupervisedLearning/src/driver.py` | 较早的 v8 驾驶循环（从存档开始），仅供参考 |
 | `Project2/SupervisedLearning/src/steering.py` | `SteeringLimiter`：限制连续同向转向的时长（v8 用 0.3 秒），可选用 |
 | `Project2/prediction/docs/evaluation/premetrics_evaluation.md`、`Project2/prediction/docs/operations/desktop_recovery.md`、`docs/SETUP.md` | mGBA 操作步骤、桌面环境问题记录、环境配置（中文界面下“工具 → 脚本”） |
@@ -63,7 +63,7 @@
   - 路面延伸到图标或小地图下面时，两者经常为 None。
 - 常量：`KART_BOX = (105, 150, 102, 139)`（y0, y1, x0, x1，自己的车在屏幕上的固定位置），`KART_X = 120`。
 - 速度：每帧约 0.6 毫秒，读取 PNG 另需约 0.6 毫秒。
-- 命令行：`python Project2/prediction/detect_road_edges.py --image <png...> --output <目录>`，输出 JSON 和放大 3 倍的标注图。
+- 命令行：`python Project2/prediction/tools/detect_road_edges.py --image <png...> --output <目录>`，输出 JSON 和放大 3 倍的标注图。
 - **已知问题**：在人工标注调试集上，2 像素内找回率为 33%，3 像素内为 46%；远处 y=88 容易被道具、赛车干扰；`e_lat` 和 `e_head` 经常是 None。
 - 画面中被排除的区域：`Project2/prediction/src/road_mask.py` 中的 `SETTINGS['excluded_yx']` = `[[0,75,0,240],[75,118,0,30],[125,160,0,45],[100,160,180,240]]`（天空与顶部 HUD、左侧头像、左下名次、右下小地图）；对应 `Project2/prediction/src/boundary_supervision.py` 中的 `gameplay_mask()`。
 
@@ -104,14 +104,14 @@
    - 冲出路面时（`terrainType == 4`，或感知判断车在路外）朝最近的路边打回。
    - 感知丢失时，短时间沿用上一次转向，之后改为直行。
    - 所有参数放进一个带默认值的 dataclass，所有中间量都写入日志。
-3. **离线回放**：新建 `Project2/prediction/replay_road_follow.py`。在已录制整圈的彩色帧上，每 4 帧运行一次感知和控制器，输出：
+3. **离线回放**：新建 `Project2/prediction/evaluation/replay_road_follow.py`。在已录制整圈的彩色帧上，每 4 帧运行一次感知和控制器，输出：
    - 每次决策的 JSONL（e_lat、e_head、可见性、u、按键）；
    - 感知覆盖率；
    - 与录像实际按键的左右方向一致率；
    - 一部分帧的叠加图或 GIF。
 
    注意：这是开环检验，控制器的决定不会改变后续画面，只能验证感知和符号方向，不能验证闭环稳定性。
-4. **实机运行**：新建 `Project2/prediction/autodrive_road.py`，参照 `autodrive_lap.py` 的结构：生成 bootstrap、`--auto-menu`、录制整圈，把 v8 换成“感知 + 控制器”，每次决策写日志。结果汇总包括 `complete_lap`、单圈用时、草地帧比例、感知丢失次数和最长连续丢失。终端要打印清楚人需要做的操作。到达 `--max-seconds` 或出错时，必须调用 `reader.release()` 松开按键。也可以给 `autodrive_lap.py` 加一个 `--policy road` 选项，但**默认仍必须是 v8**。
+4. **实机运行**：新建 `Project2/prediction/control/autodrive_road.py`，参照 `control/autodrive_lap.py` 的结构：生成 bootstrap、`--auto-menu`、录制整圈，把 v8 换成“感知 + 控制器”，每次决策写日志。结果汇总包括 `complete_lap`、单圈用时、草地帧比例、感知丢失次数和最长连续丢失。终端要打印清楚人需要做的操作。到达 `--max-seconds` 或出错时，必须调用 `reader.release()` 松开按键。也可以给 `control/autodrive_lap.py` 加一个 `--policy road` 选项，但**默认仍必须是 v8**。
 5. **测试**：新建 `Project2/prediction/tests/test_road_follow.py`。
    - 用合成彩色画面检验路边和偏移：绿色草地中间一条灰色路面带，两侧有白线。
    - 检验控制器的符号约定（车偏右则向左打、前方路往右偏则向右打）、离散化与滞回、冲出路面后的恢复逻辑。

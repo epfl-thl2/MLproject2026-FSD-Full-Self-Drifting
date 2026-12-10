@@ -4,14 +4,14 @@
 
 ## 一键运行
 
-从 `Project2/prediction` 双击 `run_minimap.cmd`。程序自动打开固定版本 mGBA、载入已验证的 Time Trial 倒计时 state、运行脚本和控制器，并显示信息窗口。默认测试一圈，无需手动选择角色、赛道或加载 Lua。运行结束后释放按键并关闭本次启动的模拟器，信息窗口保留最后状态。
+从 `Project2/prediction` 双击 `control/run_minimap.cmd`。程序自动打开固定版本 mGBA、载入已验证的 Time Trial 倒计时 state、运行脚本和控制器，并显示信息窗口。默认测试一圈，无需手动选择角色、赛道或加载 Lua。运行结束后释放按键并关闭本次启动的模拟器，信息窗口保留最后状态。
 
 默认配置为 `examples/minimap_short_preview.json`（4.5 px 预瞄），包含最新朝向更新修正；已用实际一键启动路径完成单圈复测。
 
 ```powershell
-& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/launch_minimap.py
+& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/control/launch_minimap.py
 # 三圈测试；每次输出到新的目录
-& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/launch_minimap.py --laps 3 --max-seconds 1200
+& 'D:\miniconda3\envs\fsd\python.exe' Project2/prediction/control/launch_minimap.py --laps 3 --max-seconds 1200
 ```
 
 左下角展示全局赛道、玩家位置、朝向和前方路线；右下角保留主画面的局部道路跟踪。主画面的橙色目标来自小地图先验投影，不应理解为实际检测到的道路边缘。按键灯显示随后四帧发出的指令。
@@ -51,19 +51,19 @@
 
 所有这些运行共享同一倒计时起点，属于开发调参；地图还使用了该赛道既有 RGB 记录。不能把它们当作独立测试集或新赛道泛化证据。
 
-朝向修正另在 `live02` 的 89 个存档锚点上做离线相机姿态检查：中位绝对误差 6.31° → 5.88°，P90 21.89° → 15.25°，但最大误差 85.35° → 93.85°，极端弯道仍不可靠。锚点与决策最多差 2 帧，回放从第一张归档图片开始、没有起跑前历史；该检查使用存档真值仅作离线评估，不把真值交给控制器，也不是车身姿态精度。结果在 `prediction_data/minimap_heading_validation.json`，可用 `evaluate_minimap_heading.py` 重现。
+朝向修正另在 `live02` 的 89 个存档锚点上做离线相机姿态检查：中位绝对误差 6.31° → 5.88°，P90 21.89° → 15.25°，但最大误差 85.35° → 93.85°，极端弯道仍不可靠。锚点与决策最多差 2 帧，回放从第一张归档图片开始、没有起跑前历史；该检查使用存档真值仅作离线评估，不把真值交给控制器，也不是车身姿态精度。结果在 `prediction_data/minimap_heading_validation.json`，可用 `evaluation/evaluate_minimap_heading.py` 重现。
 
 测试覆盖标记闪烁/误检、闭环匹配门控、帧跳变、短期预测到期、转向正负号、角度环绕、重复观测、车后目标投影及显示只读。11 项小地图测试、40 项既有道路测试、20 项油门/PID 测试及 2 项完整比赛测试通过。
 
 ## 回放和复核
 
-`review_minimap_run.py` 校验归档后导出实际决策的交互回放，不重新推断：
+`evaluation/review_minimap_run.py` 校验归档后导出实际决策的交互回放，不重新推断：
 
 ```powershell
-python Project2/prediction/review_minimap_run.py --recording Project2/prediction/prediction_data/minimap_live01 --output Project2/prediction/prediction_data/new_minimap_review
+python Project2/prediction/evaluation/review_minimap_run.py --recording Project2/prediction/prediction_data/minimap_live01 --output Project2/prediction/prediction_data/new_minimap_review
 ```
 
-打开输出的 `viewer.html`，可拖动时间轴检查原图、参考路线、目标、朝向、转向量、A 占空比和按键。`report.json` 保存归档校验与原始运行摘要。单独的 `evaluate_minimap.py` 则重新进行因果定位回放；它的可用率、地图匹配距离和进度只衡量内部一致性，不等于真实定位精度。
+打开输出的 `viewer.html`，可拖动时间轴检查原图、参考路线、目标、朝向、转向量、A 占空比和按键。`report.json` 保存归档校验与原始运行摘要。单独的 `evaluation/evaluate_minimap.py` 则重新进行因果定位回放；它的可用率、地图匹配距离和进度只衡量内部一致性，不等于真实定位精度。
 
 ## 当前限制与后续方向
 
