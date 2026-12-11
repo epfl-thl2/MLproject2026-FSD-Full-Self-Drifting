@@ -14,7 +14,7 @@ Initialize one adapter outside the inference loop:
 audio = AudioOutput(voice="auto", rate=220)
 ```
 
-`AudioOutput` is non-blocking. It owns one worker and starts at most one macOS `say` process at a time. The default policy is `baseline`, which speaks when the decoded action mask changes and suppresses repeated identical masks.
+`AudioOutput` is non-blocking. It owns one worker and starts at most one native TTS process at a time. The backend is detected automatically: `say` on macOS, System.Speech.Synthesis through PowerShell on Windows. Calling code does not need to branch by operating system. The default policy is `baseline`, which speaks when the decoded action mask changes and suppresses repeated identical masks.
 
 `announce()` accepts these model-output forms:
 
@@ -109,11 +109,27 @@ With no `class_masks` argument, an integer is treated as an already-decoded GBA 
 
 ## 4. Configuration
 
-- System speech uses macOS `/usr/bin/say`. An installed English voice is required.
-- `voice="auto"` is the default. It prefers `Albert`, then `Alex`, `Samantha`, `Daniel`, then an `en_US` voice. Use `voice="Albert"` to force a specific installed voice, or `voice=None` to use the system default.
-- `rate=None` uses the system default speech rate. Use `rate=220` for faster prompts.
-- macOS is the supported and verified platform. Windows and Linux are not supported out of the box.
+- The TTS backend is selected from `platform.system()`. macOS uses `/usr/bin/say`; Windows uses `powershell -Command` with `System.Speech.Synthesis.SpeechSynthesizer`.
+- An installed English voice is required on both platforms.
+- `voice="auto"` is the default. On macOS it prefers `Albert`, `Alex`, `Samantha`, `Daniel`, then an `en_US` voice. On Windows it selects the first installed `en-*` voice. Use an exact voice name such as `voice="Albert"` or `voice="Microsoft David Desktop - English (United States)"` to force one, or `voice=None` to use the system default.
+- `rate=None` uses the backend default. On macOS, `rate=220` is a words-per-minute setting. On Windows it is mapped to `SpeechSynthesizer.Rate` in the range `-10..10` (roughly `180` WPM is `0`, `220` WPM is `+2`).
+- macOS is verified on this host. Windows is implemented but must be validated on a Windows machine with the commands below. Other platforms are not supported out of the box.
+
+Windows test commands, run from the directory containing `audio_output.py`:
+
+```powershell
+py -3 -m py_compile audio_output.py in_game_audio_demo.py
+py -3 audio_output.py --self-test
+py -3 audio_output.py --lifecycle-test --rate 220
+py -3 -c "from audio_output import available_voices; print(available_voices())"
+py -3 audio_output.py --self-test --speak --wait-for-speech --voice "Microsoft David Desktop - English (United States)" --rate 220
+.venv\Scripts\python.exe in_game_audio_demo.py --self-test
+```
+
+Replace the voice string with one printed by `available_voices()` if your machine uses a different installed English voice. If `py` is unavailable, use `python`.
 
 ## 5. Known Limitations
 
 Decision Aggregation is not implemented. When model actions change rapidly, each new action can replace the active phrase, so speech may be cancelled mid-playback. Only the three mapped action masks above produce speech.
+
+Windows System.Speech.Synthesis requires an interactive Windows desktop session and installed SAPI voices; it is not suitable for a headless service. This path is marked as pending Windows validation.

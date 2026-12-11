@@ -1,4 +1,6 @@
-"""Minimal adapter from supervised model output to macOS native speech.
+"""Minimal adapter from supervised model output to native system speech.
+
+macOS uses ``say``; Windows uses System.Speech.Synthesis via PowerShell.
 
 Model integration example::
 
@@ -35,6 +37,7 @@ import argparse
 import atexit
 import json
 import math
+import platform
 import shutil
 import subprocess
 import sys
@@ -57,6 +60,12 @@ CLASS_INDEX_TO_SPEECH = {0: "Accelerate", 1: "Turn right", 2: "Turn left"}
 DEMO_CLASS_MASKS = [KEY_A, KEY_A | KEY_RIGHT, KEY_A | KEY_LEFT]
 
 ENGLISH_VOICE_PRIORITY = ("Albert", "Alex", "Samantha", "Daniel")
+
+DEFAULT_SAY_COMMAND = "say"
+DEFAULT_WINDOWS_COMMAND = "powershell"
+WINDOWS_TTS_COMMANDS = ("powershell.exe", "powershell", "pwsh.exe", "pwsh")
+DEFAULT_SPEECH_RATE_WPM = 180
+WINDOWS_RATE_STEP_WPM = 20
 
 
 def mask_to_speech(mask: int) -> str | None:
@@ -302,8 +311,107 @@ def model_output_to_mask(output, class_masks=None) -> int | None:
         return None
 
 
+def _is_windows_tts_command(command: str) -> bool:
+    return Path(str(command)).name.lower() in WINDOWS_TTS_COMMANDS
+
+
+def _resolve_tts_backend(command: str) -> tuple[str, str]:
+    if platform.system() == "Windows" and command == DEFAULT_SAY_COMMAND:
+        return DEFAULT_WINDOWS_COMMAND, "windows"
+    if _is_windows_tts_command(command):
+        return command, "windows"
+    return command, "say"
+
+
+def _windows_powershell_command(command: str) -> str:
+    if _is_windows_tts_command(command):
+        return command
+    for candidate in WINDOWS_TTS_COMMANDS:
+        if shutil.which(candidate) is not None:
+            return candidate
+    return DEFAULT_WINDOWS_COMMAND
+
+
+def _powershell_quote(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _windows_rate(rate: int | None) -> int:
+    if rate is None:
+        return 0
+    return max(
+        -10,
+        min(10, int(round(
+            (int(rate) - DEFAULT_SPEECH_RATE_WPM) / WINDOWS_RATE_STEP_WPM
+        ))),
+    )
+
+
+def _windows_voice_list_script() -> str:
+    return (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$s.GetInstalledVoices() | ForEach-Object { "
+        "$v = $_.VoiceInfo; "
+        "Write-Output ($v.Name + '|' + $v.Culture.Name) "
+        "}; $s.Dispose()"
+    )
+
+
+def _say_argv(command: str, voice: str | None, rate: int | None,
+              text: str) -> list[str]:
+    argv = [command]
+    if voice:
+        argv.extend(["-v", voice])
+    if rate is not None:
+        argv.extend(["-r", str(rate)])
+    argv.append(text)
+    return argv
+
+
+def _windows_tts_argv(command: str, voice: str | None, rate: int | None,
+                      text: str) -> list[str]:
+    script = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+    )
+    if voice:
+        script += f"$s.SelectVoice({_powershell_quote(voice)}); "
+    script += (
+        f"$s.Rate = {_windows_rate(rate)}; "
+        f"$s.Speak({_powershell_quote(text)}); $s.Dispose()"
+    )
+    return [command, "-NoProfile", "-NonInteractive", "-Command", script]
+
+
 def available_voices(command: str = "say") -> dict[str, str]:
-    """Read the voice table from macOS ``say -v ?`` without changing state."""
+    """List installed English voices for the detected native TTS backend."""
+    if platform.system() == "Windows" or _is_windows_tts_command(command):
+        powershell = _windows_powershell_command(command)
+        if shutil.which(powershell) is None:
+            return {}
+        try:
+            result = subprocess.run(
+                [powershell, "-NoProfile", "-NonInteractive", "-Command",
+                 _windows_voice_list_script()],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=5.0,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return {}
+        voices: dict[str, str] = {}
+        for line in result.stdout.splitlines():
+            if "|" not in line:
+                continue
+            name, culture = (part.strip() for part in line.split("|", 1))
+            language = culture.replace("-", "_")
+            if name and language.startswith("en"):
+                voices[name] = language
+        return voices
+
     if shutil.which(command) is None:
         return {}
     try:
@@ -334,8 +442,9 @@ def choose_english_voice(command: str = "say", preferred: str | None = None) -> 
     if preferred:
         if preferred in voices:
             return preferred
+        needle = preferred.lower()
         for name in voices:
-            if name.split()[0] == preferred:
+            if name.split()[0].lower() == needle or needle in name.lower():
                 return name
         raise ValueError(f"Voice {preferred!r} is not installed or not English")
 
@@ -360,7 +469,7 @@ class AudioOutput:
                  vocabulary: str = "full"):
         if policy not in ("baseline", "stateful"):
             raise ValueError(f"Unknown speech policy: {policy}")
-        self.command = command
+        self.command, self.backend = _resolve_tts_backend(command)
         self.enabled = enabled
         self.speaker = speaker
         self.rate = rate
@@ -493,15 +602,17 @@ class AudioOutput:
         self._current_mask = None
         self._current_event = None
 
+    def _build_tts_argv(self, text: str) -> list[str]:
+        if self.backend == "windows":
+            return _windows_tts_argv(
+                self.command, self.voice, self.rate, text
+            )
+        return _say_argv(self.command, self.voice, self.rate, text)
+
     def _replace_and_start(self, text: str, mask: int | None,
                            event: dict | None = None) -> None:
         self._stop_current_process()
-        argv = [self.command]
-        if self.voice:
-            argv.extend(["-v", self.voice])
-        if self.rate is not None:
-            argv.extend(["-r", str(self.rate)])
-        argv.append(text)
+        argv = self._build_tts_argv(text)
         try:
             process = subprocess.Popen(
                 argv,
@@ -554,12 +665,7 @@ class AudioOutput:
             self.speaker(text)
             return True
         if self.dry_run:
-            argv = [self.command]
-            if self.voice:
-                argv.extend(["-v", self.voice])
-            if self.rate is not None:
-                argv.extend(["-r", str(self.rate)])
-            argv.append(text)
+            argv = self._build_tts_argv(text)
             print(f"[dry-run] {' '.join(argv)}")
             if event is not None:
                 event["started_at"] = event["requested_at"]
@@ -600,12 +706,7 @@ class AudioOutput:
             return result
         for text in texts:
             result["requested"] += 1
-            argv = [self.command]
-            if self.voice:
-                argv.extend(["-v", self.voice])
-            if self.rate is not None:
-                argv.extend(["-r", str(self.rate)])
-            argv.append(text)
+            argv = self._build_tts_argv(text)
             try:
                 process = subprocess.Popen(
                     argv,
@@ -1188,6 +1289,25 @@ def _self_test(speak: bool, wait: bool, rate: int | None, voice: str) -> int:
         assert mask == class_masks[index]
         assert mask_to_speech(mask) == text
 
+    expected_backend = "windows" if platform.system() == "Windows" else "say"
+    probe = AudioOutput(speaker=lambda _text: None, voice=None)
+    assert probe.backend == expected_backend, probe.backend
+    assert probe.command == (
+        DEFAULT_WINDOWS_COMMAND if expected_backend == "windows" else DEFAULT_SAY_COMMAND
+    ), probe.command
+    probe.close()
+
+    win_argv = _windows_tts_argv(
+        "powershell", "Microsoft David", 220, "Turn right"
+    )
+    assert win_argv[0] == "powershell"
+    assert "System.Speech.Synthesis.SpeechSynthesizer" in win_argv[-1]
+    assert "SelectVoice('Microsoft David')" in win_argv[-1]
+    assert "$s.Rate = 2" in win_argv[-1]
+    assert _say_argv("say", "Albert", 220, "Turn right") == [
+        "say", "-v", "Albert", "-r", "220", "Turn right"
+    ]
+
     calls: list[str] = []
     adapter = AudioOutput(speaker=calls.append, voice=None)
     sequence = [0, 0, 1, 1, 2, 2, 0]
@@ -1223,6 +1343,7 @@ def _self_test(speak: bool, wait: bool, rate: int | None, voice: str) -> int:
     assert len(mapper.filtered_runs) == 1, mapper.filtered_runs
 
     print("mapping=3/3")
+    print(f"tts_backend={expected_backend}")
     print("unknown_actions=ignored")
     print("duplicate_suppression=PASS")
     print("stateful_mapping=PASS")
@@ -1393,7 +1514,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wait-for-speech", action="store_true",
                         help="For tests only: wait for spawned TTS process")
     parser.add_argument("--rate", type=int, default=None,
-                        help="say speech rate; omit for default, use 220 for faster speech")
+                        help="Speech rate; higher is faster (say WPM, mapped on Windows)")
     parser.add_argument("--voice", default="auto",
                         help="System TTS voice; default selects an installed en-US voice")
     parser.add_argument("--phrase", default=None, help="Speak an arbitrary test phrase")
