@@ -1,0 +1,337 @@
+{
+  "notice": "SIMULATED RESULTS. No speech was played during capacity evaluation.",
+  "fixed_A3": {
+    "window_seconds": 0.5,
+    "dominance_threshold": 0.6,
+    "continuity_threshold": 0.22,
+    "transition_threshold": 0.1,
+    "conflict_ratio": 0.5
+  },
+  "duration_basis": "primary=effective_audio_seconds; sensitivity=raw_audio_seconds",
+  "scenarios": {
+    "normal": {
+      "three_word": {
+        "180_effective": {
+          "speech_rate_hz": 3.1999,
+          "coverage_all": 0.8884,
+          "coverage_direction": 0.877,
+          "stale_at_end_share": 0.3198,
+          "changed_during_share": 0.3331,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6802,
+          "full_playback_rate": 1.0,
+          "speech_count": 326.3333,
+          "wait_p50": 0.2065,
+          "wait_p95": 0.2991
+        },
+        "180_raw": {
+          "speech_rate_hz": 2.1301,
+          "coverage_all": 0.826,
+          "coverage_direction": 0.7889,
+          "stale_at_end_share": 0.4444,
+          "changed_during_share": 0.4704,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5556,
+          "full_playback_rate": 1.0,
+          "speech_count": 217.3333,
+          "wait_p50": 0.3225,
+          "wait_p95": 0.4519
+        },
+        "220_effective": {
+          "speech_rate_hz": 3.2712,
+          "coverage_all": 0.9002,
+          "coverage_direction": 0.8716,
+          "stale_at_end_share": 0.3115,
+          "changed_during_share": 0.3274,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6885,
+          "full_playback_rate": 1.0,
+          "speech_count": 334.0,
+          "wait_p50": 0.1732,
+          "wait_p95": 0.3366
+        },
+        "220_raw": {
+          "speech_rate_hz": 2.4087,
+          "coverage_all": 0.851,
+          "coverage_direction": 0.8345,
+          "stale_at_end_share": 0.4027,
+          "changed_during_share": 0.4221,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5973,
+          "full_playback_rate": 1.0,
+          "speech_count": 245.6667,
+          "wait_p50": 0.2928,
+          "wait_p95": 0.4048
+        },
+        "260_effective": {
+          "speech_rate_hz": 3.5563,
+          "coverage_all": 0.9127,
+          "coverage_direction": 0.8993,
+          "stale_at_end_share": 0.29,
+          "changed_during_share": 0.302,
+          "start_consistency": 1.0,
+          "end_consistency": 0.71,
+          "full_playback_rate": 1.0,
+          "speech_count": 363.0,
+          "wait_p50": 0.1667,
+          "wait_p95": 0.2919
+        },
+        "260_raw": {
+          "speech_rate_hz": 2.727,
+          "coverage_all": 0.8652,
+          "coverage_direction": 0.8345,
+          "stale_at_end_share": 0.3642,
+          "changed_during_share": 0.3781,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6358,
+          "full_playback_rate": 1.0,
+          "speech_count": 278.3333,
+          "wait_p50": 0.2541,
+          "wait_p95": 0.3556
+        }
+      },
+      "full_phrase": {
+        "180_effective": {
+          "speech_rate_hz": 2.2367,
+          "coverage_all": 0.8309,
+          "coverage_direction": 0.7575,
+          "stale_at_end_share": 0.4256,
+          "changed_during_share": 0.4544,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5744,
+          "full_playback_rate": 1.0,
+          "speech_count": 228.6667,
+          "wait_p50": 0.226,
+          "wait_p95": 0.5377
+        },
+        "180_raw": {
+          "speech_rate_hz": 1.5253,
+          "coverage_all": 0.7742,
+          "coverage_direction": 0.7059,
+          "stale_at_end_share": 0.5243,
+          "changed_during_share": 0.5923,
+          "start_consistency": 1.0,
+          "end_consistency": 0.4757,
+          "full_playback_rate": 1.0,
+          "speech_count": 155.6667,
+          "wait_p50": 0.0,
+          "wait_p95": 0.6606
+        },
+        "220_effective": {
+          "speech_rate_hz": 2.8025,
+          "coverage_all": 0.8648,
+          "coverage_direction": 0.7889,
+          "stale_at_end_share": 0.348,
+          "changed_during_share": 0.3713,
+          "start_consistency": 1.0,
+          "end_consistency": 0.652,
+          "full_playback_rate": 1.0,
+          "speech_count": 287.0,
+          "wait_p50": 0.1498,
+          "wait_p95": 0.4899
+        },
+        "220_raw": {
+          "speech_rate_hz": 1.7254,
+          "coverage_all": 0.7764,
+          "coverage_direction": 0.712,
+          "stale_at_end_share": 0.4754,
+          "changed_during_share": 0.5389,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5246,
+          "full_playback_rate": 1.0,
+          "speech_count": 176.0,
+          "wait_p50": 0.1159,
+          "wait_p95": 0.5973
+        },
+        "260_effective": {
+          "speech_rate_hz": 2.8165,
+          "coverage_all": 0.8647,
+          "coverage_direction": 0.8007,
+          "stale_at_end_share": 0.3484,
+          "changed_during_share": 0.3693,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6516,
+          "full_playback_rate": 1.0,
+          "speech_count": 288.0,
+          "wait_p50": 0.179,
+          "wait_p95": 0.4494
+        },
+        "260_raw": {
+          "speech_rate_hz": 1.948,
+          "coverage_all": 0.8157,
+          "coverage_direction": 0.776,
+          "stale_at_end_share": 0.4618,
+          "changed_during_share": 0.5044,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5382,
+          "full_playback_rate": 1.0,
+          "speech_count": 198.6667,
+          "wait_p50": 0.2309,
+          "wait_p95": 0.5174
+        }
+      }
+    },
+    "recovery": {
+      "three_word": {
+        "180_effective": {
+          "speech_rate_hz": 3.1795,
+          "coverage_all": 0.8974,
+          "coverage_direction": 0.9023,
+          "stale_at_end_share": 0.3091,
+          "changed_during_share": 0.3361,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6909,
+          "full_playback_rate": 1.0,
+          "speech_count": 407.5,
+          "wait_p50": 0.2025,
+          "wait_p95": 0.3006
+        },
+        "180_raw": {
+          "speech_rate_hz": 2.1301,
+          "coverage_all": 0.8357,
+          "coverage_direction": 0.8399,
+          "stale_at_end_share": 0.4158,
+          "changed_during_share": 0.4634,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5842,
+          "full_playback_rate": 1.0,
+          "speech_count": 273.0,
+          "wait_p50": 0.3223,
+          "wait_p95": 0.4488
+        },
+        "220_effective": {
+          "speech_rate_hz": 3.3472,
+          "coverage_all": 0.9032,
+          "coverage_direction": 0.8879,
+          "stale_at_end_share": 0.3029,
+          "changed_during_share": 0.3263,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6971,
+          "full_playback_rate": 1.0,
+          "speech_count": 429.0,
+          "wait_p50": 0.166,
+          "wait_p95": 0.3218
+        },
+        "220_raw": {
+          "speech_rate_hz": 2.4031,
+          "coverage_all": 0.8746,
+          "coverage_direction": 0.8772,
+          "stale_at_end_share": 0.3931,
+          "changed_during_share": 0.4253,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6069,
+          "full_playback_rate": 1.0,
+          "speech_count": 308.0,
+          "wait_p50": 0.288,
+          "wait_p95": 0.3982
+        },
+        "260_effective": {
+          "speech_rate_hz": 3.6125,
+          "coverage_all": 0.9179,
+          "coverage_direction": 0.9102,
+          "stale_at_end_share": 0.2796,
+          "changed_during_share": 0.3002,
+          "start_consistency": 1.0,
+          "end_consistency": 0.7204,
+          "full_playback_rate": 1.0,
+          "speech_count": 463.0,
+          "wait_p50": 0.1531,
+          "wait_p95": 0.2987
+        },
+        "260_raw": {
+          "speech_rate_hz": 2.7154,
+          "coverage_all": 0.8876,
+          "coverage_direction": 0.8922,
+          "stale_at_end_share": 0.3549,
+          "changed_during_share": 0.3879,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6451,
+          "full_playback_rate": 1.0,
+          "speech_count": 348.0,
+          "wait_p50": 0.2458,
+          "wait_p95": 0.352
+        }
+      },
+      "full_phrase": {
+        "180_effective": {
+          "speech_rate_hz": 2.3406,
+          "coverage_all": 0.8328,
+          "coverage_direction": 0.7989,
+          "stale_at_end_share": 0.3984,
+          "changed_during_share": 0.4384,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6016,
+          "full_playback_rate": 1.0,
+          "speech_count": 300.0,
+          "wait_p50": 0.2241,
+          "wait_p95": 0.5123
+        },
+        "180_raw": {
+          "speech_rate_hz": 1.5254,
+          "coverage_all": 0.7846,
+          "coverage_direction": 0.7722,
+          "stale_at_end_share": 0.4914,
+          "changed_during_share": 0.5806,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5086,
+          "full_playback_rate": 1.0,
+          "speech_count": 195.5,
+          "wait_p50": 0.0572,
+          "wait_p95": 0.6447
+        },
+        "220_effective": {
+          "speech_rate_hz": 3.0075,
+          "coverage_all": 0.8782,
+          "coverage_direction": 0.84,
+          "stale_at_end_share": 0.331,
+          "changed_during_share": 0.3531,
+          "start_consistency": 1.0,
+          "end_consistency": 0.669,
+          "full_playback_rate": 1.0,
+          "speech_count": 385.5,
+          "wait_p50": 0.1519,
+          "wait_p95": 0.4811
+        },
+        "220_raw": {
+          "speech_rate_hz": 1.7322,
+          "coverage_all": 0.7818,
+          "coverage_direction": 0.7737,
+          "stale_at_end_share": 0.4594,
+          "changed_during_share": 0.5315,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5406,
+          "full_playback_rate": 1.0,
+          "speech_count": 222.0,
+          "wait_p50": 0.2921,
+          "wait_p95": 0.5875
+        },
+        "260_effective": {
+          "speech_rate_hz": 2.9724,
+          "coverage_all": 0.8835,
+          "coverage_direction": 0.8586,
+          "stale_at_end_share": 0.3274,
+          "changed_during_share": 0.3534,
+          "start_consistency": 1.0,
+          "end_consistency": 0.6726,
+          "full_playback_rate": 1.0,
+          "speech_count": 381.0,
+          "wait_p50": 0.1708,
+          "wait_p95": 0.435
+        },
+        "260_raw": {
+          "speech_rate_hz": 1.9662,
+          "coverage_all": 0.8239,
+          "coverage_direction": 0.8309,
+          "stale_at_end_share": 0.4464,
+          "changed_during_share": 0.5019,
+          "start_consistency": 1.0,
+          "end_consistency": 0.5536,
+          "full_playback_rate": 1.0,
+          "speech_count": 252.0,
+          "wait_p50": 0.3309,
+          "wait_p95": 0.5053
+        }
+      }
+    }
+  }
+}

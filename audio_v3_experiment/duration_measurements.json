@@ -1,0 +1,198 @@
+{
+  "voice": "Albert",
+  "rates_wpm": [
+    180,
+    220,
+    260
+  ],
+  "trim_method": {
+    "window_ms": 10,
+    "noise_floor": "median RMS of first/last 5 windows",
+    "threshold": "max(noise_floor*2, peak_RMS*0.01, 30)",
+    "padding_ms_each_side": 30,
+    "note": "Conservative padding is added to avoid truncating valid phonemes."
+  },
+  "startup_method": "afplay -v 0 process-launch overhead; not perceptual audio-device latency.",
+  "synthesis_trials": 3,
+  "startup_trials": 5,
+  "items": {
+    "three_word": {
+      "STRAIGHT": {
+        "180": {
+          "text": "Straight",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_straight_180.wav",
+          "synthesis_ms_median": 413.905,
+          "raw_audio_seconds": 0.4825,
+          "effective_audio_seconds": 0.3094,
+          "trimmed_silence_seconds": 0.1732,
+          "playback_launch_ms_median": 3.56
+        },
+        "220": {
+          "text": "Straight",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_straight_220.wav",
+          "synthesis_ms_median": 470.564,
+          "raw_audio_seconds": 0.4245,
+          "effective_audio_seconds": 0.3592,
+          "trimmed_silence_seconds": 0.0653,
+          "playback_launch_ms_median": 7.387
+        },
+        "260": {
+          "text": "Straight",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_straight_260.wav",
+          "synthesis_ms_median": 674.851,
+          "raw_audio_seconds": 0.378,
+          "effective_audio_seconds": 0.3193,
+          "trimmed_silence_seconds": 0.0587,
+          "playback_launch_ms_median": 4.817
+        }
+      },
+      "LEFT": {
+        "180": {
+          "text": "Left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_left_180.wav",
+          "synthesis_ms_median": 426.322,
+          "raw_audio_seconds": 0.4539,
+          "effective_audio_seconds": 0.2694,
+          "trimmed_silence_seconds": 0.1845,
+          "playback_launch_ms_median": 4.499
+        },
+        "220": {
+          "text": "Left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_left_220.wav",
+          "synthesis_ms_median": 421.65,
+          "raw_audio_seconds": 0.3959,
+          "effective_audio_seconds": 0.2395,
+          "trimmed_silence_seconds": 0.1564,
+          "playback_launch_ms_median": 4.334
+        },
+        "260": {
+          "text": "Left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_left_260.wav",
+          "synthesis_ms_median": 496.392,
+          "raw_audio_seconds": 0.3494,
+          "effective_audio_seconds": 0.2195,
+          "trimmed_silence_seconds": 0.1299,
+          "playback_launch_ms_median": 4.028
+        }
+      },
+      "RIGHT": {
+        "180": {
+          "text": "Right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_right_180.wav",
+          "synthesis_ms_median": 397.45,
+          "raw_audio_seconds": 0.4076,
+          "effective_audio_seconds": 0.3393,
+          "trimmed_silence_seconds": 0.0683,
+          "playback_launch_ms_median": 3.133
+        },
+        "220": {
+          "text": "Right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_right_220.wav",
+          "synthesis_ms_median": 371.024,
+          "raw_audio_seconds": 0.3611,
+          "effective_audio_seconds": 0.2495,
+          "trimmed_silence_seconds": 0.1117,
+          "playback_launch_ms_median": 4.373
+        },
+        "260": {
+          "text": "Right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/three_word_right_260.wav",
+          "synthesis_ms_median": 386.437,
+          "raw_audio_seconds": 0.3147,
+          "effective_audio_seconds": 0.2495,
+          "trimmed_silence_seconds": 0.0652,
+          "playback_launch_ms_median": 3.04
+        }
+      }
+    },
+    "full_phrase": {
+      "STRAIGHT": {
+        "180": {
+          "text": "Accelerate",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_accelerate_180.wav",
+          "synthesis_ms_median": 368.698,
+          "raw_audio_seconds": 0.6861,
+          "effective_audio_seconds": 0.5688,
+          "trimmed_silence_seconds": 0.1173,
+          "playback_launch_ms_median": 4.401
+        },
+        "220": {
+          "text": "Accelerate",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_accelerate_220.wav",
+          "synthesis_ms_median": 377.108,
+          "raw_audio_seconds": 0.6164,
+          "effective_audio_seconds": 0.5288,
+          "trimmed_silence_seconds": 0.0876,
+          "playback_launch_ms_median": 3.993
+        },
+        "260": {
+          "text": "Accelerate",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_accelerate_260.wav",
+          "synthesis_ms_median": 371.705,
+          "raw_audio_seconds": 0.5468,
+          "effective_audio_seconds": 0.479,
+          "trimmed_silence_seconds": 0.0678,
+          "playback_launch_ms_median": 4.432
+        }
+      },
+      "LEFT": {
+        "180": {
+          "text": "Turn left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_left_180.wav",
+          "synthesis_ms_median": 374.633,
+          "raw_audio_seconds": 0.6266,
+          "effective_audio_seconds": 0.3493,
+          "trimmed_silence_seconds": 0.2773,
+          "playback_launch_ms_median": 4.758
+        },
+        "220": {
+          "text": "Turn left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_left_220.wav",
+          "synthesis_ms_median": 402.896,
+          "raw_audio_seconds": 0.5437,
+          "effective_audio_seconds": 0.2296,
+          "trimmed_silence_seconds": 0.3141,
+          "playback_launch_ms_median": 3.381
+        },
+        "260": {
+          "text": "Turn left",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_left_260.wav",
+          "synthesis_ms_median": 377.547,
+          "raw_audio_seconds": 0.4724,
+          "effective_audio_seconds": 0.2595,
+          "trimmed_silence_seconds": 0.2129,
+          "playback_launch_ms_median": 4.488
+        }
+      },
+      "RIGHT": {
+        "180": {
+          "text": "Turn right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_right_180.wav",
+          "synthesis_ms_median": 417.317,
+          "raw_audio_seconds": 0.5685,
+          "effective_audio_seconds": 0.2994,
+          "trimmed_silence_seconds": 0.2691,
+          "playback_launch_ms_median": 3.862
+        },
+        "220": {
+          "text": "Turn right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_right_220.wav",
+          "synthesis_ms_median": 361.699,
+          "raw_audio_seconds": 0.4972,
+          "effective_audio_seconds": 0.2395,
+          "trimmed_silence_seconds": 0.2577,
+          "playback_launch_ms_median": 4.0
+        },
+        "260": {
+          "text": "Turn right",
+          "file": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/audio_v3_experiment/full_phrase_turn_right_260.wav",
+          "synthesis_ms_median": 355.71,
+          "raw_audio_seconds": 0.4376,
+          "effective_audio_seconds": 0.2395,
+          "trimmed_silence_seconds": 0.198,
+          "playback_launch_ms_median": 5.44
+        }
+      }
+    }
+  }
+}

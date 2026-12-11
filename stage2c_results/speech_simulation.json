@@ -1,0 +1,4346 @@
+{
+  "notice": "SIMULATED RESULTS. Audio files were generated and measured separately; no playback was used in these simulations.",
+  "duration_basis": "raw_audio_seconds from existing WAV files",
+  "modes": [
+    "change_triggered",
+    "change_plus_reminder",
+    "capacity_ceiling"
+  ],
+  "vocabulary": {
+    "three_word": {
+      "STRAIGHT": "Straight",
+      "LEFT": "Left",
+      "RIGHT": "Right",
+      "UNCERTAIN": "Silence"
+    },
+    "full_phrase": {
+      "STRAIGHT": "Accelerate",
+      "LEFT": "Turn left",
+      "RIGHT": "Turn right",
+      "UNCERTAIN": "Silence"
+    }
+  },
+  "reminder_interval_seconds": 2.0,
+  "results": {
+    "change_triggered|A3_d050|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 0.973528732073843,
+      "actual_playback_frequency_hz": 0.973528732073843,
+      "direction_change_coverage": 0.9015544041450777,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4233128834355828,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5766871165644172,
+      "speech_channel_occupancy": 0.44029184356348816
+    },
+    "change_triggered|A3_d050|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9971043108247019,
+      "actual_playback_frequency_hz": 0.9971043108247019,
+      "direction_change_coverage": 0.9072847682119205,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3524590163934426,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6475409836065574,
+      "speech_channel_occupancy": 0.45164089059762197
+    },
+    "change_triggered|A3_d050|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9547974208446777,
+      "actual_playback_frequency_hz": 0.9547974208446777,
+      "direction_change_coverage": 0.9084967320261438,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33587786259541985,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.03901481628417969
+      },
+      "end_of_playback_agreement": 0.6641221374045801,
+      "speech_channel_occupancy": 0.4343366611459909
+    },
+    "change_triggered|A3_d050|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 1.0190943091079367,
+      "actual_playback_frequency_hz": 1.0190943091079367,
+      "direction_change_coverage": 0.9097222222222222,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35537190082644626,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6446280991735537,
+      "speech_channel_occupancy": 0.46300406827458274
+    },
+    "change_triggered|A3_d050|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 0.998023996600908,
+      "actual_playback_frequency_hz": 0.998023996600908,
+      "direction_change_coverage": 0.8888888888888888,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35789473684210527,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6421052631578947,
+      "speech_channel_occupancy": 0.45334771855158273
+    },
+    "change_triggered|A3_d050|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4423076923076923,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5576923076923077,
+      "speech_channel_occupancy": 0.5163893638348813
+    },
+    "change_triggered|A3_d050|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 0.9701839870859801,
+      "actual_playback_frequency_hz": 0.9701839870859801,
+      "direction_change_coverage": 0.8220858895705522,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.464,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.038140058517456055
+      },
+      "end_of_playback_agreement": 0.536,
+      "speech_channel_occupancy": 0.43924734900965345
+    },
+    "change_triggered|A3_d050|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 0.9727214551326276,
+      "actual_playback_frequency_hz": 0.9727214551326276,
+      "direction_change_coverage": 0.8471337579617835,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4032258064516129,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5967741935483871,
+      "speech_channel_occupancy": 0.4435492636553344
+    },
+    "change_triggered|A3_d050|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 1.0033915766159855,
+      "actual_playback_frequency_hz": 1.0033915766159855,
+      "direction_change_coverage": 0.927461139896373,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.40476190476190477,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5952380952380952,
+      "speech_channel_occupancy": 0.3994907855516042
+    },
+    "change_triggered|A3_d050|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0052772969790027,
+      "actual_playback_frequency_hz": 1.0052772969790027,
+      "direction_change_coverage": 0.8874172185430463,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35772357723577236,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6422764227642277,
+      "speech_channel_occupancy": 0.4004738565921823
+    },
+    "change_triggered|A3_d050|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 1.0131056602855741,
+      "actual_playback_frequency_hz": 1.0131056602855741,
+      "direction_change_coverage": 0.9411764705882353,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34532374100719426,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6546762589928058,
+      "speech_channel_occupancy": 0.4055972033494384
+    },
+    "change_triggered|A3_d050|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 1.0359388431427787,
+      "actual_playback_frequency_hz": 1.0359388431427787,
+      "direction_change_coverage": 0.8888888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34959349593495936,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6504065040650406,
+      "speech_channel_occupancy": 0.41404958300310024
+    },
+    "change_triggered|A3_d050|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 0.998023996600908,
+      "actual_playback_frequency_hz": 0.998023996600908,
+      "direction_change_coverage": 0.8547008547008547,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3368421052631579,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6631578947368421,
+      "speech_channel_occupancy": 0.39902784184443646
+    },
+    "change_triggered|A3_d050|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.9401709401709402,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3557692307692308,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6442307692307693,
+      "speech_channel_occupancy": 0.4538082495792416
+    },
+    "change_triggered|A3_d050|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 0.9779454589826679,
+      "actual_playback_frequency_hz": 0.9779454589826679,
+      "direction_change_coverage": 0.8282208588957055,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4365079365079365,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5634920634920635,
+      "speech_channel_occupancy": 0.38930610458936377
+    },
+    "change_triggered|A3_d050|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 0.9884105108605732,
+      "actual_playback_frequency_hz": 0.9884105108605732,
+      "direction_change_coverage": 0.8407643312101911,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35714285714285715,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6428571428571429,
+      "speech_channel_occupancy": 0.3964075152686016
+    },
+    "change_triggered|A3_d050|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0033915766159855,
+      "actual_playback_frequency_hz": 1.0033915766159855,
+      "direction_change_coverage": 0.9119170984455959,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30357142857142855,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6964285714285714,
+      "speech_channel_occupancy": 0.35286294197453705
+    },
+    "change_triggered|A3_d050|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 1.0216232692876044,
+      "actual_playback_frequency_hz": 1.0216232692876044,
+      "direction_change_coverage": 0.8741721854304636,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.28,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.72,
+      "speech_channel_occupancy": 0.3594176812837743
+    },
+    "change_triggered|A3_d050|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 1.0131056602855741,
+      "actual_playback_frequency_hz": 1.0131056602855741,
+      "direction_change_coverage": 0.934640522875817,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2805755395683453,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7194244604316546,
+      "speech_channel_occupancy": 0.35851257856868507
+    },
+    "change_triggered|A3_d050|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0275165761253577,
+      "actual_playback_frequency_hz": 1.0275165761253577,
+      "direction_change_coverage": 0.875,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.29508196721311475,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7049180327868853,
+      "speech_channel_occupancy": 0.3627209255137929
+    },
+    "change_triggered|A3_d050|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0295405438619893,
+      "actual_playback_frequency_hz": 1.0295405438619893,
+      "direction_change_coverage": 0.8717948717948718,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.29591836734693877,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7040816326530612,
+      "speech_channel_occupancy": 0.36389215123905694
+    },
+    "change_triggered|A3_d050|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.1633377284821618,
+      "actual_playback_frequency_hz": 1.1633377284821618,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35514018691588783,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6448598130841121,
+      "speech_channel_occupancy": 0.41358504276520264
+    },
+    "change_triggered|A3_d050|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 1.0322757622594827,
+      "actual_playback_frequency_hz": 1.0322757622594827,
+      "direction_change_coverage": 0.8466257668711656,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37593984962406013,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6240601503759399,
+      "speech_channel_occupancy": 0.3634122857574743
+    },
+    "change_triggered|A3_d050|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 0.996255038724546,
+      "actual_playback_frequency_hz": 0.996255038724546,
+      "direction_change_coverage": 0.8407643312101911,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33070866141732286,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6692913385826772,
+      "speech_channel_occupancy": 0.35343441604659365
+    },
+    "change_triggered|A3_d050|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.8839401984474158,
+      "actual_playback_frequency_hz": 0.8839401984474158,
+      "direction_change_coverage": 0.8186528497409327,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4527027027027027,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.19021010398864746
+      },
+      "end_of_playback_agreement": 0.5472972972972973,
+      "speech_channel_occupancy": 0.5595837383600432
+    },
+    "change_triggered|A3_d050|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9317204215902952,
+      "actual_playback_frequency_hz": 0.9317204215902952,
+      "direction_change_coverage": 0.8013245033112583,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4649122807017544,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5350877192982456,
+      "speech_channel_occupancy": 0.5900291417741378
+    },
+    "change_triggered|A3_d050|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9110662412640055,
+      "actual_playback_frequency_hz": 0.9110662412640055,
+      "direction_change_coverage": 0.8758169934640523,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.464,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.12561583518981934
+      },
+      "end_of_playback_agreement": 0.536,
+      "speech_channel_occupancy": 0.5807413384832802
+    },
+    "change_triggered|A3_d050|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.8759157698117804,
+      "actual_playback_frequency_hz": 0.8759157698117804,
+      "direction_change_coverage": 0.7708333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5096153846153846,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.050679922103881836
+      },
+      "end_of_playback_agreement": 0.49038461538461536,
+      "speech_channel_occupancy": 0.5547031594569549
+    },
+    "change_triggered|A3_d050|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.903474354817664,
+      "actual_playback_frequency_hz": 0.903474354817664,
+      "direction_change_coverage": 0.8290598290598291,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46511627906976744,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.21228313446044922
+      },
+      "end_of_playback_agreement": 0.5348837209302325,
+      "speech_channel_occupancy": 0.5739562669344235
+    },
+    "change_triggered|A3_d050|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 0.9893806849708104,
+      "actual_playback_frequency_hz": 0.9893806849708104,
+      "direction_change_coverage": 0.8205128205128205,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4945054945054945,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.319180965423584
+      },
+      "end_of_playback_agreement": 0.5054945054945055,
+      "speech_channel_occupancy": 0.6351291456296956
+    },
+    "change_triggered|A3_d050|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.8537619086356625,
+      "actual_playback_frequency_hz": 0.8537619086356625,
+      "direction_change_coverage": 0.7607361963190185,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5454545454545454,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.310377836227417
+      },
+      "end_of_playback_agreement": 0.45454545454545453,
+      "speech_channel_occupancy": 0.5412858458550427
+    },
+    "change_triggered|A3_d050|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.9021207043568724,
+      "actual_playback_frequency_hz": 0.9021207043568724,
+      "direction_change_coverage": 0.7834394904458599,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5304347826086957,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.17346501350402832
+      },
+      "end_of_playback_agreement": 0.46956521739130436,
+      "speech_channel_occupancy": 0.5763006122402872
+    },
+    "change_triggered|A3_d050|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 0.9197756118979867,
+      "actual_playback_frequency_hz": 0.9197756118979867,
+      "direction_change_coverage": 0.8601036269430051,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.45454545454545453,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.09016823768615723
+      },
+      "end_of_playback_agreement": 0.5454545454545454,
+      "speech_channel_occupancy": 0.5141061888418259
+    },
+    "change_triggered|A3_d050|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 0.9398934077445961,
+      "actual_playback_frequency_hz": 0.9398934077445961,
+      "direction_change_coverage": 0.847682119205298,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6,
+      "speech_channel_occupancy": 0.525810697468602
+    },
+    "change_triggered|A3_d050|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 0.9183547711941175,
+      "actual_playback_frequency_hz": 0.9183547711941175,
+      "direction_change_coverage": 0.8954248366013072,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4365079365079365,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.010754108428955078
+      },
+      "end_of_playback_agreement": 0.5634920634920635,
+      "speech_channel_occupancy": 0.516738549260433
+    },
+    "change_triggered|A3_d050|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 0.9432939059511481,
+      "actual_playback_frequency_hz": 0.9432939059511481,
+      "direction_change_coverage": 0.8402777777777778,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5089285714285714,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.024374961853027344
+      },
+      "end_of_playback_agreement": 0.49107142857142855,
+      "speech_channel_occupancy": 0.5302895119749209
+    },
+    "change_triggered|A3_d050|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 0.9349909020787454,
+      "actual_playback_frequency_hz": 0.9349909020787454,
+      "direction_change_coverage": 0.8461538461538461,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4157303370786517,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.04253578186035156
+      },
+      "end_of_playback_agreement": 0.5842696629213483,
+      "speech_channel_occupancy": 0.5253776893119723
+    },
+    "change_triggered|A3_d050|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 1.0546145762875672,
+      "actual_playback_frequency_hz": 1.0546145762875672,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5051546391752577,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.2117171287536621
+      },
+      "end_of_playback_agreement": 0.4948453608247423,
+      "speech_channel_occupancy": 0.597840343903577
+    },
+    "change_triggered|A3_d050|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 0.9080922119124774,
+      "actual_playback_frequency_hz": 0.9080922119124774,
+      "direction_change_coverage": 0.7730061349693251,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5384615384615384,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.17367291450500488
+      },
+      "end_of_playback_agreement": 0.46153846153846156,
+      "speech_channel_occupancy": 0.5072114105071361
+    },
+    "change_triggered|A3_d050|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 0.9099652322208452,
+      "actual_playback_frequency_hz": 0.9099652322208452,
+      "direction_change_coverage": 0.8089171974522293,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4224137931034483,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.04131507873535156
+      },
+      "end_of_playback_agreement": 0.5775862068965517,
+      "speech_channel_occupancy": 0.514919513571284
+    },
+    "change_triggered|A3_d050|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 0.9615835942569861,
+      "actual_playback_frequency_hz": 0.9615835942569861,
+      "direction_change_coverage": 0.8911917098445595,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4161490683229814,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.006783962249755859
+      },
+      "end_of_playback_agreement": 0.5838509316770186,
+      "speech_channel_occupancy": 0.4736317969872921
+    },
+    "change_triggered|A3_d050|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 0.9562393800531978,
+      "actual_playback_frequency_hz": 0.9562393800531978,
+      "direction_change_coverage": 0.8675496688741722,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.358974358974359,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6410256410256411,
+      "speech_channel_occupancy": 0.4715289116551956
+    },
+    "change_triggered|A3_d050|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 0.9329318310543415,
+      "actual_playback_frequency_hz": 0.9329318310543415,
+      "direction_change_coverage": 0.9281045751633987,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08035421371459961
+      },
+      "end_of_playback_agreement": 0.65625,
+      "speech_channel_occupancy": 0.46271369986127897
+    },
+    "change_triggered|A3_d050|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 0.9432939059511481,
+      "actual_playback_frequency_hz": 0.9432939059511481,
+      "direction_change_coverage": 0.8611111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4107142857142857,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5892857142857143,
+      "speech_channel_occupancy": 0.4671898082999638
+    },
+    "change_triggered|A3_d050|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 0.9875184808472142,
+      "actual_playback_frequency_hz": 0.9875184808472142,
+      "direction_change_coverage": 0.8888888888888888,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39361702127659576,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6063829787234043,
+      "speech_channel_occupancy": 0.48821224422792364
+    },
+    "change_triggered|A3_d050|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 1.076359206726486,
+      "actual_playback_frequency_hz": 1.076359206726486,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46464646464646464,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08633184432983398
+      },
+      "end_of_playback_agreement": 0.5353535353535354,
+      "speech_channel_occupancy": 0.536979206864078
+    },
+    "change_triggered|A3_d050|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 0.9468995713959165,
+      "actual_playback_frequency_hz": 0.9468995713959165,
+      "direction_change_coverage": 0.8159509202453987,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4918032786885246,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08292913436889648
+      },
+      "end_of_playback_agreement": 0.5081967213114754,
+      "speech_channel_occupancy": 0.4652722187715002
+    },
+    "change_triggered|A3_d050|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 0.9413433436767364,
+      "actual_playback_frequency_hz": 0.9413433436767364,
+      "direction_change_coverage": 0.821656050955414,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4166666666666667,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5833333333333334,
+      "speech_channel_occupancy": 0.4694196046165722
+    },
+    "change_triggered|A3_d060|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 0.8779676295389873,
+      "actual_playback_frequency_hz": 0.8779676295389873,
+      "direction_change_coverage": 0.8685714285714285,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41496598639455784,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5850340136054422,
+      "speech_channel_occupancy": 0.3965911511806092
+    },
+    "change_triggered|A3_d060|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9153744492816935,
+      "actual_playback_frequency_hz": 0.9153744492816935,
+      "direction_change_coverage": 0.8863636363636364,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38392857142857145,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6160714285714286,
+      "speech_channel_occupancy": 0.41451019428180685
+    },
+    "change_triggered|A3_d060|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9037777113338934,
+      "actual_playback_frequency_hz": 0.9037777113338934,
+      "direction_change_coverage": 0.903448275862069,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3790322580645161,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6209677419354839,
+      "speech_channel_occupancy": 0.41135738337621663
+    },
+    "change_triggered|A3_d060|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 0.9601384399859901,
+      "actual_playback_frequency_hz": 0.9601384399859901,
+      "direction_change_coverage": 0.8796992481203008,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39473684210526316,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6052631578947368,
+      "speech_channel_occupancy": 0.43503961021954896
+    },
+    "change_triggered|A3_d060|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 0.9139798705713578,
+      "actual_playback_frequency_hz": 0.9139798705713578,
+      "direction_change_coverage": 0.8761904761904762,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.367816091954023,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.632183908045977,
+      "speech_channel_occupancy": 0.41515701545702965
+    },
+    "change_triggered|A3_d060|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.0654868915070266,
+      "actual_playback_frequency_hz": 1.0654868915070266,
+      "direction_change_coverage": 0.9339622641509434,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4387755102040816,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5612244897959183,
+      "speech_channel_occupancy": 0.4868536303562445
+    },
+    "change_triggered|A3_d060|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 0.8537619086356625,
+      "actual_playback_frequency_hz": 0.8537619086356625,
+      "direction_change_coverage": 0.821917808219178,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42727272727272725,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5727272727272728,
+      "speech_channel_occupancy": 0.38642432017621536
+    },
+    "change_triggered|A3_d060|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 0.8707425929009812,
+      "actual_playback_frequency_hz": 0.8707425929009812,
+      "direction_change_coverage": 0.7916666666666666,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44144144144144143,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5585585585585585,
+      "speech_channel_occupancy": 0.39619262744133416
+    },
+    "change_triggered|A3_d060|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 0.8958853362642728,
+      "actual_playback_frequency_hz": 0.8958853362642728,
+      "direction_change_coverage": 0.8914285714285715,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3466666666666667,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6533333333333333,
+      "speech_channel_occupancy": 0.35626013900560966
+    },
+    "change_triggered|A3_d060|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 0.9398934077445961,
+      "actual_playback_frequency_hz": 0.9398934077445961,
+      "direction_change_coverage": 0.8939393939393939,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3652173913043478,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6347826086956522,
+      "speech_channel_occupancy": 0.3742222259375372
+    },
+    "change_triggered|A3_d060|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 0.9256433011242295,
+      "actual_playback_frequency_hz": 0.9256433011242295,
+      "direction_change_coverage": 0.9241379310344827,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33858267716535434,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6614173228346457,
+      "speech_channel_occupancy": 0.37052625674720335
+    },
+    "change_triggered|A3_d060|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 0.976982974020832,
+      "actual_playback_frequency_hz": 0.976982974020832,
+      "direction_change_coverage": 0.8872180451127819,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3706896551724138,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6293103448275862,
+      "speech_channel_occupancy": 0.3895045705298116
+    },
+    "change_triggered|A3_d060|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 0.9454964178324391,
+      "actual_playback_frequency_hz": 0.9454964178324391,
+      "direction_change_coverage": 0.8952380952380953,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34444444444444444,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6555555555555556,
+      "speech_channel_occupancy": 0.37739593527373144
+    },
+    "change_triggered|A3_d060|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.0654868915070266,
+      "actual_playback_frequency_hz": 1.0654868915070266,
+      "direction_change_coverage": 0.9339622641509434,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3979591836734694,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6020408163265306,
+      "speech_channel_occupancy": 0.4278060216575234
+    },
+    "change_triggered|A3_d060|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 0.8692848524290382,
+      "actual_playback_frequency_hz": 0.8692848524290382,
+      "direction_change_coverage": 0.821917808219178,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.625,
+      "speech_channel_occupancy": 0.3455919444025923
+    },
+    "change_triggered|A3_d060|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 0.8785871207649539,
+      "actual_playback_frequency_hz": 0.8785871207649539,
+      "direction_change_coverage": 0.7986111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3392857142857143,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6607142857142857,
+      "speech_channel_occupancy": 0.35145523399686424
+    },
+    "change_triggered|A3_d060|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 0.9078304740811297,
+      "actual_playback_frequency_hz": 0.9078304740811297,
+      "direction_change_coverage": 0.8914285714285715,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.27631578947368424,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7236842105263158,
+      "speech_channel_occupancy": 0.31880198057162196
+    },
+    "change_triggered|A3_d060|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 0.9562393800531978,
+      "actual_playback_frequency_hz": 0.9562393800531978,
+      "direction_change_coverage": 0.9166666666666666,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.28205128205128205,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.717948717948718,
+      "speech_channel_occupancy": 0.33648837032705536
+    },
+    "change_triggered|A3_d060|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 0.9329318310543415,
+      "actual_playback_frequency_hz": 0.9329318310543415,
+      "direction_change_coverage": 0.9103448275862069,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2734375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7265625,
+      "speech_channel_occupancy": 0.3302607808776822
+    },
+    "change_triggered|A3_d060|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 0.976982974020832,
+      "actual_playback_frequency_hz": 0.976982974020832,
+      "direction_change_coverage": 0.8872180451127819,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3275862068965517,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6724137931034483,
+      "speech_channel_occupancy": 0.3441009761523264
+    },
+    "change_triggered|A3_d060|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 0.956001933586133,
+      "actual_playback_frequency_hz": 0.956001933586133,
+      "direction_change_coverage": 0.9047619047619048,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.26373626373626374,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7362637362637363,
+      "speech_channel_occupancy": 0.3374245560955446
+    },
+    "change_triggered|A3_d060|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.076359206726486,
+      "actual_playback_frequency_hz": 1.076359206726486,
+      "direction_change_coverage": 0.9339622641509434,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3939393939393939,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6060606060606061,
+      "speech_channel_occupancy": 0.38239454568066683
+    },
+    "change_triggered|A3_d060|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 0.8925692681191016,
+      "actual_playback_frequency_hz": 0.8925692681191016,
+      "direction_change_coverage": 0.815068493150685,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30434782608695654,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6956521739130435,
+      "speech_channel_occupancy": 0.31350369489140695
+    },
+    "change_triggered|A3_d060|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 0.8785871207649539,
+      "actual_playback_frequency_hz": 0.8785871207649539,
+      "direction_change_coverage": 0.7986111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.26785714285714285,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7321428571428571,
+      "speech_channel_occupancy": 0.310622119860486
+    },
+    "change_triggered|A3_d060|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.7824065270041316,
+      "actual_playback_frequency_hz": 0.7824065270041316,
+      "direction_change_coverage": 0.7942857142857143,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4122137404580153,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.06275820732116699
+      },
+      "end_of_playback_agreement": 0.5877862595419847,
+      "speech_channel_occupancy": 0.4959042061635807
+    },
+    "change_triggered|A3_d060|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.8172986154300835,
+      "actual_playback_frequency_hz": 0.8172986154300835,
+      "direction_change_coverage": 0.7878787878787878,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.56,
+      "speech_channel_occupancy": 0.5187500746554212
+    },
+    "change_triggered|A3_d060|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 0.8600465317532211,
+      "actual_playback_frequency_hz": 0.8600465317532211,
+      "direction_change_coverage": 0.8689655172413793,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4661016949152542,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.09153103828430176
+      },
+      "end_of_playback_agreement": 0.5338983050847458,
+      "speech_channel_occupancy": 0.5478846445713096
+    },
+    "change_triggered|A3_d060|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.8253821677072546,
+      "actual_playback_frequency_hz": 0.8253821677072546,
+      "direction_change_coverage": 0.8045112781954887,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5408163265306123,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.45918367346938777,
+      "speech_channel_occupancy": 0.52252588717634
+    },
+    "change_triggered|A3_d060|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.8299357445418076,
+      "actual_playback_frequency_hz": 0.8299357445418076,
+      "direction_change_coverage": 0.8285714285714286,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5316455696202531,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.46835443037974683,
+      "speech_channel_occupancy": 0.527818141112088
+    },
+    "change_triggered|A3_d060|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 0.8806575327762158,
+      "actual_playback_frequency_hz": 0.8806575327762158,
+      "direction_change_coverage": 0.7830188679245284,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5185185185185185,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.48148148148148145,
+      "speech_channel_occupancy": 0.5631065791802332
+    },
+    "change_triggered|A3_d060|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.7606242458754083,
+      "actual_playback_frequency_hz": 0.7606242458754083,
+      "direction_change_coverage": 0.7671232876712328,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5510204081632653,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4489795918367347,
+      "speech_channel_occupancy": 0.4805950147452744
+    },
+    "change_triggered|A3_d060|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.8236754257171444,
+      "actual_playback_frequency_hz": 0.8236754257171444,
+      "direction_change_coverage": 0.7916666666666666,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5238095238095238,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.05053400993347168
+      },
+      "end_of_playback_agreement": 0.47619047619047616,
+      "speech_channel_occupancy": 0.5248020700122555
+    },
+    "change_triggered|A3_d060|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 0.8062968026378455,
+      "actual_playback_frequency_hz": 0.8062968026378455,
+      "direction_change_coverage": 0.8114285714285714,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6,
+      "speech_channel_occupancy": 0.450721703517938
+    },
+    "change_triggered|A3_d060|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 0.8336445877386852,
+      "actual_playback_frequency_hz": 0.8336445877386852,
+      "direction_change_coverage": 0.8106060606060606,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39215686274509803,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6078431372549019,
+      "speech_channel_occupancy": 0.46599833282387404
+    },
+    "change_triggered|A3_d060|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 0.8746235916134452,
+      "actual_playback_frequency_hz": 0.8746235916134452,
+      "direction_change_coverage": 0.8827586206896552,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4166666666666667,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5833333333333334,
+      "speech_channel_occupancy": 0.49291890442623226
+    },
+    "change_triggered|A3_d060|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 0.8590712357769384,
+      "actual_playback_frequency_hz": 0.8590712357769384,
+      "direction_change_coverage": 0.7969924812030075,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4803921568627451,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.013401031494140625
+      },
+      "end_of_playback_agreement": 0.5196078431372549,
+      "speech_channel_occupancy": 0.48121548897905153
+    },
+    "change_triggered|A3_d060|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 0.8509467760491952,
+      "actual_playback_frequency_hz": 0.8509467760491952,
+      "direction_change_coverage": 0.8380952380952381,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.43209876543209874,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5679012345679012,
+      "speech_channel_occupancy": 0.4773296618958159
+    },
+    "change_triggered|A3_d060|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 0.9676360545318915,
+      "actual_playback_frequency_hz": 0.9676360545318915,
+      "direction_change_coverage": 0.8584905660377359,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5056179775280899,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4943820224719101,
+      "speech_channel_occupancy": 0.5476091601258947
+    },
+    "change_triggered|A3_d060|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 0.7916701334621598,
+      "actual_playback_frequency_hz": 0.7916701334621598,
+      "direction_change_coverage": 0.7671232876712328,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5392156862745098,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.46078431372549017,
+      "speech_channel_occupancy": 0.44248927181502656
+    },
+    "change_triggered|A3_d060|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 0.8315199535811172,
+      "actual_playback_frequency_hz": 0.8315199535811172,
+      "direction_change_coverage": 0.8055555555555556,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41509433962264153,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5849056603773585,
+      "speech_channel_occupancy": 0.46827673563216327
+    },
+    "change_triggered|A3_d060|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 0.8421322160884164,
+      "actual_playback_frequency_hz": 0.8421322160884164,
+      "direction_change_coverage": 0.8342857142857143,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.40425531914893614,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5957446808510638,
+      "speech_channel_occupancy": 0.4139777906229174
+    },
+    "change_triggered|A3_d060|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 0.8745095185101893,
+      "actual_playback_frequency_hz": 0.8745095185101893,
+      "direction_change_coverage": 0.8484848484848485,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37383177570093457,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6261682242990654,
+      "speech_channel_occupancy": 0.4310170618108696
+    },
+    "change_triggered|A3_d060|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 0.8819121215435572,
+      "actual_playback_frequency_hz": 0.8819121215435572,
+      "direction_change_coverage": 0.8758620689655172,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4132231404958678,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5867768595041323,
+      "speech_channel_occupancy": 0.4377461165677219
+    },
+    "change_triggered|A3_d060|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 0.8843380368292014,
+      "actual_playback_frequency_hz": 0.8843380368292014,
+      "direction_change_coverage": 0.8421052631578947,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4095238095238095,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5904761904761905,
+      "speech_channel_occupancy": 0.43620597752718093
+    },
+    "change_triggered|A3_d060|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 0.903474354817664,
+      "actual_playback_frequency_hz": 0.903474354817664,
+      "direction_change_coverage": 0.8761904761904762,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4069767441860465,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5930232558139535,
+      "speech_channel_occupancy": 0.4456985316600183
+    },
+    "change_triggered|A3_d060|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 0.9676360545318915,
+      "actual_playback_frequency_hz": 0.9676360545318915,
+      "direction_change_coverage": 0.8679245283018868,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4606741573033708,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5393258426966292,
+      "speech_channel_occupancy": 0.4819000684968426
+    },
+    "change_triggered|A3_d060|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 0.8149545491522233,
+      "actual_playback_frequency_hz": 0.8149545491522233,
+      "direction_change_coverage": 0.7876712328767124,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.45714285714285713,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5428571428571428,
+      "speech_channel_occupancy": 0.39994236978915515
+    },
+    "change_triggered|A3_d060|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 0.8472090093090627,
+      "actual_playback_frequency_hz": 0.8472090093090627,
+      "direction_change_coverage": 0.7986111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4166666666666667,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5833333333333334,
+      "speech_channel_occupancy": 0.4205544800191876
+    },
+    "change_plus_reminder|A3_d050|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 1.0750624035171272,
+      "actual_playback_frequency_hz": 1.0750624035171272,
+      "direction_change_coverage": 0.917098445595855,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.10153367144328425,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38333333333333336,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5222222222222223,
+      "speech_channel_occupancy": 0.4880455244907352
+    },
+    "change_plus_reminder|A3_d050|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 1.0706611862134094,
+      "actual_playback_frequency_hz": 1.0706611862134094,
+      "direction_change_coverage": 0.9072847682119205,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.07355687538870752,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3282442748091603,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6030534351145038,
+      "speech_channel_occupancy": 0.4868983413645516
+    },
+    "change_plus_reminder|A3_d050|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 1.0568368398662462,
+      "actual_playback_frequency_hz": 1.0568368398662462,
+      "direction_change_coverage": 0.9084967320261438,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.10203941902156861,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30344827586206896,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6,
+      "speech_channel_occupancy": 0.48219096945382156
+    },
+    "change_plus_reminder|A3_d050|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 1.0948947122647255,
+      "actual_playback_frequency_hz": 1.0948947122647255,
+      "direction_change_coverage": 0.9166666666666666,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0758004031567887,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33076923076923076,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6,
+      "speech_channel_occupancy": 0.49783435715563623
+    },
+    "change_plus_reminder|A3_d050|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 1.082068122630458,
+      "actual_playback_frequency_hz": 1.082068122630458,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3300970873786408,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5922330097087378,
+      "speech_channel_occupancy": 0.49389901577289863
+    },
+    "change_plus_reminder|A3_d050|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.1850823589210806,
+      "actual_playback_frequency_hz": 1.1850823589210806,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42201834862385323,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5321100917431193,
+      "speech_channel_occupancy": 0.5426188284492863
+    },
+    "change_plus_reminder|A3_d050|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 1.0943675374329855,
+      "actual_playback_frequency_hz": 1.0943675374329855,
+      "direction_change_coverage": 0.8466257668711656,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.12418355034700546,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41134751773049644,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.475177304964539,
+      "speech_channel_occupancy": 0.49550871235076055
+    },
+    "change_plus_reminder|A3_d050|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 1.0668557895003012,
+      "actual_playback_frequency_hz": 1.0668557895003012,
+      "direction_change_coverage": 0.8535031847133758,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.09413433436767364,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36764705882352944,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5441176470588235,
+      "speech_channel_occupancy": 0.48748411757215954
+    },
+    "change_plus_reminder|A3_d050|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 1.1108978169676982,
+      "actual_playback_frequency_hz": 1.1108978169676982,
+      "direction_change_coverage": 0.9533678756476683,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.10750624035171273,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3655913978494624,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5376344086021505,
+      "speech_channel_occupancy": 0.44402823058031
+    },
+    "change_plus_reminder|A3_d050|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0870071585220111,
+      "actual_playback_frequency_hz": 1.0870071585220111,
+      "direction_change_coverage": 0.8874172185430463,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.08172986154300835,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3308270676691729,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5939849624060151,
+      "speech_channel_occupancy": 0.4349344346617994
+    },
+    "change_plus_reminder|A3_d050|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 1.1224336092372547,
+      "actual_playback_frequency_hz": 1.1224336092372547,
+      "direction_change_coverage": 0.9411764705882353,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.10932794895168065,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3116883116883117,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5909090909090909,
+      "speech_channel_occupancy": 0.4507110162432093
+    },
+    "change_plus_reminder|A3_d050|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 1.1117392462995674,
+      "actual_playback_frequency_hz": 1.1117392462995674,
+      "direction_change_coverage": 0.8958333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0758004031567887,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.32575757575757575,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6060606060606061,
+      "speech_channel_occupancy": 0.44467715601597124
+    },
+    "change_plus_reminder|A3_d050|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 1.082068122630458,
+      "actual_playback_frequency_hz": 1.082068122630458,
+      "direction_change_coverage": 0.8632478632478633,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3106796116504854,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6116504854368932,
+      "speech_channel_occupancy": 0.4347045723821718
+    },
+    "change_plus_reminder|A3_d050|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1850823589210806,
+      "actual_playback_frequency_hz": 1.1850823589210806,
+      "direction_change_coverage": 0.9401709401709402,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3394495412844037,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6146788990825688,
+      "speech_channel_occupancy": 0.4768847380104254
+    },
+    "change_plus_reminder|A3_d050|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 1.1021290093296734,
+      "actual_playback_frequency_hz": 1.1021290093296734,
+      "direction_change_coverage": 0.852760736196319,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.12418355034700546,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3873239436619718,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.4387218425525371
+    },
+    "change_plus_reminder|A3_d050|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 1.082544845228247,
+      "actual_playback_frequency_hz": 1.082544845228247,
+      "direction_change_coverage": 0.8471337579617835,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.09413433436767364,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.32608695652173914,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5869565217391305,
+      "speech_channel_occupancy": 0.4349727825459973
+    },
+    "change_plus_reminder|A3_d050|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 1.1168703858761266,
+      "actual_playback_frequency_hz": 1.1168703858761266,
+      "direction_change_coverage": 0.9430051813471503,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.11347880926014121,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2727272727272727,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6256684491978609,
+      "speech_channel_occupancy": 0.39448935943713453
+    },
+    "change_plus_reminder|A3_d050|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 1.1033531308306128,
+      "actual_playback_frequency_hz": 1.1033531308306128,
+      "direction_change_coverage": 0.8741721854304636,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.08172986154300835,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.25925925925925924,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6666666666666666,
+      "speech_channel_occupancy": 0.39007782344172626
+    },
+    "change_plus_reminder|A3_d050|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 1.1224336092372547,
+      "actual_playback_frequency_hz": 1.1224336092372547,
+      "direction_change_coverage": 0.934640522875817,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.10932794895168065,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2532467532467532,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6493506493506493,
+      "speech_channel_occupancy": 0.39854337348623153
+    },
+    "change_plus_reminder|A3_d050|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 1.1033169792821464,
+      "actual_playback_frequency_hz": 1.1033169792821464,
+      "direction_change_coverage": 0.8819444444444444,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0758004031567887,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2748091603053435,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6564885496183206,
+      "speech_channel_occupancy": 0.3898254649625914
+    },
+    "change_plus_reminder|A3_d050|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 1.1135846698915395,
+      "actual_playback_frequency_hz": 1.1135846698915395,
+      "direction_change_coverage": 0.8803418803418803,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.27358490566037735,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6509433962264151,
+      "speech_channel_occupancy": 0.39566083264154284
+    },
+    "change_plus_reminder|A3_d050|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.217699304579459,
+      "actual_playback_frequency_hz": 1.217699304579459,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3392857142857143,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6160714285714286,
+      "speech_channel_occupancy": 0.43413371967053227
+    },
+    "change_plus_reminder|A3_d050|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 1.1564593126064882,
+      "actual_playback_frequency_hz": 1.1564593126064882,
+      "direction_change_coverage": 0.8711656441717791,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.12418355034700546,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33557046979865773,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5570469798657718,
+      "speech_channel_occupancy": 0.40705659405912825
+    },
+    "change_plus_reminder|A3_d050|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 1.0903893730922196,
+      "actual_playback_frequency_hz": 1.0903893730922196,
+      "direction_change_coverage": 0.8471337579617835,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.09413433436767364,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.302158273381295,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6115107913669064,
+      "speech_channel_occupancy": 0.38762322347600886
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.9675561631654146,
+      "actual_playback_frequency_hz": 0.9675561631654146,
+      "direction_change_coverage": 0.8341968911917098,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.08361596471799879,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41358024691358025,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08289027214050293
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.6148371690349976
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9971043108247019,
+      "actual_playback_frequency_hz": 0.9971043108247019,
+      "direction_change_coverage": 0.8013245033112583,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.06538388923440668,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4344262295081967,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.6344027360722311
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 1.005817130355462,
+      "actual_playback_frequency_hz": 1.005817130355462,
+      "direction_change_coverage": 0.8758169934640523,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.09475088909145657,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42028985507246375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.11192584037780762
+      },
+      "end_of_playback_agreement": 0.4855072463768116,
+      "speech_channel_occupancy": 0.6435917910750475
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.9601384399859901,
+      "actual_playback_frequency_hz": 0.9601384399859901,
+      "direction_change_coverage": 0.7708333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.08422267017420966,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4649122807017544,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.050425052642822266
+      },
+      "end_of_playback_agreement": 0.4473684210526316,
+      "speech_channel_occupancy": 0.6095051679573903
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.998023996600908,
+      "actual_playback_frequency_hz": 0.998023996600908,
+      "direction_change_coverage": 0.8461538461538461,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42105263157894735,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08186078071594238
+      },
+      "end_of_playback_agreement": 0.4842105263157895,
+      "speech_channel_occupancy": 0.6388267767389924
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 1.0437422610681077,
+      "actual_playback_frequency_hz": 1.0437422610681077,
+      "direction_change_coverage": 0.8205128205128205,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46875,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.23369121551513672
+      },
+      "end_of_playback_agreement": 0.4791666666666667,
+      "speech_channel_occupancy": 0.672426623321848
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.9779454589826679,
+      "actual_playback_frequency_hz": 0.9779454589826679,
+      "direction_change_coverage": 0.7852760736196319,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.12418355034700546,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.47619047619047616,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.26998114585876465
+      },
+      "end_of_playback_agreement": 0.3968253968253968,
+      "speech_channel_occupancy": 0.6200663407490611
+    },
+    "change_plus_reminder|A3_d050|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.996255038724546,
+      "actual_playback_frequency_hz": 0.996255038724546,
+      "direction_change_coverage": 0.7898089171974523,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.09413433436767364,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.48031496062992124,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.17346501350402832
+      },
+      "end_of_playback_agreement": 0.4251968503937008,
+      "speech_channel_occupancy": 0.638096666455699
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 1.0153367144328425,
+      "actual_playback_frequency_hz": 1.0153367144328425,
+      "direction_change_coverage": 0.8756476683937824,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.09556110253485577,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4117647058823529,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.09016823768615723
+      },
+      "end_of_playback_agreement": 0.49411764705882355,
+      "speech_channel_occupancy": 0.5707177806476276
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0134502831333037,
+      "actual_playback_frequency_hz": 1.0134502831333037,
+      "direction_change_coverage": 0.847682119205298,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.07355687538870752,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3709677419354839,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5564516129032258,
+      "speech_channel_occupancy": 0.5705569794240208
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 1.0203941902156861,
+      "actual_playback_frequency_hz": 1.0203941902156861,
+      "direction_change_coverage": 0.8954248366013072,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.10203941902156861,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39285714285714285,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5071428571428571,
+      "speech_channel_occupancy": 0.576647349598727
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 1.0190943091079367,
+      "actual_playback_frequency_hz": 1.0190943091079367,
+      "direction_change_coverage": 0.8402777777777778,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0758004031567887,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.47107438016528924,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.024374961853027344
+      },
+      "end_of_playback_agreement": 0.45454545454545453,
+      "speech_channel_occupancy": 0.5737804144091179
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 1.0295405438619893,
+      "actual_playback_frequency_hz": 1.0295405438619893,
+      "direction_change_coverage": 0.8632478632478633,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37755102040816324,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5306122448979592,
+      "speech_channel_occupancy": 0.5836580888317743
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1089761523848645,
+      "actual_playback_frequency_hz": 1.1089761523848645,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4803921568627451,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.2117171287536621
+      },
+      "end_of_playback_agreement": 0.47058823529411764,
+      "speech_channel_occupancy": 0.6313488195965867
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 1.0400372341561706,
+      "actual_playback_frequency_hz": 1.0400372341561706,
+      "direction_change_coverage": 0.7975460122699386,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.13194502224369328,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4701492537313433,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0836937427520752
+      },
+      "end_of_playback_agreement": 0.40298507462686567,
+      "speech_channel_occupancy": 0.5814560980004554
+    },
+    "change_plus_reminder|A3_d050|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 1.0119440944524916,
+      "actual_playback_frequency_hz": 1.0119440944524916,
+      "direction_change_coverage": 0.8152866242038217,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.10197886223164644,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3798449612403101,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.04131507873535156
+      },
+      "end_of_playback_agreement": 0.5193798449612403,
+      "speech_channel_occupancy": 0.5745630275034574
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0631172657002703,
+      "actual_playback_frequency_hz": 1.0631172657002703,
+      "direction_change_coverage": 0.9119170984455959,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.10153367144328425,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37640449438202245,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.004651308059692383
+      },
+      "end_of_playback_agreement": 0.5280898876404494,
+      "speech_channel_occupancy": 0.5265129126815231
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 1.037969241596206,
+      "actual_playback_frequency_hz": 1.037969241596206,
+      "direction_change_coverage": 0.8675496688741722,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.08172986154300835,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33070866141732286,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5905511811023622,
+      "speech_channel_occupancy": 0.5156107218766622
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 1.0422597800060223,
+      "actual_playback_frequency_hz": 1.0422597800060223,
+      "direction_change_coverage": 0.9281045751633987,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.10932794895168065,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3076923076923077,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.022079944610595703
+      },
+      "end_of_playback_agreement": 0.5874125874125874,
+      "speech_channel_occupancy": 0.5189869724954519
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0190943091079367,
+      "actual_playback_frequency_hz": 1.0190943091079367,
+      "direction_change_coverage": 0.8611111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0758004031567887,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38016528925619836,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5454545454545454,
+      "speech_channel_occupancy": 0.5055448054378857
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0715626068767643,
+      "actual_playback_frequency_hz": 1.0715626068767643,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3627450980392157,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5588235294117647,
+      "speech_channel_occupancy": 0.5341675637807843
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.054361576097297276,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4423076923076923,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08633184432983398
+      },
+      "end_of_playback_agreement": 0.5096153846153846,
+      "speech_channel_occupancy": 0.5667041111372223
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 1.071083121742922,
+      "actual_playback_frequency_hz": 1.071083121742922,
+      "direction_change_coverage": 0.8404907975460123,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.12418355034700546,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.43478260869565216,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.03896617889404297
+      },
+      "end_of_playback_agreement": 0.4492753623188406,
+      "speech_channel_occupancy": 0.5263208418659927
+    },
+    "change_plus_reminder|A3_d050|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 1.0354776780444102,
+      "actual_playback_frequency_hz": 1.0354776780444102,
+      "direction_change_coverage": 0.8280254777070064,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.09413433436767364,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3787878787878788,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5303030303030303,
+      "speech_channel_occupancy": 0.5177010967478504
+    },
+    "change_plus_reminder|A3_d060|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 0.9854738698907001,
+      "actual_playback_frequency_hz": 0.9854738698907001,
+      "direction_change_coverage": 0.8857142857142857,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10750624035171273,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3696969696969697,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5212121212121212,
+      "speech_channel_occupancy": 0.4472265970618438
+    },
+    "change_plus_reminder|A3_d060|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 1.0052772969790027,
+      "actual_playback_frequency_hz": 1.0052772969790027,
+      "direction_change_coverage": 0.8863636363636364,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34959349593495936,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5609756097560976,
+      "speech_channel_occupancy": 0.4574208307146696
+    },
+    "change_plus_reminder|A3_d060|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 1.005817130355462,
+      "actual_playback_frequency_hz": 1.005817130355462,
+      "direction_change_coverage": 0.9172413793103448,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.10203941902156861,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34057971014492755,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5579710144927537,
+      "speech_channel_occupancy": 0.4590032398920869
+    },
+    "change_plus_reminder|A3_d060|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 1.0443611101601997,
+      "actual_playback_frequency_hz": 1.0443611101601997,
+      "direction_change_coverage": 0.8872180451127819,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.08422267017420966,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3629032258064516,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5564516129032258,
+      "speech_channel_occupancy": 0.47369276693193535
+    },
+    "change_plus_reminder|A3_d060|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 0.998023996600908,
+      "actual_playback_frequency_hz": 0.998023996600908,
+      "direction_change_coverage": 0.8857142857142857,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3368421052631579,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5789473684210527,
+      "speech_channel_occupancy": 0.45570831267834555
+    },
+    "change_plus_reminder|A3_d060|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.9433962264150944,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.06523389131675673,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41346153846153844,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5288461538461539,
+      "speech_channel_occupancy": 0.5183289878935305
+    },
+    "change_plus_reminder|A3_d060|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 1.0012298746727315,
+      "actual_playback_frequency_hz": 1.0012298746727315,
+      "direction_change_coverage": 0.8493150684931506,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.14746796603706896,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3643410852713178,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4883720930232558,
+      "speech_channel_occupancy": 0.45333908045263405
+    },
+    "change_plus_reminder|A3_d060|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 0.9805659829966005,
+      "actual_playback_frequency_hz": 0.9805659829966005,
+      "direction_change_coverage": 0.8194444444444444,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.10982339009561924,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.392,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.496,
+      "speech_channel_occupancy": 0.4471098956278362
+    },
+    "change_plus_reminder|A3_d060|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 1.0033915766159855,
+      "actual_playback_frequency_hz": 1.0033915766159855,
+      "direction_change_coverage": 0.9085714285714286,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10750624035171273,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30952380952380953,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5833333333333334,
+      "speech_channel_occupancy": 0.4007975840343154
+    },
+    "change_plus_reminder|A3_d060|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0297962554419053,
+      "actual_playback_frequency_hz": 1.0297962554419053,
+      "direction_change_coverage": 0.8939393939393939,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3333333333333333,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5793650793650794,
+      "speech_channel_occupancy": 0.41191848931605657
+    },
+    "change_plus_reminder|A3_d060|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 1.03497125007591,
+      "actual_playback_frequency_hz": 1.03497125007591,
+      "direction_change_coverage": 0.9379310344827586,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.10932794895168065,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3028169014084507,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5915492957746479,
+      "speech_channel_occupancy": 0.41543161784901395
+    },
+    "change_plus_reminder|A3_d060|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 1.0612056441950417,
+      "actual_playback_frequency_hz": 1.0612056441950417,
+      "direction_change_coverage": 0.8947368421052632,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.08422267017420966,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3412698412698413,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5793650793650794,
+      "speech_channel_occupancy": 0.4234665191480519
+    },
+    "change_plus_reminder|A3_d060|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 1.040046059615683,
+      "actual_playback_frequency_hz": 1.040046059615683,
+      "direction_change_coverage": 0.9142857142857143,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.31313131313131315,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5959595959595959,
+      "speech_channel_occupancy": 0.4175322571286837
+    },
+    "change_plus_reminder|A3_d060|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.9433962264150944,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.06523389131675673,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5673076923076923,
+      "speech_channel_occupancy": 0.45549780777494403
+    },
+    "change_plus_reminder|A3_d060|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 1.0089913465694194,
+      "actual_playback_frequency_hz": 1.0089913465694194,
+      "direction_change_coverage": 0.8493150684931506,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.13970649414038114,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3230769230769231,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5384615384615384,
+      "speech_channel_occupancy": 0.401105094276257
+    },
+    "change_plus_reminder|A3_d060|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 0.9884105108605732,
+      "actual_playback_frequency_hz": 0.9884105108605732,
+      "direction_change_coverage": 0.8263888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.10982339009561924,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30158730158730157,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5873015873015873,
+      "speech_channel_occupancy": 0.3961831619482465
+    },
+    "change_plus_reminder|A3_d060|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0153367144328425,
+      "actual_playback_frequency_hz": 1.0153367144328425,
+      "direction_change_coverage": 0.9085714285714286,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10750624035171273,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.24705882352941178,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6470588235294118,
+      "speech_channel_occupancy": 0.35834158219788215
+    },
+    "change_plus_reminder|A3_d060|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 1.0461422277505068,
+      "actual_playback_frequency_hz": 1.0461422277505068,
+      "direction_change_coverage": 0.9166666666666666,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2578125,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.65625,
+      "speech_channel_occupancy": 0.37000415420274313
+    },
+    "change_plus_reminder|A3_d060|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 1.0495483099361342,
+      "actual_playback_frequency_hz": 1.0495483099361342,
+      "direction_change_coverage": 0.9241379310344827,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.11661647888179269,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.24305555555555555,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6458333333333334,
+      "speech_channel_occupancy": 0.37283818846977
+    },
+    "change_plus_reminder|A3_d060|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0612056441950417,
+      "actual_playback_frequency_hz": 1.0612056441950417,
+      "direction_change_coverage": 0.8947368421052632,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.08422267017420966,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.30158730158730157,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6190476190476191,
+      "speech_channel_occupancy": 0.37414825606327545
+    },
+    "change_plus_reminder|A3_d060|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0505515753693768,
+      "actual_playback_frequency_hz": 1.0505515753693768,
+      "direction_change_coverage": 0.9238095238095239,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.24,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.67,
+      "speech_channel_occupancy": 0.37316432267334126
+    },
+    "change_plus_reminder|A3_d060|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.1415930980432427,
+      "actual_playback_frequency_hz": 1.1415930980432427,
+      "direction_change_coverage": 0.9433962264150944,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.06523389131675673,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37142857142857144,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5714285714285714,
+      "speech_channel_occupancy": 0.40705295796706237
+    },
+    "change_plus_reminder|A3_d060|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 1.0322757622594827,
+      "actual_playback_frequency_hz": 1.0322757622594827,
+      "direction_change_coverage": 0.8424657534246576,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.13970649414038114,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2631578947368421,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6015037593984962,
+      "speech_channel_occupancy": 0.3625243740712341
+    },
+    "change_plus_reminder|A3_d060|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 0.9884105108605732,
+      "actual_playback_frequency_hz": 0.9884105108605732,
+      "direction_change_coverage": 0.8263888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.10982339009561924,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.23809523809523808,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6507936507936508,
+      "speech_channel_occupancy": 0.3502448310290721
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.8839401984474158,
+      "actual_playback_frequency_hz": 0.8839401984474158,
+      "direction_change_coverage": 0.8114285714285714,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10153367144328425,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36486486486486486,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.06126523017883301
+      },
+      "end_of_playback_agreement": 0.5202702702702703,
+      "speech_channel_occupancy": 0.5630956078073726
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9072014631273927,
+      "actual_playback_frequency_hz": 0.9072014631273927,
+      "direction_change_coverage": 0.7878787878787878,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3963963963963964,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5045045045045045,
+      "speech_channel_occupancy": 0.5794598339998589
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9402203609844536,
+      "actual_playback_frequency_hz": 0.9402203609844536,
+      "direction_change_coverage": 0.8758620689655172,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.08017382923123248,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4263565891472868,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.09153103828430176
+      },
+      "end_of_playback_agreement": 0.4883720930232558,
+      "speech_channel_occupancy": 0.6007337763040058
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.9180271048988853,
+      "actual_playback_frequency_hz": 0.9180271048988853,
+      "direction_change_coverage": 0.8045112781954887,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.09264493719163062,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.48623853211009177,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.41284403669724773,
+      "speech_channel_occupancy": 0.582605288418003
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.9244853863250516,
+      "actual_playback_frequency_hz": 0.9244853863250516,
+      "direction_change_coverage": 0.8571428571428571,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4772727272727273,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.42045454545454547,
+      "speech_channel_occupancy": 0.5926886509166569
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 0.9567637393124321,
+      "actual_playback_frequency_hz": 0.9567637393124321,
+      "direction_change_coverage": 0.7924528301886793,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.07610620653621619,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4772727272727273,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4431818181818182,
+      "speech_channel_occupancy": 0.6153230479492466
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.9080922119124774,
+      "actual_playback_frequency_hz": 0.9080922119124774,
+      "direction_change_coverage": 0.7945205479452054,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.14746796603706896,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46153846153846156,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.37606837606837606,
+      "speech_channel_occupancy": 0.5744381985696237
+    },
+    "change_plus_reminder|A3_d060|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.9334988158127636,
+      "actual_playback_frequency_hz": 0.9334988158127636,
+      "direction_change_coverage": 0.8194444444444444,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.10982339009561924,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46218487394957986,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.42016806722689076,
+      "speech_channel_occupancy": 0.5964398692628563
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 0.9078304740811297,
+      "actual_playback_frequency_hz": 0.9078304740811297,
+      "direction_change_coverage": 0.8285714285714286,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10153367144328425,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35526315789473684,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5328947368421053,
+      "speech_channel_occupancy": 0.5105805809184994
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 0.9235474354359944,
+      "actual_playback_frequency_hz": 0.9235474354359944,
+      "direction_change_coverage": 0.8106060606060606,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35398230088495575,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5486725663716814,
+      "speech_channel_occupancy": 0.5202260958797164
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 0.9766630106350138,
+      "actual_playback_frequency_hz": 0.9766630106350138,
+      "direction_change_coverage": 0.896551724137931,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.10203941902156861,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.373134328358209,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5223880597014925,
+      "speech_channel_occupancy": 0.5528277047645263
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 0.9517161729685691,
+      "actual_playback_frequency_hz": 0.9517161729685691,
+      "direction_change_coverage": 0.7969924812030075,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.09264493719163062,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4336283185840708,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4690265486725664,
+      "speech_channel_occupancy": 0.5344770632387935
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 0.9454964178324391,
+      "actual_playback_frequency_hz": 0.9454964178324391,
+      "direction_change_coverage": 0.8571428571428571,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.09454964178324392,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3888888888888889,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5111111111111111,
+      "speech_channel_occupancy": 0.5356100614156178
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 1.0328699458486483,
+      "actual_playback_frequency_hz": 1.0328699458486483,
+      "direction_change_coverage": 0.8679245283018868,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.06523389131675673,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.47368421052631576,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4631578947368421,
+      "speech_channel_occupancy": 0.5878193309575063
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 0.9391380994992287,
+      "actual_playback_frequency_hz": 0.9391380994992287,
+      "direction_change_coverage": 0.7945205479452054,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.14746796603706896,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.45454545454545453,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.3884297520661157,
+      "speech_channel_occupancy": 0.5253771345338888
+    },
+    "change_plus_reminder|A3_d060|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 0.9491878715407092,
+      "actual_playback_frequency_hz": 0.9491878715407092,
+      "direction_change_coverage": 0.8333333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.11766791795959206,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36363636363636365,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.512396694214876,
+      "speech_channel_occupancy": 0.5366559159163473
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 0.9436658875317007,
+      "actual_playback_frequency_hz": 0.9436658875317007,
+      "direction_change_coverage": 0.8514285714285714,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.10153367144328425,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36075949367088606,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5316455696202531,
+      "speech_channel_occupancy": 0.4668589063171485
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 0.9644123662074986,
+      "actual_playback_frequency_hz": 0.9644123662074986,
+      "direction_change_coverage": 0.8484848484848485,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.08990284769730919,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3389830508474576,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5677966101694916,
+      "speech_channel_occupancy": 0.47895979028320307
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 0.9839515405651259,
+      "actual_playback_frequency_hz": 0.9839515405651259,
+      "direction_change_coverage": 0.8896551724137931,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.10203941902156861,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37037037037037035,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5259259259259259,
+      "speech_channel_occupancy": 0.49003402177846395
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 0.968560707003411,
+      "actual_playback_frequency_hz": 0.968560707003411,
+      "direction_change_coverage": 0.8421052631578947,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.08422267017420966,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3739130434782609,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5391304347826087,
+      "speech_channel_occupancy": 0.4785396531832504
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 0.9875184808472142,
+      "actual_playback_frequency_hz": 0.9875184808472142,
+      "direction_change_coverage": 0.8857142857142857,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.08404412602955015,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3723404255319149,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5425531914893617,
+      "speech_channel_occupancy": 0.49165385121287897
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 1.0437422610681077,
+      "actual_playback_frequency_hz": 1.0437422610681077,
+      "direction_change_coverage": 0.8773584905660378,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.07610620653621619,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4270833333333333,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.5235149344792445
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 0.9624225151892922,
+      "actual_playback_frequency_hz": 0.9624225151892922,
+      "direction_change_coverage": 0.815068493150685,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.14746796603706896,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3870967741935484,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4596774193548387,
+      "speech_channel_occupancy": 0.47287535627436056
+    },
+    "change_plus_reminder|A3_d060|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 0.957032399404682,
+      "actual_playback_frequency_hz": 0.957032399404682,
+      "direction_change_coverage": 0.8263888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.10982339009561924,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36885245901639346,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5163934426229508,
+      "speech_channel_occupancy": 0.4765581237758075
+    },
+    "capacity_ceiling|A3_d050|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 1.0332544211581278,
+      "actual_playback_frequency_hz": 1.0332544211581278,
+      "direction_change_coverage": 0.9378238341968912,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4277456647398844,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5722543352601156,
+      "speech_channel_occupancy": 0.4677674541766255
+    },
+    "capacity_ceiling|A3_d050|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 1.0788341723677102,
+      "actual_playback_frequency_hz": 1.0788341723677102,
+      "direction_change_coverage": 0.9470198675496688,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38636363636363635,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6136363636363636,
+      "speech_channel_occupancy": 0.4888271665958061
+    },
+    "capacity_ceiling|A3_d050|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 1.0203941902156861,
+      "actual_playback_frequency_hz": 1.0203941902156861,
+      "direction_change_coverage": 0.9477124183006536,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.36428571428571427,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6357142857142857,
+      "speech_channel_occupancy": 0.46460738821707276
+    },
+    "capacity_ceiling|A3_d050|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 1.0780501782298837,
+      "actual_playback_frequency_hz": 1.0780501782298837,
+      "direction_change_coverage": 0.9444444444444444,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.359375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.640625,
+      "speech_channel_occupancy": 0.4886860867149022
+    },
+    "capacity_ceiling|A3_d050|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 1.0715626068767643,
+      "actual_playback_frequency_hz": 1.0715626068767643,
+      "direction_change_coverage": 0.9316239316239316,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4019607843137255,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5980392156862745,
+      "speech_channel_occupancy": 0.4858685944652493
+    },
+    "capacity_ceiling|A3_d050|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.1524654132627021,
+      "actual_playback_frequency_hz": 1.1524654132627021,
+      "direction_change_coverage": 0.9572649572649573,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4339622641509434,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5660377358490566,
+      "speech_channel_occupancy": 0.5271920976512198
+    },
+    "capacity_ceiling|A3_d050|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 1.0866060655362977,
+      "actual_playback_frequency_hz": 1.0866060655362977,
+      "direction_change_coverage": 0.9141104294478528,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42142857142857143,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5785714285714286,
+      "speech_channel_occupancy": 0.49060113074524747
+    },
+    "capacity_ceiling|A3_d050|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 1.1060784288201653,
+      "actual_playback_frequency_hz": 1.1060784288201653,
+      "direction_change_coverage": 0.9363057324840764,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41843971631205673,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.009692907333374023
+      },
+      "end_of_playback_agreement": 0.5815602836879432,
+      "speech_channel_occupancy": 0.5022106461791577
+    },
+    "capacity_ceiling|A3_d050|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 1.0571446967918419,
+      "actual_playback_frequency_hz": 1.0571446967918419,
+      "direction_change_coverage": 0.9637305699481865,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.384180790960452,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.615819209039548,
+      "speech_channel_occupancy": 0.4213808470171727
+    },
+    "capacity_ceiling|A3_d050|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0951801446763119,
+      "actual_playback_frequency_hz": 1.0951801446763119,
+      "direction_change_coverage": 0.9536423841059603,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3656716417910448,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6343283582089553,
+      "speech_channel_occupancy": 0.4367169635219533
+    },
+    "capacity_ceiling|A3_d050|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 1.0568368398662462,
+      "actual_playback_frequency_hz": 1.0568368398662462,
+      "direction_change_coverage": 0.9673202614379085,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3310344827586207,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6689655172413793,
+      "speech_channel_occupancy": 0.42328209197983235
+    },
+    "capacity_ceiling|A3_d050|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 1.1201615133169884,
+      "actual_playback_frequency_hz": 1.1201615133169884,
+      "direction_change_coverage": 0.9513888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39097744360902253,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6090225563909775,
+      "speech_channel_occupancy": 0.4467027110087622
+    },
+    "capacity_ceiling|A3_d050|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 1.0925736383841518,
+      "actual_playback_frequency_hz": 1.0925736383841518,
+      "direction_change_coverage": 0.9316239316239316,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38461538461538464,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6153846153846154,
+      "speech_channel_occupancy": 0.435232998594269
+    },
+    "capacity_ceiling|A3_d050|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1633377284821618,
+      "actual_playback_frequency_hz": 1.1633377284821618,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35514018691588783,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6448598130841121,
+      "speech_channel_occupancy": 0.46765414263795185
+    },
+    "capacity_ceiling|A3_d050|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 1.117651953123049,
+      "actual_playback_frequency_hz": 1.117651953123049,
+      "direction_change_coverage": 0.9325153374233128,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4305555555555556,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5694444444444444,
+      "speech_channel_occupancy": 0.4428509442544262
+    },
+    "capacity_ceiling|A3_d050|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 1.1296120124120836,
+      "actual_playback_frequency_hz": 1.1296120124120836,
+      "direction_change_coverage": 0.9490445859872612,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3611111111111111,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6388888888888888,
+      "speech_channel_occupancy": 0.4507983313949739
+    },
+    "capacity_ceiling|A3_d050|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0690898346086988,
+      "actual_playback_frequency_hz": 1.0690898346086988,
+      "direction_change_coverage": 0.9689119170984456,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.29608938547486036,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7039106145251397,
+      "speech_channel_occupancy": 0.3764283100555709
+    },
+    "capacity_ceiling|A3_d050|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 1.1278720892935152,
+      "actual_playback_frequency_hz": 1.1278720892935152,
+      "direction_change_coverage": 0.9602649006622517,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2971014492753623,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7028985507246377,
+      "speech_channel_occupancy": 0.3971924086061269
+    },
+    "capacity_ceiling|A3_d050|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 1.0787024296565824,
+      "actual_playback_frequency_hz": 1.0787024296565824,
+      "direction_change_coverage": 0.9803921568627451,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.2905405405405405,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7094594594594594,
+      "speech_channel_occupancy": 0.3818045348952604
+    },
+    "capacity_ceiling|A3_d050|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 1.1285837803344094,
+      "actual_playback_frequency_hz": 1.1285837803344094,
+      "direction_change_coverage": 0.9583333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3283582089552239,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6716417910447762,
+      "speech_channel_occupancy": 0.39676204051509983
+    },
+    "capacity_ceiling|A3_d050|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 1.1135846698915395,
+      "actual_playback_frequency_hz": 1.1135846698915395,
+      "direction_change_coverage": 0.9487179487179487,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3018867924528302,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6981132075471698,
+      "speech_channel_occupancy": 0.3920994579318841
+    },
+    "capacity_ceiling|A3_d050|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.19595467414054,
+      "actual_playback_frequency_hz": 1.19595467414054,
+      "direction_change_coverage": 0.9572649572649573,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35454545454545455,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6454545454545455,
+      "speech_channel_occupancy": 0.4262915199345315
+    },
+    "capacity_ceiling|A3_d050|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 1.164220784503176,
+      "actual_playback_frequency_hz": 1.164220784503176,
+      "direction_change_coverage": 0.9447852760736196,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.37333333333333335,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6266666666666667,
+      "speech_channel_occupancy": 0.4070426173904758
+    },
+    "capacity_ceiling|A3_d050|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 1.1374565402760566,
+      "actual_playback_frequency_hz": 1.1374565402760566,
+      "direction_change_coverage": 0.9554140127388535,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.33793103448275863,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6620689655172414,
+      "speech_channel_occupancy": 0.4012656361118081
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.9317207497148436,
+      "actual_playback_frequency_hz": 0.9317207497148436,
+      "direction_change_coverage": 0.8601036269430051,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.42948717948717946,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.21145296096801758
+      },
+      "end_of_playback_agreement": 0.5705128205128205,
+      "speech_channel_occupancy": 0.5937790842152046
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9644123662074986,
+      "actual_playback_frequency_hz": 0.9644123662074986,
+      "direction_change_coverage": 0.8278145695364238,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4661016949152542,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5338983050847458,
+      "speech_channel_occupancy": 0.6134087859234824
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9402203609844536,
+      "actual_playback_frequency_hz": 0.9402203609844536,
+      "direction_change_coverage": 0.869281045751634,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4728682170542636,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.03716611862182617
+      },
+      "end_of_playback_agreement": 0.5271317829457365,
+      "speech_channel_occupancy": 0.6007337763040058
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.9601384399859901,
+      "actual_playback_frequency_hz": 0.9601384399859901,
+      "direction_change_coverage": 0.8263888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4824561403508772,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5175438596491229,
+      "speech_channel_occupancy": 0.6115096668007117
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.9665074493398267,
+      "actual_playback_frequency_hz": 0.9665074493398267,
+      "direction_change_coverage": 0.8290598290598291,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4891304347826087,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5108695652173914,
+      "speech_channel_occupancy": 0.6140778836361513
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 1.0111253154097293,
+      "actual_playback_frequency_hz": 1.0111253154097293,
+      "direction_change_coverage": 0.8290598290598291,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44086021505376344,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.07958388328552246
+      },
+      "end_of_playback_agreement": 0.5591397849462365,
+      "speech_channel_occupancy": 0.6532522069938986
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.9546610432926044,
+      "actual_playback_frequency_hz": 0.9546610432926044,
+      "direction_change_coverage": 0.8098159509202454,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5365853658536586,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4634146341463415,
+      "speech_channel_occupancy": 0.605476325247024
+    },
+    "capacity_ceiling|A3_d050|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.996255038724546,
+      "actual_playback_frequency_hz": 0.996255038724546,
+      "direction_change_coverage": 0.8471337579617835,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5354330708661418,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.10168910026550293
+      },
+      "end_of_playback_agreement": 0.4645669291338583,
+      "speech_channel_occupancy": 0.6344066016736473
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 0.9914464387991285,
+      "actual_playback_frequency_hz": 0.9914464387991285,
+      "direction_change_coverage": 0.9119170984455959,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.43373493975903615,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.11930322647094727
+      },
+      "end_of_playback_agreement": 0.5662650602409639,
+      "speech_channel_occupancy": 0.5571379507273688
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 0.9971043108247019,
+      "actual_playback_frequency_hz": 0.9971043108247019,
+      "direction_change_coverage": 0.8741721854304636,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39344262295081966,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6065573770491803,
+      "speech_channel_occupancy": 0.5602671893413279
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 0.9839515405651259,
+      "actual_playback_frequency_hz": 0.9839515405651259,
+      "direction_change_coverage": 0.9150326797385621,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.45925925925925926,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5407407407407407,
+      "speech_channel_occupancy": 0.5547139765273068
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 1.0190943091079367,
+      "actual_playback_frequency_hz": 1.0190943091079367,
+      "direction_change_coverage": 0.9027777777777778,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4793388429752066,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5206611570247934,
+      "speech_channel_occupancy": 0.5743927134204805
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 1.0295405438619893,
+      "actual_playback_frequency_hz": 1.0295405438619893,
+      "direction_change_coverage": 0.8974358974358975,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.47959183673469385,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5204081632653061,
+      "speech_channel_occupancy": 0.5735780456846356
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 1.0872315219459454,
+      "actual_playback_frequency_hz": 1.0872315219459454,
+      "direction_change_coverage": 0.905982905982906,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.02673172950744629
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.620031826771748
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 1.0167528184661072,
+      "actual_playback_frequency_hz": 1.0167528184661072,
+      "direction_change_coverage": 0.8588957055214724,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5114503816793893,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.011629104614257812
+      },
+      "end_of_playback_agreement": 0.48854961832061067,
+      "speech_channel_occupancy": 0.5691572698520605
+    },
+    "capacity_ceiling|A3_d050|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 1.0433222059083829,
+      "actual_playback_frequency_hz": 1.0433222059083829,
+      "direction_change_coverage": 0.8853503184713376,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.46616541353383456,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.012263059616088867
+      },
+      "end_of_playback_agreement": 0.5338345864661654,
+      "speech_channel_occupancy": 0.5856481298609543
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0153367144328425,
+      "actual_playback_frequency_hz": 1.0153367144328425,
+      "direction_change_coverage": 0.9222797927461139,
+      "direction_changes": 193,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4117647058823529,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.006783962249755859
+      },
+      "end_of_playback_agreement": 0.5882352941176471,
+      "speech_channel_occupancy": 0.5017195885658509
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 1.0543152139048078,
+      "actual_playback_frequency_hz": 1.0543152139048078,
+      "direction_change_coverage": 0.9205298013245033,
+      "direction_changes": 151,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4186046511627907,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5813953488372093,
+      "speech_channel_occupancy": 0.5215083491407967
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 1.005817130355462,
+      "actual_playback_frequency_hz": 1.005817130355462,
+      "direction_change_coverage": 0.954248366013072,
+      "direction_changes": 153,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.391304347826087,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.007025003433227539
+      },
+      "end_of_playback_agreement": 0.6086956521739131,
+      "speech_channel_occupancy": 0.49906013537829746
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0275165761253577,
+      "actual_playback_frequency_hz": 1.0275165761253577,
+      "direction_change_coverage": 0.9236111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4098360655737705,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5901639344262295,
+      "speech_channel_occupancy": 0.5098570048496052
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0610570911230706,
+      "actual_playback_frequency_hz": 1.0610570911230706,
+      "direction_change_coverage": 0.9316239316239316,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44554455445544555,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5544554455445545,
+      "speech_channel_occupancy": 0.5214895100422533
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 1.1089761523848645,
+      "actual_playback_frequency_hz": 1.1089761523848645,
+      "direction_change_coverage": 0.9145299145299145,
+      "direction_changes": 117,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4803921568627451,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.08633184432983398
+      },
+      "end_of_playback_agreement": 0.5196078431372549,
+      "speech_channel_occupancy": 0.5548141494279646
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 1.0555601779495463,
+      "actual_playback_frequency_hz": 1.0555601779495463,
+      "direction_change_coverage": 0.8957055214723927,
+      "direction_changes": 163,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.47794117647058826,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5220588235294118,
+      "speech_channel_occupancy": 0.5178328977808242
+    },
+    "capacity_ceiling|A3_d050|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 1.0668557895003012,
+      "actual_playback_frequency_hz": 1.0668557895003012,
+      "direction_change_coverage": 0.910828025477707,
+      "direction_changes": 157,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.41911764705882354,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5808823529411765,
+      "speech_channel_occupancy": 0.5271113903565608
+    },
+    "capacity_ceiling|A3_d060|three_word|180|normal_r1": {
+      "speech_request_frequency_hz": 0.973528732073843,
+      "actual_playback_frequency_hz": 0.973528732073843,
+      "direction_change_coverage": 0.9657142857142857,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3987730061349693,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6012269938650306,
+      "speech_channel_occupancy": 0.4417395981264233
+    },
+    "capacity_ceiling|A3_d060|three_word|180|normal_r2": {
+      "speech_request_frequency_hz": 1.0134502831333037,
+      "actual_playback_frequency_hz": 1.0134502831333037,
+      "direction_change_coverage": 0.9545454545454546,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4032258064516129,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5967741935483871,
+      "speech_channel_occupancy": 0.45906032904348915
+    },
+    "capacity_ceiling|A3_d060|three_word|180|recovery_release": {
+      "speech_request_frequency_hz": 1.0131056602855741,
+      "actual_playback_frequency_hz": 1.0131056602855741,
+      "direction_change_coverage": 0.9724137931034482,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3597122302158273,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6402877697841727,
+      "speech_channel_occupancy": 0.4631453115153177
+    },
+    "capacity_ceiling|A3_d060|three_word|180|normal_r3": {
+      "speech_request_frequency_hz": 1.0612056441950417,
+      "actual_playback_frequency_hz": 1.0612056441950417,
+      "direction_change_coverage": 0.9548872180451128,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3968253968253968,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6031746031746031,
+      "speech_channel_occupancy": 0.4804095219867726
+    },
+    "capacity_ceiling|A3_d060|three_word|180|normal_r4": {
+      "speech_request_frequency_hz": 1.0295405438619893,
+      "actual_playback_frequency_hz": 1.0295405438619893,
+      "direction_change_coverage": 0.9523809523809523,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3979591836734694,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6020408163265306,
+      "speech_channel_occupancy": 0.46952726939919603
+    },
+    "capacity_ceiling|A3_d060|three_word|180|normal_r5": {
+      "speech_request_frequency_hz": 1.1089761523848645,
+      "actual_playback_frequency_hz": 1.1089761523848645,
+      "direction_change_coverage": 0.9622641509433962,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.43137254901960786,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5686274509803921,
+      "speech_channel_occupancy": 0.508148150018345
+    },
+    "capacity_ceiling|A3_d060|three_word|180|recovery_left": {
+      "speech_request_frequency_hz": 1.0322757622594827,
+      "actual_playback_frequency_hz": 1.0322757622594827,
+      "direction_change_coverage": 0.9657534246575342,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.40601503759398494,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5939849624060151,
+      "speech_channel_occupancy": 0.4659933819354391
+    },
+    "capacity_ceiling|A3_d060|three_word|180|recovery_right": {
+      "speech_request_frequency_hz": 1.0433222059083829,
+      "actual_playback_frequency_hz": 1.0433222059083829,
+      "direction_change_coverage": 0.9513888888888888,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44360902255639095,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.556390977443609,
+      "speech_channel_occupancy": 0.4740032897497968
+    },
+    "capacity_ceiling|A3_d060|three_word|220|normal_r1": {
+      "speech_request_frequency_hz": 0.9914464387991285,
+      "actual_playback_frequency_hz": 0.9914464387991285,
+      "direction_change_coverage": 0.9828571428571429,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3373493975903614,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6626506024096386,
+      "speech_channel_occupancy": 0.3953852424950446
+    },
+    "capacity_ceiling|A3_d060|three_word|220|normal_r2": {
+      "speech_request_frequency_hz": 1.0297962554419053,
+      "actual_playback_frequency_hz": 1.0297962554419053,
+      "direction_change_coverage": 0.9621212121212122,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.373015873015873,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.626984126984127,
+      "speech_channel_occupancy": 0.4101302393905366
+    },
+    "capacity_ceiling|A3_d060|three_word|220|recovery_release": {
+      "speech_request_frequency_hz": 1.0131056602855741,
+      "actual_playback_frequency_hz": 1.0131056602855741,
+      "direction_change_coverage": 0.9862068965517241,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.302158273381295,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.697841726618705,
+      "speech_channel_occupancy": 0.40719193419304983
+    },
+    "capacity_ceiling|A3_d060|three_word|220|normal_r3": {
+      "speech_request_frequency_hz": 1.0780501782298837,
+      "actual_playback_frequency_hz": 1.0780501782298837,
+      "direction_change_coverage": 0.9624060150375939,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.625,
+      "speech_channel_occupancy": 0.42949686099919676
+    },
+    "capacity_ceiling|A3_d060|three_word|220|normal_r4": {
+      "speech_request_frequency_hz": 1.0505515753693768,
+      "actual_playback_frequency_hz": 1.0505515753693768,
+      "direction_change_coverage": 0.9714285714285714,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.35,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.65,
+      "speech_channel_occupancy": 0.4207248834022991
+    },
+    "capacity_ceiling|A3_d060|three_word|220|normal_r5": {
+      "speech_request_frequency_hz": 1.1089761523848645,
+      "actual_playback_frequency_hz": 1.1089761523848645,
+      "direction_change_coverage": 0.9622641509433962,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39215686274509803,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6078431372549019,
+      "speech_channel_occupancy": 0.44626721240247047
+    },
+    "capacity_ceiling|A3_d060|three_word|220|recovery_left": {
+      "speech_request_frequency_hz": 1.0477987060528584,
+      "actual_playback_frequency_hz": 1.0477987060528584,
+      "direction_change_coverage": 0.9726027397260274,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.34814814814814815,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6518518518518519,
+      "speech_channel_occupancy": 0.41561050772425967
+    },
+    "capacity_ceiling|A3_d060|three_word|220|recovery_right": {
+      "speech_request_frequency_hz": 1.0511667337723556,
+      "actual_playback_frequency_hz": 1.0511667337723556,
+      "direction_change_coverage": 0.9583333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3582089552238806,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6417910447761194,
+      "speech_channel_occupancy": 0.4198877547005029
+    },
+    "capacity_ceiling|A3_d060|three_word|260|normal_r1": {
+      "speech_request_frequency_hz": 1.0033915766159855,
+      "actual_playback_frequency_hz": 1.0033915766159855,
+      "direction_change_coverage": 0.9828571428571429,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.26785714285714285,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7321428571428571,
+      "speech_channel_occupancy": 0.35348468917977494
+    },
+    "capacity_ceiling|A3_d060|three_word|260|normal_r2": {
+      "speech_request_frequency_hz": 1.0461422277505068,
+      "actual_playback_frequency_hz": 1.0461422277505068,
+      "direction_change_coverage": 0.9848484848484849,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.296875,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.703125,
+      "speech_channel_occupancy": 0.3679846064369819
+    },
+    "capacity_ceiling|A3_d060|three_word|260|recovery_release": {
+      "speech_request_frequency_hz": 1.03497125007591,
+      "actual_playback_frequency_hz": 1.03497125007591,
+      "direction_change_coverage": 0.993103448275862,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.24647887323943662,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7535211267605634,
+      "speech_channel_occupancy": 0.3679534149126475
+    },
+    "capacity_ceiling|A3_d060|three_word|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0864724452473047,
+      "actual_playback_frequency_hz": 1.0864724452473047,
+      "direction_change_coverage": 0.9774436090225563,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.3333333333333333,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6666666666666666,
+      "speech_channel_occupancy": 0.3820483382043467
+    },
+    "capacity_ceiling|A3_d060|three_word|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0715626068767643,
+      "actual_playback_frequency_hz": 1.0715626068767643,
+      "direction_change_coverage": 0.9809523809523809,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.27450980392156865,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7254901960784313,
+      "speech_channel_occupancy": 0.3798405774539093
+    },
+    "capacity_ceiling|A3_d060|three_word|260|normal_r5": {
+      "speech_request_frequency_hz": 1.1307207828237833,
+      "actual_playback_frequency_hz": 1.1307207828237833,
+      "direction_change_coverage": 0.9811320754716981,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.625,
+      "speech_channel_occupancy": 0.40294322258599646
+    },
+    "capacity_ceiling|A3_d060|three_word|260|recovery_left": {
+      "speech_request_frequency_hz": 1.0788445936396098,
+      "actual_playback_frequency_hz": 1.0788445936396098,
+      "direction_change_coverage": 0.9863013698630136,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.302158273381295,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.697841726618705,
+      "speech_channel_occupancy": 0.3771795801015325
+    },
+    "capacity_ceiling|A3_d060|three_word|260|recovery_right": {
+      "speech_request_frequency_hz": 1.0511667337723556,
+      "actual_playback_frequency_hz": 1.0511667337723556,
+      "direction_change_coverage": 0.9583333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.27611940298507465,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.7238805970149254,
+      "speech_channel_occupancy": 0.3705386200347214
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|normal_r1": {
+      "speech_request_frequency_hz": 0.8958853362642728,
+      "actual_playback_frequency_hz": 0.8958853362642728,
+      "direction_change_coverage": 0.8971428571428571,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.44666666666666666,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5533333333333333,
+      "speech_channel_occupancy": 0.5713078900564618
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|normal_r2": {
+      "speech_request_frequency_hz": 0.9153744492816935,
+      "actual_playback_frequency_hz": 0.9153744492816935,
+      "direction_change_coverage": 0.8712121212121212,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.45535714285714285,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5446428571428571,
+      "speech_channel_occupancy": 0.5845924694762359
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|recovery_release": {
+      "speech_request_frequency_hz": 0.9402203609844536,
+      "actual_playback_frequency_hz": 0.9402203609844536,
+      "direction_change_coverage": 0.896551724137931,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4728682170542636,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5271317829457365,
+      "speech_channel_occupancy": 0.6016011110598503
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|normal_r3": {
+      "speech_request_frequency_hz": 0.9432939059511481,
+      "actual_playback_frequency_hz": 0.9432939059511481,
+      "direction_change_coverage": 0.8721804511278195,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5,
+      "speech_channel_occupancy": 0.6014442149066679
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|normal_r4": {
+      "speech_request_frequency_hz": 0.9244853863250516,
+      "actual_playback_frequency_hz": 0.9244853863250516,
+      "direction_change_coverage": 0.8761904761904762,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5568181818181818,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4431818181818182,
+      "speech_channel_occupancy": 0.5895779687399401
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|normal_r5": {
+      "speech_request_frequency_hz": 0.9893806849708104,
+      "actual_playback_frequency_hz": 0.9893806849708104,
+      "direction_change_coverage": 0.839622641509434,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4835164835164835,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5164835164835165,
+      "speech_channel_occupancy": 0.6402587023244326
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|recovery_left": {
+      "speech_request_frequency_hz": 0.9391380994992287,
+      "actual_playback_frequency_hz": 0.9391380994992287,
+      "direction_change_coverage": 0.8561643835616438,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5041322314049587,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.49586776859504134,
+      "speech_channel_occupancy": 0.5934623431971783
+    },
+    "capacity_ceiling|A3_d060|full_phrase|180|recovery_right": {
+      "speech_request_frequency_hz": 0.9648769272686548,
+      "actual_playback_frequency_hz": 0.9648769272686548,
+      "direction_change_coverage": 0.8958333333333334,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.5284552845528455,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.4715447154471545,
+      "speech_channel_occupancy": 0.6156566100899127
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|normal_r1": {
+      "speech_request_frequency_hz": 0.9197756118979867,
+      "actual_playback_frequency_hz": 0.9197756118979867,
+      "direction_change_coverage": 0.92,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.38961038961038963,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6103896103896104,
+      "speech_channel_occupancy": 0.5199581117740051
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|normal_r2": {
+      "speech_request_frequency_hz": 0.9480663938988969,
+      "actual_playback_frequency_hz": 0.9480663938988969,
+      "direction_change_coverage": 0.8939393939393939,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39655172413793105,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.603448275862069,
+      "speech_channel_occupancy": 0.5306343934666213
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|recovery_release": {
+      "speech_request_frequency_hz": 0.9912400704952379,
+      "actual_playback_frequency_hz": 0.9912400704952379,
+      "direction_change_coverage": 0.9379310344827586,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4338235294117647,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5661764705882353,
+      "speech_channel_occupancy": 0.5623428808107158
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|normal_r3": {
+      "speech_request_frequency_hz": 0.993827508055674,
+      "actual_playback_frequency_hz": 0.993827508055674,
+      "direction_change_coverage": 0.8947368421052632,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4830508474576271,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5169491525423728,
+      "speech_channel_occupancy": 0.5596512200446254
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|normal_r4": {
+      "speech_request_frequency_hz": 0.9665074493398267,
+      "actual_playback_frequency_hz": 0.9665074493398267,
+      "direction_change_coverage": 0.9047619047619048,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4891304347826087,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5108695652173914,
+      "speech_channel_occupancy": 0.5457815014357187
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|normal_r5": {
+      "speech_request_frequency_hz": 1.0219976306291887,
+      "actual_playback_frequency_hz": 1.0219976306291887,
+      "direction_change_coverage": 0.8962264150943396,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.48936170212765956,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5106382978723404,
+      "speech_channel_occupancy": 0.5819080533925015
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|recovery_left": {
+      "speech_request_frequency_hz": 0.9701839870859801,
+      "actual_playback_frequency_hz": 0.9701839870859801,
+      "direction_change_coverage": 0.8972602739726028,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.472,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.528,
+      "speech_channel_occupancy": 0.5419416686019132
+    },
+    "capacity_ceiling|A3_d060|full_phrase|220|recovery_right": {
+      "speech_request_frequency_hz": 0.9884105108605732,
+      "actual_playback_frequency_hz": 0.9884105108605732,
+      "direction_change_coverage": 0.9236111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4365079365079365,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5634920634920635,
+      "speech_channel_occupancy": 0.5550168179424902
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|normal_r1": {
+      "speech_request_frequency_hz": 0.9556110253485576,
+      "actual_playback_frequency_hz": 0.9556110253485576,
+      "direction_change_coverage": 0.9485714285714286,
+      "direction_changes": 175,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.40625,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.59375,
+      "speech_channel_occupancy": 0.4746949155174789
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|normal_r2": {
+      "speech_request_frequency_hz": 0.9807583385161003,
+      "actual_playback_frequency_hz": 0.9807583385161003,
+      "direction_change_coverage": 0.9318181818181818,
+      "direction_changes": 132,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.39166666666666666,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.6083333333333333,
+      "speech_channel_occupancy": 0.48582836573968063
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|recovery_release": {
+      "speech_request_frequency_hz": 0.99852860042535,
+      "actual_playback_frequency_hz": 0.99852860042535,
+      "direction_change_coverage": 0.9448275862068966,
+      "direction_changes": 145,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.40145985401459855,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5985401459854015,
+      "speech_channel_occupancy": 0.49963155537134246
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|normal_r3": {
+      "speech_request_frequency_hz": 1.0190943091079367,
+      "actual_playback_frequency_hz": 1.0190943091079367,
+      "direction_change_coverage": 0.9323308270676691,
+      "direction_changes": 133,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4297520661157025,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5702479338842975,
+      "speech_channel_occupancy": 0.5046655194311512
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|normal_r4": {
+      "speech_request_frequency_hz": 1.0085295123546016,
+      "actual_playback_frequency_hz": 1.0085295123546016,
+      "direction_change_coverage": 0.9333333333333333,
+      "direction_changes": 105,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4375,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5625,
+      "speech_channel_occupancy": 0.5012138689457258
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|normal_r5": {
+      "speech_request_frequency_hz": 1.0437422610681077,
+      "actual_playback_frequency_hz": 1.0437422610681077,
+      "direction_change_coverage": 0.9056603773584906,
+      "direction_changes": 106,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4479166666666667,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5520833333333334,
+      "speech_channel_occupancy": 0.5231365773372579
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|recovery_left": {
+      "speech_request_frequency_hz": 1.0012298746727315,
+      "actual_playback_frequency_hz": 1.0012298746727315,
+      "direction_change_coverage": 0.9246575342465754,
+      "direction_changes": 146,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4263565891472868,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5736434108527132,
+      "speech_channel_occupancy": 0.4912824586455717
+    },
+    "capacity_ceiling|A3_d060|full_phrase|260|recovery_right": {
+      "speech_request_frequency_hz": 1.0119440944524916,
+      "actual_playback_frequency_hz": 1.0119440944524916,
+      "direction_change_coverage": 0.9236111111111112,
+      "direction_changes": 144,
+      "reminder_frequency_hz": 0.0,
+      "duplicate_instruction_rate": 0.0,
+      "superseded_instruction_rate": 0.4108527131782946,
+      "instruction_waiting_delay": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "end_of_playback_agreement": 0.5891472868217055,
+      "speech_channel_occupancy": 0.5011334558591944
+    }
+  }
+}

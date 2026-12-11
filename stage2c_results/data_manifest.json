@@ -1,0 +1,172 @@
+{
+  "generated_at_utc": "2026-12-11T19:22:18.051826+00:00",
+  "baseline_commit": "545e4d849dc3446b4034df2b5fc79a9696734209",
+  "algorithm_version": {
+    "file": "decision_aggregation.py",
+    "sha256": "e6ef343425423982bf875391c84d2d2ae4926e5a869572bf58603c5ebe16a103"
+  },
+  "checkpoint": {
+    "path": "/Users/anthony/Projects/University/Mario-EPFL/audio-output-aggregation-worktree/Project2/SupervisedLearning/checkpoints/bc_model_v8.pt",
+    "sha256": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d",
+    "class_masks": [
+      1,
+      17,
+      33
+    ],
+    "identity_note": "Existing V8 checkpoint; class masks previously verified against model.load_checkpoint."
+  },
+  "validation_status": "Normal r3-r5 and Recovery left/right are historical validation: they were viewed and analysed in Stage 2A. They are not an untouched independent test set.",
+  "metric_formulas": {
+    "percentile": "nearest-rank on sorted values, zero-based index=round((n-1)*p)",
+    "segment_duration": "state start at first sample; end at next state or fixed evaluation end_time",
+    "direction_segment_denominator": "all raw LEFT/RIGHT segments from the input log, independent of algorithm config",
+    "request_reduction_micro": "1 - sum(intent_switches)/sum(raw_switches) over logs",
+    "request_reduction_macro": "mean of per-log (raw-intent)/raw",
+    "request_reduction_per_log": "(raw_switches - intent_switches)/raw_switches"
+  },
+  "common_config": {
+    "window_seconds": 0.5,
+    "continuity_threshold": 0.22,
+    "transition_threshold": 0.1,
+    "recency_weight": "uniform",
+    "recency_tau": null,
+    "conflict_ratio": 0.5,
+    "estimated_phrase_seconds": 1.3,
+    "input_timeout_seconds": 1.0
+  },
+  "configs": [
+    {
+      "name": "A0_d060",
+      "algorithm": "A0",
+      "dominance_threshold": 0.6
+    },
+    {
+      "name": "A1_d050",
+      "algorithm": "A1",
+      "dominance_threshold": 0.5
+    },
+    {
+      "name": "A1_d060",
+      "algorithm": "A1",
+      "dominance_threshold": 0.6
+    },
+    {
+      "name": "A2_d050",
+      "algorithm": "A2",
+      "dominance_threshold": 0.5
+    },
+    {
+      "name": "A2_d060",
+      "algorithm": "A2",
+      "dominance_threshold": 0.6
+    },
+    {
+      "name": "A3_d050",
+      "algorithm": "A3",
+      "dominance_threshold": 0.5
+    },
+    {
+      "name": "A3_d060",
+      "algorithm": "A3",
+      "dominance_threshold": 0.6
+    }
+  ],
+  "logs": {
+    "normal_r1": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/normal/candidate/b4_normal_candidate_r1_normal_standing_grid_a1/events.jsonl",
+      "sha256": "6c57c43658f1bcb574216f137a119c921dbfae2b2e625b10f53729c63b7942e4",
+      "scenario": "normal",
+      "role": "screening",
+      "wall_time_start": 1797005927.727298,
+      "wall_time_end": 1797006095.159439,
+      "decision_count": 1501,
+      "control_step_rows": 1501,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "normal_r2": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/normal/candidate/b4_normal_candidate_r2_normal_standing_grid_a1/events.jsonl",
+      "sha256": "c659bbc498dfa6eb0520b912ddd41d87a5d5aebf22b9d0260989dd79e85ab8d4",
+      "scenario": "normal",
+      "role": "screening",
+      "wall_time_start": 1797006099.713105,
+      "wall_time_end": 1797006222.067405,
+      "decision_count": 1140,
+      "control_step_rows": 1140,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "recovery_release": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/recovery/candidate/b4_recovery_candidate_tune_release_18_f1200_repeat_01/events.jsonl",
+      "sha256": "ff8b34018848a86678be20744dd04c23f984711b6370c274d16652bf3ee30406",
+      "scenario": "recovery",
+      "role": "screening",
+      "wall_time_start": 1797006582.6960902,
+      "wall_time_end": 1797006719.897969,
+      "decision_count": 1262,
+      "control_step_rows": 1262,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "normal_r3": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/normal/candidate/b4_normal_candidate_r3_normal_standing_grid_a1/events.jsonl",
+      "sha256": "f3940685d17fbecae69064c866990695cf3e470342d03926bf1a3dd2d9460410",
+      "scenario": "normal",
+      "role": "historical_validation",
+      "wall_time_start": 1797006225.5560892,
+      "wall_time_end": 1797006344.288967,
+      "decision_count": 1107,
+      "control_step_rows": 1107,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "normal_r4": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/normal/candidate/b4_normal_candidate_r4_normal_standing_grid_a1/events.jsonl",
+      "sha256": "08e569e639c9686269bd38e5c4a699ca4b326e1011ca4cdd4e332675037723a2",
+      "scenario": "normal",
+      "role": "historical_validation",
+      "wall_time_start": 1797006347.774637,
+      "wall_time_end": 1797006442.962729,
+      "decision_count": 887,
+      "control_step_rows": 887,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "normal_r5": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/normal/candidate/b4_normal_candidate_r5_normal_standing_grid_a1/events.jsonl",
+      "sha256": "e622003ccde59b75f18982c916da139728c2c7ba6806b93495500b2bfe6bbac1",
+      "scenario": "normal",
+      "role": "historical_validation",
+      "wall_time_start": 1797006446.516132,
+      "wall_time_end": 1797006538.492862,
+      "decision_count": 856,
+      "control_step_rows": 856,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "recovery_left": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/recovery/candidate/b4_recovery_candidate_tune_left_a_24_f3600_repeat_01/events.jsonl",
+      "sha256": "b9cdba40d9133b26eae10dcb9b1f5f5a663c833fa9b83959935967371c088666",
+      "scenario": "recovery",
+      "role": "historical_validation",
+      "wall_time_start": 1797006720.613395,
+      "wall_time_end": 1797006849.454936,
+      "decision_count": 1187,
+      "control_step_rows": 1187,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    },
+    "recovery_right": {
+      "path": "/Users/anthony/Projects/University/Mario-EPFL/MLproject2026-FSD-Full-Self-Drifting/Project2/SupervisedLearning/stage8/b4_evaluation/recovery/candidate/b4_recovery_candidate_tune_right_a_24_f6600_repeat_01/events.jsonl",
+      "sha256": "e158e57d1f1288df0980385d2e8bf82d6aff40f277d346b6154588a1614c13ea",
+      "scenario": "recovery",
+      "role": "historical_validation",
+      "wall_time_start": 1797006850.222395,
+      "wall_time_end": 1797006977.6997929,
+      "decision_count": 1195,
+      "control_step_rows": 1195,
+      "missing_or_invalid_mask_rows": 0,
+      "missing_or_invalid_wall_time_rows": 0
+    }
+  }
+}

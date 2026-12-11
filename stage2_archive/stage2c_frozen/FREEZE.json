@@ -1,0 +1,36 @@
+{
+  "frozen_at_utc": "2026-12-11T19:29:50.160423+00:00",
+  "baseline_commit": "545e4d849dc3446b4034df2b5fc79a9696734209",
+  "stage": "Stage 2C corrected baseline",
+  "algorithm_sha256": "e6ef343425423982bf875391c84d2d2ae4926e5a869572bf58603c5ebe16a103",
+  "artifacts": {
+    "decision_aggregation.py": "e6ef343425423982bf875391c84d2d2ae4926e5a869572bf58603c5ebe16a103",
+    "stage2_experiments/generate_stage2c_baseline.py": "1fdd846b8a017986d7c27372cad7b8f9f0ddd69796c7ad64129eb9dad64a52cd",
+    "stage2_experiments/simulate_stage2c_speech.py": "77010330134c990ff3c258e136183381c854a4f862c552d1ad10e6c0e8781f90",
+    "stage2_experiments/freeze_stage2c.py": "76eff33aa6af293c3e63e4db546180857122509ee024a7e19d251886a7b64853",
+    "stage2c_results/data_manifest.json": "762b4a1c79eb6da73b20304393a64789747a44a6276dc11fb557af30968a3b1d",
+    "stage2c_results/baseline_reports.json": "fbaf289c2bfbc3679f99efedee17e284d155cf466177143585636f1ceb38b3e7",
+    "stage2c_results/request_reduction.json": "53789bf0fc5d1a30875094e7387f77cd10b9e36797c208dac67b98f904abc2bd",
+    "stage2c_results/speech_simulation.json": "8b37ed0450845812b609c64c74a0034e54d86d5521bdf59a0dc13e0e3a5a999a",
+    "stage2c_results/speech_timelines/change_triggered.jsonl": "36d2c8d687afb0903b029858c8ebdcb026639e2f8944b8e4dd547dfa8f8eb159",
+    "stage2c_results/speech_timelines/change_plus_reminder.jsonl": "a6e7c3d7c6477e51c5772b323edd695b462dc88dadc7046d44ed60fca6dc3468",
+    "stage2c_results/speech_timelines/capacity_ceiling.jsonl": "be849c660eaf5d0fe4f59c82c405dc7c65dbb38d36e9470d6f532ae611cd82ae",
+    "stage2_archive/pre_c/SHA256SUMS.txt": "745b209ef9b826d96d4f641c49b8b1384466131ccc9aae329ed0bcecdbb47dfc"
+  },
+  "acceptance_gate": {
+    "window_boundary_tests": true,
+    "segment_duration_tests": true,
+    "causality_tests": true,
+    "fixed_statistics_tests": true,
+    "speech_simulation_tests": true,
+    "manifest_complete": true,
+    "original_and_corrected_reports_preserved": true,
+    "A0_A3_reproducible": true,
+    "version_or_hash_recorded": true
+  },
+  "notes": [
+    "Historical validation logs were already inspected in Stage 2A; they are not untouched test data.",
+    "Final validation requires new data and is out of scope.",
+    "100% completion/start agreement in speech simulation is a strategy artifact, not independent evidence."
+  ]
+}
