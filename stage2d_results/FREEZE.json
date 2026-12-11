@@ -1,0 +1,20 @@
+{
+  "frozen_at_utc": "2026-12-11T19:26:35.222843+00:00",
+  "baseline_commit": "545e4d849dc3446b4034df2b5fc79a9696734209",
+  "stage": "Stage 2D A4 Stateful Aggregation",
+  "stage2c_frozen_algorithm_sha256": "e6ef343425423982bf875391c84d2d2ae4926e5a869572bf58603c5ebe16a103",
+  "stage2d_algorithm_sha256": "131ea7046013ca7a8ba7a4dd26d551418e80a006a1d5fde11c7e196910a82d4f",
+  "artifacts": {
+    "decision_aggregation.py": "131ea7046013ca7a8ba7a4dd26d551418e80a006a1d5fde11c7e196910a82d4f",
+    "stage2_experiments/generate_stage2d_smoke.py": "26008a690ac96e68f1aac4a3ee55caa83611acc6df226a48211a8d601ae61e49",
+    "stage2_experiments/freeze_stage2d.py": "975cd19b9625665cf8764a85ee245bf6f3bdc117d7bdcb8876030736b5522ece",
+    "stage2d_results/smoke.json": "92c76e9a86369af988e3f752e674165672ba60d3d93886499b6b3a952ac26317",
+    "stage2d_results/smoke_timelines/intermittent_turn.jsonl": "94c30f6e8d717b4e38eed6f2883dfa694a367afb410a33a5a242314d276823eb",
+    "stage2d_results/smoke_timelines/turn_start.jsonl": "94c30f6e8d717b4e38eed6f2883dfa694a367afb410a33a5a242314d276823eb",
+    "stage2d_results/smoke_timelines/turn_end.jsonl": "00b9c5388b096af2c4c5c8b8ad4930032420fc4d63978ec87ce152f5da2f086e",
+    "stage2d_results/smoke_timelines/direction_reversal.jsonl": "9286d599baf194554ebc7371b0bb8b4c9231a95caa273bea8e87c58b8dfbe622",
+    "stage2d_results/smoke_timelines/long_conflict.jsonl": "f81d532f68dcaa22509e50ae083cf6f64d48729b693c59b742a73094390aa009",
+    "stage2d_results/smoke_timelines/uncertainty_timeout.jsonl": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "status": "A4 functional smoke only. No Stage 2E formal comparison, no final algorithm or parameter selection, and no historical-validation tuning."
+}

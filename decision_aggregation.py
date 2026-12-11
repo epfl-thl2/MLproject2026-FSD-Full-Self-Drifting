@@ -397,6 +397,326 @@ class DecisionAggregator:
         return result
 
 
+@dataclass(frozen=True)
+class A4Config:
+    """Provisional engineering defaults; not the result of formal parameter search."""
+
+    window_seconds: float = 0.50
+    entry_threshold: float = 0.55
+    entry_evidence_recency: float = 0.35
+    persistence_threshold: float = 0.35
+    exit_threshold: float = 0.45
+    exit_continuity: float = 0.30
+    reversal_window: float = 0.25
+    reversal_threshold: float = 0.50
+    reversal_confirmation: int = 2
+    conflict_ratio: float = 0.50
+    uncertainty_timeout: float = 0.80
+    input_timeout: float = 1.00
+
+    def __post_init__(self) -> None:
+        positive = (
+            self.window_seconds, self.entry_evidence_recency,
+            self.reversal_window, self.input_timeout,
+        )
+        if any(value <= 0 for value in positive):
+            raise ValueError("time windows and input timeout must be positive")
+        if not 0 <= self.entry_threshold <= 1 or not 0 <= self.persistence_threshold <= 1:
+            raise ValueError("entry/persistence thresholds must be in [0, 1]")
+        if not 0 <= self.exit_threshold <= 1 or not 0 <= self.reversal_threshold <= 1:
+            raise ValueError("exit/reversal thresholds must be in [0, 1]")
+        if not 0 <= self.conflict_ratio <= 1:
+            raise ValueError("conflict_ratio must be in [0, 1]")
+        if self.entry_threshold <= self.persistence_threshold:
+            raise ValueError("entry_threshold must be higher than persistence_threshold")
+        if self.reversal_window > self.window_seconds:
+            raise ValueError("reversal_window must not exceed window_seconds")
+        if self.entry_evidence_recency > self.window_seconds:
+            raise ValueError("entry_evidence_recency must not exceed window_seconds")
+        if self.reversal_confirmation < 1:
+            raise ValueError("reversal_confirmation must be at least 1")
+
+
+class StatefulDecisionAggregator:
+    """A4: rule-based confirmed-state aggregation with uncertainty handling."""
+
+    def __init__(self, config: A4Config | None = None, initial_state: str = STRAIGHT):
+        if initial_state not in (STRAIGHT, LEFT, RIGHT, UNCERTAIN):
+            raise ValueError(f"Unsupported initial state: {initial_state}")
+        self.config = config or A4Config()
+        self.initial_state = initial_state
+        self.reset()
+
+    def reset(self) -> None:
+        self.raw_decisions: list[dict] = []
+        self.window: list[dict] = []
+        self.confirmed_state = self.initial_state
+        self.candidate_state: str | None = None
+        self.evidence_status = "INITIALIZING"
+        self.state_since: float | None = None
+        self.uncertainty_started_at: float | None = None
+        self.last_input_time: float | None = None
+
+    def _prune(self, now: float) -> None:
+        cutoff = now - self.config.window_seconds
+        if not self.window:
+            return
+        keep_from = len(self.window) - 1
+        for index, decision in enumerate(self.window):
+            if decision["timestamp"] >= cutoff:
+                keep_from = max(0, index - 1)
+                break
+        selected = [dict(item) for item in self.window[keep_from:]]
+        if selected and selected[0]["timestamp"] < cutoff:
+            selected[0]["timestamp"] = cutoff
+        self.window = selected
+
+    def _recent(self, now: float, duration: float) -> tuple[dict, dict, dict]:
+        cutoff = now - duration
+        seconds = {action: 0.0 for action in RAW_ACTIONS}
+        counts = {action: 0 for action in RAW_ACTIONS}
+        for index, decision in enumerate(self.window):
+            start = max(decision["timestamp"], cutoff)
+            end = (
+                self.window[index + 1]["timestamp"]
+                if index + 1 < len(self.window) else now
+            )
+            end = min(end, now)
+            if end > start:
+                seconds[decision["action"]] += end - start
+            if decision["timestamp"] >= cutoff:
+                counts[decision["action"]] += 1
+        total = sum(seconds.values())
+        shares = {
+            action: round(seconds[action] / total, 6) if total > 0 else 0.0
+            for action in RAW_ACTIONS
+        }
+        seconds = {action: round(value, 6) for action, value in seconds.items()}
+        return seconds, shares, counts
+
+    def _current_run(self, now: float) -> tuple[str | None, float]:
+        if not self.window:
+            return None, 0.0
+        latest = self.window[-1]["action"]
+        start = self.window[-1]["timestamp"]
+        for decision in reversed(self.window[:-1]):
+            if decision["action"] != latest:
+                break
+            start = decision["timestamp"]
+        return latest, max(0.0, now - start)
+
+    def snapshot(self, timestamp: float | None = None) -> dict:
+        if timestamp is None:
+            timestamp = self.last_input_time if self.last_input_time is not None else 0.0
+        now = float(timestamp)
+        if self.last_input_time is not None and now < self.last_input_time:
+            raise ValueError("snapshot timestamp precedes newest decision")
+        seconds, shares, counts = self._recent(now, self.config.window_seconds)
+        latest_action, streak = self._current_run(now)
+        timeout = (
+            self.last_input_time is not None
+            and now - self.last_input_time > self.config.input_timeout
+        )
+        return {
+            "timestamp": now,
+            "algorithm": "A4",
+            "raw_action": latest_action or UNKNOWN,
+            "previous_state": self.confirmed_state,
+            "confirmed_state": self.confirmed_state,
+            "candidate_state": self.candidate_state,
+            "evidence_status": "INPUT_TIMEOUT" if timeout else self.evidence_status,
+            "window_statistics": {
+                "seconds": seconds,
+                "shares": shares,
+                "counts": counts,
+                "current_action_streak_seconds": round(streak, 6),
+            },
+            "transition_reason": "SNAPSHOT",
+            "state_transition": "SNAPSHOT",
+            "state_duration": round(now - self.state_since, 6) if self.state_since else 0.0,
+            "uncertainty_duration": (
+                round(now - self.uncertainty_started_at, 6)
+                if self.uncertainty_started_at else 0.0
+            ),
+            "reminder_eligibility": False,
+            "selected_intent": self.confirmed_state,
+            "previous_intent": self.confirmed_state,
+        }
+
+    def update(self, action_mask, timestamp: float) -> dict:
+        now = float(timestamp)
+        if not math.isfinite(now):
+            raise ValueError("timestamp must be finite")
+        if self.raw_decisions and now < self.raw_decisions[-1]["timestamp"]:
+            raise ValueError("timestamps must be monotonically non-decreasing")
+
+        decision = {
+            "timestamp": now,
+            "mask": action_mask,
+            "action": action_from_mask(action_mask),
+        }
+        previous_input_time = self.last_input_time
+        self.raw_decisions.append(decision)
+        self.window.append(decision)
+        self.last_input_time = now
+        self._prune(now)
+
+        seconds, shares, counts = self._recent(now, self.config.window_seconds)
+        entry_seconds, entry_shares, entry_counts = self._recent(
+            now, self.config.entry_evidence_recency
+        )
+        rev_seconds, rev_shares, rev_counts = self._recent(
+            now, self.config.reversal_window
+        )
+        latest_action, streak = self._current_run(now)
+        previous = self.confirmed_state
+        candidate: str | None = None
+        reason = ""
+        evidence_status = "CONFIRMED"
+
+        if (
+            previous_input_time is not None
+            and now - previous_input_time > self.config.input_timeout
+        ):
+            new_state = UNCERTAIN
+            evidence_status = "INPUT_TIMEOUT"
+            reason = "input_timeout"
+        else:
+            # Priority 2: explicit direction reversal.
+            if previous in (LEFT, RIGHT):
+                opposite = RIGHT if previous == LEFT else LEFT
+                directional = rev_shares[LEFT] + rev_shares[RIGHT]
+                sufficient = (
+                    rev_shares[opposite] >= self.config.reversal_threshold
+                    and rev_counts[opposite] >= self.config.reversal_confirmation
+                    and rev_shares[opposite] > rev_shares[previous]
+                    and (
+                        directional == 0
+                        or rev_shares[opposite] / directional >= self.config.conflict_ratio
+                    )
+                )
+                if sufficient:
+                    new_state = opposite
+                    reason = "explicit_direction_reversal"
+                    candidate = None
+                else:
+                    new_state = None
+            else:
+                new_state = None
+
+            # Priority 3: normal entry or exit.
+            if new_state is None and previous == STRAIGHT:
+                directional = entry_shares[LEFT] + entry_shares[RIGHT]
+                for direction in (LEFT, RIGHT):
+                    other = RIGHT if direction == LEFT else LEFT
+                    if (
+                        entry_shares[direction] >= self.config.entry_threshold
+                        and entry_counts[direction] >= 2
+                        and entry_shares[direction] >= entry_shares[other]
+                        and (
+                            directional == 0
+                            or entry_shares[direction] / directional >= self.config.conflict_ratio
+                        )
+                    ):
+                        new_state = direction
+                        reason = "state_entry"
+                        break
+
+            if new_state is None and previous == STRAIGHT:
+                new_state = STRAIGHT
+                reason = "state_persisted"
+
+            if new_state is None and previous in (LEFT, RIGHT):
+                opposite = RIGHT if previous == LEFT else LEFT
+                if (
+                    shares[STRAIGHT] >= self.config.exit_threshold
+                    and streak >= self.config.exit_continuity
+                    and shares[previous] < self.config.persistence_threshold
+                ):
+                    new_state = STRAIGHT
+                    reason = "exit_to_straight"
+                elif shares[previous] >= self.config.persistence_threshold and (
+                    shares[previous] >= shares[opposite]
+                ):
+                    new_state = previous
+                    reason = "state_persisted"
+                else:
+                    new_state = previous
+                    evidence_status = "UNCERTAIN_HOLD"
+                    reason = "insufficient_state_evidence"
+                    candidate = LEFT if entry_shares[LEFT] >= entry_shares[RIGHT] else RIGHT
+
+            # Priority 3b: recover from UNCERTAIN.
+            if new_state is None and previous == UNCERTAIN:
+                best_direction = LEFT if entry_shares[LEFT] >= entry_shares[RIGHT] else RIGHT
+                if (
+                    entry_shares[best_direction] >= self.config.entry_threshold
+                    and entry_counts[best_direction] >= 2
+                ):
+                    new_state = best_direction
+                    reason = "recover_to_direction"
+                elif shares[STRAIGHT] >= self.config.persistence_threshold:
+                    new_state = STRAIGHT
+                    reason = "recover_to_straight"
+                else:
+                    new_state = UNCERTAIN
+                    evidence_status = "UNCERTAIN"
+                    reason = "uncertainty_continues"
+
+            if new_state in (STRAIGHT, LEFT, RIGHT) and evidence_status == "CONFIRMED":
+                self.uncertainty_started_at = None
+            elif evidence_status in ("UNCERTAIN", "UNCERTAIN_HOLD"):
+                if self.uncertainty_started_at is None:
+                    self.uncertainty_started_at = now
+                if now - self.uncertainty_started_at > self.config.uncertainty_timeout:
+                    new_state = UNCERTAIN
+                    candidate = None
+                    evidence_status = "UNCERTAIN"
+                    reason = "uncertainty_timeout"
+
+        if self.state_since is None or new_state != previous:
+            self.state_since = now
+        self.confirmed_state = new_state
+        self.candidate_state = candidate
+        self.evidence_status = evidence_status
+        state_duration = max(0.0, now - self.state_since)
+        uncertainty_duration = (
+            max(0.0, now - self.uncertainty_started_at)
+            if self.uncertainty_started_at else 0.0
+        )
+        transition = _state_transition(previous, new_state, latest_action or UNKNOWN)
+        return {
+            "timestamp": now,
+            "algorithm": "A4",
+            "raw_action": decision["action"],
+            "previous_state": previous,
+            "confirmed_state": new_state,
+            "candidate_state": candidate,
+            "evidence_status": evidence_status,
+            "window_statistics": {
+                "seconds": seconds,
+                "shares": shares,
+                "counts": counts,
+                "entry_shares": entry_shares,
+                "entry_counts": entry_counts,
+                "reversal_shares": rev_shares,
+                "reversal_counts": rev_counts,
+                "current_action_streak_seconds": round(streak, 6),
+            },
+            "transition_reason": reason,
+            "state_transition": transition,
+            "state_duration": round(state_duration, 6),
+            "uncertainty_duration": round(uncertainty_duration, 6),
+            "reminder_eligibility": (
+                new_state in (LEFT, RIGHT)
+                and evidence_status == "CONFIRMED"
+                and self.uncertainty_started_at is None
+            ),
+            "selected_intent": new_state,
+            "previous_intent": previous,
+        }
+
+
 def load_log(path: str | Path) -> list[dict]:
     """Read a control_step JSONL log using monotonic wall_time."""
     decisions: list[dict] = []
@@ -984,9 +1304,193 @@ def run_self_tests() -> list[str]:
     return passed
 
 
+def _feed_a4(aggregator: StatefulDecisionAggregator, masks: list[int],
+             start: float = 0.0, step: float = 0.1) -> list[dict]:
+    results = []
+    for index, mask in enumerate(masks):
+        results.append(aggregator.update(mask, start + index * step))
+    return results
+
+
+def run_a4_self_tests() -> list[str]:
+    passed: list[str] = []
+
+    initial = StatefulDecisionAggregator()
+    snap = initial.snapshot(0.0)
+    assert snap["confirmed_state"] == STRAIGHT
+    assert snap["evidence_status"] == "INITIALIZING"
+    passed.append("a4_initialization")
+
+    straight = StatefulDecisionAggregator()
+    result = _feed_a4(straight, [1] * 8)[-1]
+    assert result["confirmed_state"] == STRAIGHT
+    assert result["transition_reason"] == "state_persisted"
+    passed.append("a4_continuous_straight")
+
+    entry = StatefulDecisionAggregator()
+    _feed_a4(entry, [1] * 5)
+    results = _feed_a4(entry, [33] * 4, start=0.5)
+    result = results[-1]
+    assert result["confirmed_state"] == LEFT
+    assert any(item["transition_reason"] == "state_entry" for item in results)
+    assert any(item["state_transition"] == "ENTER_TURN" for item in results)
+    passed.append("a4_straight_to_left")
+
+    right_entry = StatefulDecisionAggregator()
+    _feed_a4(right_entry, [1] * 5)
+    results = _feed_a4(right_entry, [17] * 4, start=0.5)
+    result = results[-1]
+    assert result["confirmed_state"] == RIGHT
+    assert any(item["transition_reason"] == "state_entry" for item in results)
+    passed.append("a4_straight_to_right")
+
+    exit_left = StatefulDecisionAggregator()
+    _feed_a4(exit_left, [1] * 5)
+    _feed_a4(exit_left, [33] * 4, start=0.5)
+    results = _feed_a4(exit_left, [1] * 5, start=0.9)
+    result = results[-1]
+    assert result["confirmed_state"] == STRAIGHT
+    assert any(item["transition_reason"] == "exit_to_straight" for item in results)
+    passed.append("a4_left_to_straight")
+
+    exit_right = StatefulDecisionAggregator()
+    _feed_a4(exit_right, [1] * 5)
+    _feed_a4(exit_right, [17] * 4, start=0.5)
+    results = _feed_a4(exit_right, [1] * 5, start=0.9)
+    result = results[-1]
+    assert result["confirmed_state"] == STRAIGHT
+    assert any(item["transition_reason"] == "exit_to_straight" for item in results)
+    passed.append("a4_right_to_straight")
+
+    reverse = StatefulDecisionAggregator()
+    _feed_a4(reverse, [1] * 5)
+    _feed_a4(reverse, [33] * 4, start=0.5)
+    results = _feed_a4(reverse, [17] * 3, start=0.9)
+    result = results[-1]
+    assert result["confirmed_state"] == RIGHT
+    assert any(item["transition_reason"] == "explicit_direction_reversal" for item in results)
+    passed.append("a4_left_to_right")
+
+    reverse_back = StatefulDecisionAggregator()
+    _feed_a4(reverse_back, [1] * 5)
+    _feed_a4(reverse_back, [17] * 4, start=0.5)
+    results = _feed_a4(reverse_back, [33] * 3, start=0.9)
+    result = results[-1]
+    assert result["confirmed_state"] == LEFT
+    assert any(item["transition_reason"] == "explicit_direction_reversal" for item in results)
+    passed.append("a4_right_to_left")
+
+    single_reverse = StatefulDecisionAggregator()
+    _feed_a4(single_reverse, [1] * 5)
+    _feed_a4(single_reverse, [33] * 4, start=0.5)
+    result = single_reverse.update(17, 0.9)
+    assert result["confirmed_state"] == LEFT
+    assert result["transition_reason"] != "explicit_direction_reversal"
+    passed.append("a4_single_reverse_not_confirmed")
+
+    intermittent_cfg = A4Config(entry_threshold=0.45)
+    intermittent = StatefulDecisionAggregator(intermittent_cfg)
+    result = _feed_a4(intermittent, [33, 1, 33, 1, 33])[-1]
+    assert result["confirmed_state"] == LEFT
+    passed.append("a4_intermittent_entry")
+
+    short_straight = StatefulDecisionAggregator()
+    _feed_a4(short_straight, [1] * 5)
+    _feed_a4(short_straight, [33] * 4, start=0.5)
+    result = short_straight.update(1, 0.9)
+    assert result["confirmed_state"] == LEFT
+    passed.append("a4_short_straight_does_not_exit")
+
+    uncertain = StatefulDecisionAggregator()
+    _feed_a4(uncertain, [1] * 5)
+    _feed_a4(uncertain, [33] * 4, start=0.5)
+    results = _feed_a4(uncertain, [999] * 20, start=0.9)
+    result = results[-1]
+    assert result["confirmed_state"] == UNCERTAIN
+    assert any(item["transition_reason"] == "uncertainty_timeout" for item in results)
+    passed.append("a4_uncertainty_timeout")
+
+    recover = StatefulDecisionAggregator()
+    _feed_a4(recover, [1] * 5)
+    _feed_a4(recover, [33] * 4, start=0.5)
+    _feed_a4(recover, [999] * 20, start=0.9)
+    result = _feed_a4(recover, [1] * 5, start=3.0)[-1]
+    assert result["confirmed_state"] == STRAIGHT
+    assert result["transition_reason"] in ("recover_to_straight", "state_persisted")
+    passed.append("a4_recover_from_uncertain")
+
+    timeout = StatefulDecisionAggregator()
+    timeout.update(1, 0.0)
+    snap = timeout.snapshot(1.5)
+    assert snap["evidence_status"] == "INPUT_TIMEOUT"
+    result = timeout.update(33, 1.5)
+    assert result["confirmed_state"] == UNCERTAIN
+    assert result["transition_reason"] == "input_timeout"
+    passed.append("a4_input_timeout")
+
+    snapshot_state = StatefulDecisionAggregator()
+    _feed_a4(snapshot_state, [1] * 5)
+    before_state = snapshot_state.confirmed_state
+    before_timer = snapshot_state.uncertainty_started_at
+    before_window = len(snapshot_state.window)
+    snapshot_state.snapshot(2.0)
+    assert snapshot_state.confirmed_state == before_state
+    assert snapshot_state.uncertainty_started_at == before_timer
+    assert len(snapshot_state.window) == before_window
+    passed.append("a4_snapshot_read_only")
+
+    same_a = StatefulDecisionAggregator(initial_state=STRAIGHT)
+    same_b = StatefulDecisionAggregator(initial_state=LEFT)
+    results_a = _feed_a4(same_a, [1] * 5)
+    results_b = _feed_a4(same_b, [1] * 5)
+    result_a = results_a[-1]
+    result_b = results_b[-1]
+    assert result_a["confirmed_state"] == STRAIGHT
+    assert result_b["confirmed_state"] == STRAIGHT
+    reasons_a = {item["transition_reason"] for item in results_a}
+    reasons_b = {item["transition_reason"] for item in results_b}
+    assert reasons_a != reasons_b
+    passed.append("a4_state_dependent_decision")
+
+    irregular = StatefulDecisionAggregator()
+    irregular.update(1, 0.0)
+    irregular.update(33, 0.05)
+    result = irregular.update(17, 0.40)
+    assert result["confirmed_state"] in INTENTS
+    assert result["window_statistics"]["current_action_streak_seconds"] >= 0
+    passed.append("a4_irregular_intervals")
+
+    boundary = StatefulDecisionAggregator()
+    boundary.update(1, 0.0)
+    boundary.update(1, 0.30)
+    result = boundary.update(33, 0.30)
+    assert result["confirmed_state"] in INTENTS
+    passed.append("a4_duplicate_timestamp")
+
+    ordered = StatefulDecisionAggregator()
+    ordered.update(1, 1.0)
+    try:
+        ordered.update(33, 0.9)
+    except ValueError:
+        passed.append("a4_out_of_order_rejected")
+    else:
+        raise AssertionError("A4 accepted out-of-order timestamp")
+
+    future = StatefulDecisionAggregator()
+    first = future.update(1, 0.2)
+    first_snapshot = dict(first)
+    future.update(33, 0.3)
+    assert first_snapshot["confirmed_state"] == STRAIGHT
+    assert first["confirmed_state"] == STRAIGHT
+    passed.append("a4_no_future_decision_use")
+
+    return passed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--a4-self-test", action="store_true")
     parser.add_argument("--evaluate-log", type=Path)
     parser.add_argument("--algorithm", choices=ALGORITHMS, default="A1")
     parser.add_argument("--window", type=float, default=0.50)
@@ -1006,6 +1510,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         passed = run_self_tests()
         print("SELF_TEST_PASS " + " ".join(passed))
+        return 0
+    if args.a4_self_test:
+        passed = run_a4_self_tests()
+        print("A4_SELF_TEST_PASS " + " ".join(passed))
         return 0
     if args.evaluate_log is not None:
         config = AggregationConfig(
