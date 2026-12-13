@@ -663,14 +663,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--speech-actions", choices=("all", "turns"),
                         default="turns",
                         help="Speak all actions or only left/right turns")
-    parser.add_argument("--tone-mode", action="store_true",
+    parser.add_argument("--tone-mode", dest="tone_mode",
+                        action="store_true", default=True,
                         help="Replace spoken direction words with short stereo tones")
+    parser.add_argument("--no-tone-mode", dest="tone_mode",
+                        action="store_false",
+                        help="Fall back to spoken TTS cues")
     parser.add_argument("--scheduler", choices=("legacy", "p2"), default="p2",
                         help="P2 uses the 1 Hz-minimum non-blocking scheduler")
-    parser.add_argument("--speech-min-interval", type=float, default=1.0)
+    parser.add_argument("--speech-min-interval", type=float, default=0.33)
     parser.add_argument("--speech-phrase-seconds", type=float, default=1.5)
     parser.add_argument("--speech-expiry", type=float, default=1.2)
-    parser.add_argument("--speech-repeat-seconds", type=float, default=0.0,
+    parser.add_argument("--speech-repeat-seconds", type=float, default=0.33,
                         help="Repeat the same direction after this many seconds; 0 disables")
     parser.add_argument("--max-capture-frame-skew", type=int, default=0,
                         help="Allowed emulator frame change across RGB capture; 0 is same-frame")
