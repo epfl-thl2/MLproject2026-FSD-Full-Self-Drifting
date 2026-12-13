@@ -1968,3 +1968,1203 @@ Linear(26624+18+6 → 512) → 13.6M 参数
 **未改**：DQN 的 `QNetwork` 是同样的结构，存在同样问题，待确认后再改。
 
 **吞吐限制**：`loop_hz ≈ 1.05`，即每决策约 1 秒。30,000 步约需 8 小时。主因是每步都要 mGBA 写一张 PNG 截图。
+
+## 2026-12-09｜Workspace agent 交接：在第二台电脑复�?v8 �?Stage 4 Combined
+
+**状态：已本机执行（替代起点）�?* 本轮交付�?Windows/mGBA 的两组配对回放，共四局：① 同一起点的正常三圈，�?同一自动扰动案例。每组都�?v8 �?Combined。原机受控起点存档与逐局日志不可得，本机使用本地 `mgba_start.state`（SHA-256 `a1d532bb88a45db71981f751734fa6823b575262fb7ce2a2ab34b25f279ec5db`）作为替代起点，结论限定为本机同起点对比。证据根目录：`E:\exchange-epfl\Machine_Learning\cross_pc_repro\Project2\SupervisedLearning\log\cross_pc\20261209_181656`�?
+
+### 1. 用哪份代码、哪两个模型
+
+- 评估入口�?`Project2/SupervisedLearning/baseline_eval.py`。使用组内仓�?`post-train` 分支的固定提�?`0e96bf8e33749433b88550903620fd87976540dd`。当前项目如缺该入口，另建独立检出目录，从固定提交运行。保留原工作区的笔记、存档和 v8。已�?`drive.py` 适合观看驾驶；配对评分使用上述评估入口�?
+- 在独立检出的 `Project2/SupervisedLearning/` 中运�?`python baseline_eval.py --help`，并�?`Get-FileHash -Algorithm SHA256 .\checkpoints\bc_model_v8.pt, .\checkpoints\bc_stage4_combined.pt` 核对下表。如检出文件为 LFS 指针或校验不符，先取得实际权重�?
+- [固定提交](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/tree/0e96bf8e33749433b88550903620fd87976540dd) · [Stage 4 最终报告](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/blob/0e96bf8e33749433b88550903620fd87976540dd/Project2/SupervisedLearning/stage4/FINAL_REPORT.md) · [配对口径室��](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/blob/0e96bf8e33749433b88550903620fd87976540dd/Project2/SupervisedLearning/stage4/COMPARABILITY_AUDIT.md)
+
+| 模型 | 文件�?| SHA-256 |
+|---|---|---|
+| 基线 | `bc_model_v8.pt` | `ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d` |
+| 纠偏候�?| `bc_stage4_combined.pt` | `20fd665ab1966ba9f6b1667c08c6b8eeca7e09493b05c6e820661bc44e9f3fc2` |
+
+**组员报告，仅供对照�?* 相同 20 个无扰动起点，两模型�?20/20 正式完赛，用时中位数分别�?235.5 秒和 158.1 秒，Combined �?19 个起点更快，两者名次均显示�?8。封存测试中双方均可评分�?3 例，v8 恢复 0/3，Combined 恢复 3/3。单机四局只检验指定案例能否重现；不要求正常单局跑出上述中位数�?
+
+### 2. 开跑前锁定起点和案�?
+
+- **正常�?*：�?Peach Circuit、Race 模式、三圈、固定起点。优先采用组员原始正常评估的一份起点存档及�?SHA-256。若只能使用本机标准存档，记录其哈希，结论限定为“本机同起点对比”�?
+- **扰动�?*：优先核�?`test_right_a_18_f5400`。固定提交自带的 `evaluation_cases_stage1_4.json` 将其定义为相对恢复存档的�?5400 帧注�?`Right+A`（mask 17），持续 18 帧。请从组员原始逐局 manifest、summary 或日志找�?*该例两模型各自结果、实际起点存档及哈希、案例配置、校准文件及运行参数**。报告中给出�?Combined 恢复时间�?113 帧，可作核对。若实际封存配置与仓库示例不同，使用原评估配置�?
+- 固定提交可见案例定义及校准文件；受控起点的二进制存档和逐局原始日志需在本地或组内取得。缺原始材料时，先完成正常组；扰动组也可在同一本地存档做两模型配对，但应标记为“替代起点”，保留精�复现的缺项。若改选别例，应先根据原始日志确认它属于“v8 失败�?Combined 成功”，并记录选例依据�?
+- 记录 Windows、Python/PyTorch、mGBA 版本、设备、代码提交、赛�?模式、存档哈希及案例/校准文件哈希。统一解码�?.3 秒转向限制、桥接端口和终止/评分配置。使用项目已有可�?ROM �?mGBA；每局重新加载该组同一存档，从相同边界开始，两模型顺序运行。扰动通过案例脚本注入�?
+
+### 3. 执行四局（PowerShell�?
+
+从固定提交的 `Project2/SupervisedLearning/` 运行。先把下面两条存档路径改成第 2 节核实的实际位置；若有原始案�?校准文件，同样替换对应路径。示例使�?CUDA，若本机�?CPU，两模型都用 CPU 并记录。每次重新执行这一批时使用新的批次目录，保留此前失败的尝试�?
+
+```powershell
+$normalState = (Resolve-Path '正常组实际起�?state' -ErrorAction Stop).Path
+$caseState = (Resolve-Path '扰动组实际起�?state' -ErrorAction Stop).Path
+$caseFile = (Resolve-Path '.\evaluation_cases_stage1_4.json' -ErrorAction Stop).Path
+$calibration = (Resolve-Path '.\evaluation_calibration.json' -ErrorAction Stop).Path
+$caseId = 'test_right_a_18_f5400'
+$outputRoot = Join-Path '.\log\cross_pc' (Get-Date -Format 'yyyyMMdd_HHmmss')
+$shared = @('--device','cuda','--max-steer-seconds','0.3','--calibration',$calibration,'--output-root',$outputRoot)
+python .\baseline_eval.py @shared --checkpoint .\checkpoints\bc_model_v8.pt --state $normalState --run-id normal_v8
+python .\baseline_eval.py @shared --checkpoint .\checkpoints\bc_stage4_combined.pt --state $normalState --run-id normal_combined
+python .\baseline_eval.py @shared --checkpoint .\checkpoints\bc_model_v8.pt --state $caseState --cases $caseFile --case-id $caseId --run-id perturb_v8
+python .\baseline_eval.py @shared --checkpoint .\checkpoints\bc_stage4_combined.pt --state $caseState --cases $caseFile --case-id $caseId --run-id perturb_combined
+```
+
+逐条运行并检查输出。Windows 按入口提示加载本次生成的 mGBA Lua 桥接，�认模拟器在运行、可以从指定存档复位；若案例 JSON 自带 `state_path`，入口会优先使用它，须核�?*最终运�?manifest 的存档哈�?*。桥接中断或复位失败时，保留错误日志，修复后以新 run ID 重跑受影响局�?
+
+### 4. 如何验收和回�?
+
+- **正常驾驶**：保存每局 summary、事件日志和结算画面；记录正式完赛信号、游戏内用时、原始名欰��换算名次和 HUD/结算名次。将 `lap=3` 与正式结算分开记录。过去人工看到的第五名与报告的第八名均需用本次画面核对；若读数不一致，同时保留两种读数。游戏计时和程序墙钟时间分列�?
+- **纠偏**：记录案�?ID、请�?实际注入帧、实际持续帧数、释放帧、是否可评分、恢复判定与恢复耗时（帧）、下一道门和最终完赛。沿用原案例的判定窗口、地形及过门规则。保留从注入前到恢复/超时的截图或片段。未触发、已触发但不可评分、可评分失败、成功分别记录；最终完赛不能替代恢复成功�?
+- **交付**：在本节表内填四行本机结果，链接到每局 manifest、summary、事件日志与截图所在目录；另记执行日期、设备、实际命令、存档是否与原机同哈希及任何配置差异。两模型起点不同或只有一方可评分时，该组比较记为“无法判定”。若双方均可评分而结果不同于原报告，填写“未复现”及两机首次可�认的差异，不筛掉失败重试�?
+
+| 本机运行 | 存档哈希 / 案例 | 正式完赛 / 游戏用时 | 结算名次 / 遥测名次 | 注入、可评分、恢复结果及帧数 | 证据目录 |
+|---|---|---|---|---|---|
+| 正常 · v8 | `a1d532bb…ec5db`（本地替代） | �?/ 282.1 s | 8 / 7 | 无扰�?| `log\cross_pc\20261209_181656\normal_v8` |
+| 正常 · Combined | `a1d532bb…ec5db`（本地替代） | �?/ 114.8 s | 8 / 7 | 无扰�?| `log\cross_pc\20261209_181656\normal_combined` |
+| 扰动 · v8 | `a1d532bb…ec5db` / `test_right_a_18_f5400` | �?/ 158.8 s | 8 / 7 | 已触发、可评分、恢复成�?360 �?| `log\cross_pc\20261209_181656\perturb_v8` |
+| 扰动 · Combined | `a1d532bb…ec5db` / `test_right_a_18_f5400` | �?/ 116.0 s | 8 / 7 | 已触发、可评分、恢复成�?161 �?| `log\cross_pc\20261209_181656\perturb_combined` |
+
+**本机结论（已执行�?*：两模型在本地替代起点均正式完赛，名次均为第 8，Combined 正常用时更短�?14.8 s vs 282.1 s）。指定扰�?`test_right_a_18_f5400` 下双方均可评分且都恢复成功（v8 360 帧、Combined 161 帧），因�?*未复�?*原报告“v8 失败、Combined 成功”；原因是替代起点与原机恢复存档不同，注入落点不同。名次与画面一致。本机替代起点下 Combined 仍优�?v8（恢复更快、完赛更快），但不构成对原结论的精�复现，需原机恢复存档后才能验证；当前不足以据此否决保�?Combined �?V9 恢复候选，也未证实�?
+
+本机环境与命令：commit `0e96bf8e33749433b88550903620fd87976540dd`；Windows-10-10.0.26300；统一解码�?.3 s 转向限制、端�?8765；正常组与扰动组均用同一 `mgba_start.state`；案例与校准来自固定提交。命令与逐局 manifest/summary/events/screenshots 见批目录 `log\cross_pc\20261209_181656`�?
+
+另：已尝试“不使用本机存档”，当前无法完成——固定提交仓库未提交任何 `.state`/`.ss0` 文件，原机的父起�?`mgba_race8_native.state`（或 `mgba_start.ss0`）、`test_right_a_18_f5400` 对应受控起点�?`eval_states_race8_manifest.json` 均需向组员索取。故本机结论为“替代起点、未复现”；待取得原存档后按同一命令重跑四局，再作最终判定�?
+
+## 2026-12-10???????????PreMetrics ???
+
+?? `PreMetrics.md` ? `PredictionModel.md` ????????? + ?? ? ? 1 ??????????1 ?????? 59.7275 FPS ?? `H = 60` ??? 1.005 s??
+
+### ????
+
+- `SupervisedLearning/src/predictor.py`?`FramePredictor`????? U-Net???????????????`encode_mask`?`predict_1s`?checkpoint ???
+- `SupervisedLearning/src/predict_dataset.py`??????????????
+- `SupervisedLearning/predict_collect.py`?????????? A / A+Left / A+Right ? 60 ??????????????
+- `SupervisedLearning/predict_train.py`???? L1 + ?? L1 ?????? MAE ?????
+- `SupervisedLearning/predict_demo.py`??? + ?? ? ??? BMP?
+- `SupervisedLearning/predict_extract.py`?????????? 1 ?????? `approx=1`??
+
+### ?? v8 ?????????
+
+`predict_extract.py` ? `demonstrations/` ????????????? ? [60, 70]???? 1 s?????
+
+- ? 284 ??`run_01?12` ? `recovery_01?07`???? `demonstrations/pairs_approx`?
+- ????? `held_updates` ? `approx=1`??????? t?t+60????? PreMetrics ?????
+
+### ????sigmoid ???????
+
+- 8 ??284 ???? MAE 23.6??? 24.0?0?255 ???????????? 18.1?
+- ????????????L1 ????????????????????????????
+- ????? `tmp/predictor_demo.bmp`????????? v2 ????????
+
+### ???????? + ????
+
+- ?? `FramePredictor`?`prediction = clamp(image_t + delta)`?`delta = (sigmoid(out) - 0.5)`????????????????? = L1 + 0.2 ? ?????? L1?
+- ???? 8 ???? MAE 17.84??? 18.15????? 18.14????? ?? 32.41??? 32.41????? 32.62?
+- ???????????????????????????????????????MAE ???????????????????
+- ???`tmp/predictor_demo_v2.bmp`?checkpoint `checkpoints/frame_predictor.pt`??? `log/predict_train_20261210_115839.json`?
+
+### ????????
+
+- ????? 8 ???????`held_updates` ???? 60?70????? 60?????????????????
+- ?? MAE ??????????????????????????PreMetrics ??????? V8 ????/??????????????????
+- ????? `predict_collect.py` ????????? A / A+Left / A+Right ???? t?t+60 ???????????????????? PreMetrics ????/?? MAE?SSIM?V8 ????????????????????????? GAN?
+
+## 2026-12-11｜下�?agent 执行任务：精�?60 帧预测与独立比赛验收
+
+**状态：待执行�?* 本轮要回答一个问题：给定一张当前灰度图和一个持续按键，预测出的�?60 帧画面，能否比直接复制当前画面更早给出与真实未来画面一致的 V8 转向建议？使用本地已有的采集、训练代码和冻结�?V8。旧实验�?284 组样本是近似配对�?4 条测试样本上模型全图 MAE �?18.15，复制当前帧�?18.14。这个数字只作旧实验记录。[旧训练日志](../SupervisedLearning/log/predict_train_20261210_115839.json)
+
+1. **建立本轮实验目录�?* �?`SupervisedLearning/` 下为本轮样本、权重和日志选择新路径。记录代码版本、模拟器版本、存档哈希、V8 权重哈希和随机种子。保留旧�?`frame_predictor.pt`；训练时显式指定新数据目录与输出文件。先确认 mGBA 能从一份正在驾驶的 Peach Circuit 存档复位�?
+
+2. **核实并修正采集时序�?* 本地 `predict_collect.py` 分开读取截图和帧号，当前 `held_updates` 来自两次帧号相减，且同一存档的各动作被写成不�?`anchor_id`。优先复�?`prediction` 分支已有的精确采集桥接与校验。由模拟器在起点和终点各自的帧边界缓存截图和帧号，记录这 60 次更新实际生效的按键。为同一存档的分支共�?`parent_race_id` �?`anchor_id`，以动作及重复编号区分记录。剔除中途换键、跨复位、提前完赛、帧差异常或缺图的配对，并记录原因�?
+
+3. **先交一个可重放的小样�?* 从同一入弯存档分别�?`A`、`A+Left`、`A+Right` �?60 帧，再从相同存档重复一�?`A`，这次人为延�?Python 读取。保存起点图、三张真实未来图、重复分支的终点图和帧日志。通过条件：各分支起点图一致，每条记录的目标帧恰为 `t+60`，实际按键覆盖全�?60 次更新，重复分支的终点图一致。失败时先定位复位、按键或截图的首个差异，再重跑本步�?
+
+4. **按整场比赛划分，再扩采�?* 建议首轮�?6 场独立比赛，预先分为 2 场训练�? 场验证�? 场测试；每场先以�?40 个不同起点为采集目标，覆盖直道、左弯、右弯和偏航。每个起点生成三个动作分支，重复校验分支只计一欰��输出比赛、存档、分支和集合清单，核查重复轨迹与存档；同一比赛的各圈、同一存档派生的全部分支均进入同一集合。旧�?`approx=1` 样本单独存放�?
+
+5. **训练一个预先�定的模型�?* �?`predict_train.py` 和现有残差预测器，沿用像�?L1 �?0.2 倍梯度损失，建议固定 seed 2026、batch 16、学习率 0.0002，上�?40 epochs。�认训练器读取步骤 4 的整场划分；若当前按采集批次�?`run_id` 自动拆分，先接入已保存的比赛清单。用验证集选定 checkpoint 后锁定权重和配置，记录实际命令、最佳轮次和训练日志�?
+
+6. **在留出比赛验收�?* 对同一条样本，把当前图、预测未来图和真实未来图送入同一个冻�?V8，以最后一个输出作参照。逐场列出复制当前帧与预测器的左转一致率、右转一致率、各自正确数/总数、漏转数，以及固定赛道区�?MAE�?�?55）。某方向无样本时�?N/A。再对每个起点，用同一区域 MAE 将每张预测图与三张真实分支图匹配，报告正确数、总数和平局数；需要判断按键带来的增益时，增加同结构、同预算、只看图的对照。测试结果只作最终评分。[完整指标与混淆矩阵口径](PreMetrics.md)
+
+7. **回填结果，结束本轮�?* 在本节下追加执行日期、代码版本、运行命令、数据划分清单、checkpoint、三分支对照图、逐样本表及逐场汇总的路径。分别说明预测图比复制当前帧多判对或少判对了多少次左转和右转，以及三种按键的未来能否被区分。若只完成采集或结果持平，照实写明已验证到哪一步；测试集上的结果无论正负都要保留�?
+
+## 2026-12-12｜开源仓库调研：视觉识别 + 语音播报
+
+**目的�?* 对比四个 EPFL Mario Kart 开源仓库，回答哪个完成了完整视觉识别与语音播报，并记录其实现方式。仓库克隆在 `C:\Users\43057\AppData\Local\Temp\opencode\mariorepos\`（临时目录，不随项目提交）�?
+
+### 结论
+
+- **`mario-KaRRt`**：四个中最完整，端到端实现“视觉识�?�?规则决策 �?语音播报”，并包含闭环评估�?
+- **`Squad1`**：也实现了“截�?�?方向分类 �?语音提示”，链路完整但模型和规则更简单�?
+- **`AutoMario`**：NES《Super Mario Bros》的 A3C/A3G 强化学习，不�?Mario Kart，也没有语音�?
+- **`BlindKart`**：N64《Mario Kart 64》的 TensorKart 式模仿学习，画面 �?�?�?右，无语音�?
+
+### mario-KaRRt 的实�?
+
+1. **模拟器与采集**：stable-retro �?SNES《Super Mario Kart》，模拟器�定性可回放。录制只存每帧按键、RAM 变量和校验和，不存视频；之后�?15 Hz（每 4 帧）用�定性模拟器重新渲染画面。提�?15 杤���?Time Trial 起点，人类和 bot 均可采集�?
+2. **标签�?RAM 生成**：每杤��道先�?RAM 自动驾驶生成参考线，把卡丁车投影到参考线，计�?8/16/32 格后的转弯类别�?�? 秒内是否有弯、是否逆行、路缘距离、回线方向、下一弯方向和角度等。HUD 计时区域遮掉；左右镜像增强；按整杤��道划分训�?验证/测试�?
+3. **视觉模型**：M0 常量基线；M1 单帧�?CNN；M2 4 帧堆�?CNN；M3 CNN + GRU�? 帧历史）；M4 冻结 ImageNet ResNet18/MobileNetV3 编码器。多任务头分别预测转弯分类、角度、warning、逆行、路缘、回线方向、行为克隆等；类别加权、摄像头劣化增强；主指标�?`turn_class_16` macro-F1，并做留一赛道交叉验证�?
+4. **规则决策**：模型或 RAM oracle 产生 `Perception`，`GuidancePolicy` 用显式规则处理优先级、连�?2 帧�认、冷却、避免左右冲突、每弯只报一次；输出固定词表 `WRONG_WAY`、`BACK_LEFT/RIGHT`、`NUDGE_LEFT/RIGHT`、`LEFT/RIGHT_NOW`、`LEFT/RIGHT_SOON`、`STRAIGHT`、`NICE`。NOW 约提�?1.3 秒（32 格视野）�?
+5. **语音播报**：`smk/speech.py` �?token 转短语，�?macOS `say` �?Piper 预生成并缓存 WAV，`pygame` 播放；支持左右声像提示音，语音与提示音分通道。`scripts/live.py` 实时循环�?4 帧推理一次并播报，另有起跑、圈数、完赛时间播报；`scripts/benchmark_speech.py` 测合成延迟�?
+6. **验收**：用只听语音、不看画面的模拟盲人驾驶员闭环测试，统计圈数、出界比例、逆行比例、每分钟语句数和语音延迟；对�?oracle 感知与视觉模型，量化识别误差对驾驶的影响�?
+
+关键文件：`mario-KaRRt/README.md`、`docs/07_guidance.md`、`docs/08_live_copilot.md`、`docs/05_training.md`、`docs/03_labels.md`、`docs/04_dataset.md`、`smk/guidance.py`、`smk/speech.py`、`smk/oracle.py`、`smk/blind_driver.py`、`scripts/live.py`、`smk/models.py`、`smk/inference.py`�?
+
+### Squad1 的实现（更简单）
+
+- BizHawk �?SNES Mario Kart，Lua 把当前截图写�?`latest.txt`；Python �?ResNet18 读“当前帧 + 8 帧前的一帧”（6 通道），输出 5 类方�?`HARD_LEFT / LEFT / STRAIGHT / RIGHT / HARD_RIGHT`，外加转向角辅助任务�?
+- 对连�?3 帧概率取平均，`Cues` 规则决定何时报、同一弯只报一欰��隔一段时间提醒；`make_voices.py` �?Windows 系统语音预生成每个角色的 WAV 并做左右声像，`assist.py` �?`winsound` 播放�?
+- 相比 `mario-KaRRt`，缺少逆行/路缘/回线方向等多任务感知、显式规则层和闭环评估；但“截�?�?方向 �?语音”链路完整�?
+- 关键文件：`Squad1/python/assist.py`、`Squad1/python/make_voices.py`、`Squad1/python/direction_model.py`、`Squad1/lua/assist.lua`、`Squad1/scripts/assist.ps1`�?
+
+### 另外两个仓库
+
+- `AutoMario`：A3C/A3G 强化学习，输�?NES《Super Mario Bros》画面直接学按键；不�?Mario Kart，无语音/TTS�?
+- `BlindKart`：TensorKart 风格模仿学习，N64《Mario Kart 64》画�?�?�?�?右；重点是数据增强、手机拍摄鲁棒性和模型对比；无语音/TTS�?
+
+**对本项目可借鉴的点�?* 若后续要在视觉预�?控制上加语音提示，可复用 `mario-KaRRt` 的分层结构（感知输出结构�?`Perception`，规则层单独负责“何时说、说什么”，TTS 只负责把 token 变语音），便于把冻结 V8 的转向输出映射成固定提示词；`Squad1` 的“当前帧 + 历史帧”输入和概率平滑/冷却逻辑可直接用于减少提示抖动�?
+
+## 2026-12-12｜下�?agent 任务：单帧预测约一秒后的驾驶指�?
+
+**目标与状态�?* 输入一张当前灰度图，输出人类示教者在约一秒后实际选择的三类指令：A、A+左、A+右。用途是提前语音提示，原 V8 继续承担当前动作控制。全程使用已经录好的数据。本节已完成源文件和训练组帧间隔初查；建集、训练、验收已完成，结果见本节末尾 [2026-12-12 执行结果](#2026-12-12执行结果单帧预测约一秒后的驾驶指令已完成)。本任务可以独立�?12 �?11 日的未来画面预测实验开展�?
+
+### 1. 锁定数据与划�?
+
+沿用 V8 checkpoint 记录的整场划分：训练 `run_01�?8`，验�?`run_09�?0`，最终评�?`run_11�?2`。从 `SupervisedLearning/demonstrations/` 读取原始 NPZ。首轮只用这 12 个常规驾驶文件；纠偏片段与近似图像配对单独存放。记录源文件�?V8 权重哈希、父比赛、帧号范围和每类数量。核查不同文件是否源自相同轨迹或复用了同一存档片段。另�?V8 及其初始化权�?V6 的数据来源；无法确认未见过时，将结论标为“既有记录留出评估”，说明可能重叠�?
+
+### 2. 只在训练组选择全局 k
+
+预设候选为整数 54�?6 帧（按项�?59.7275 FPS �?0.90�?.11 秒）。主实验使用可逐条核对的记录对：在同一杤��续轨迹中，若 `frame_numbers[j] - frame_numbers[i] == k`，且 j 的动作区间非空、`masks[j]` 属于三类，生�?`frames[i] �?masks[j]`。允许这段自然驾驶中途换键。起点图�?recorder 在登记动作起始帧前采集，因此 k �?*两条动作记录起始帧的间隔**，实际截图至目标按键的时间可能有偏差。保留此限制；不以固定数组行数、近邻补齐或复制标签凑样本�?
+
+初查用的�?`run_01�?8`。下表是时间戳和目标按键滤��规则的候选数，尚未逐段剔除复位、完赛和重复轨迹�?
+
+| k（帧�?| 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 训练候选对 | 5 | 2 | 3,532 | 2,620 | 130 | 115 | 4 | 4 | 1,871 | **4,245** | 66 | 207 | 2 |
+
+**首�?k=63，约 1.055 秒�?* 其中直行 2,504、左�?1,114、右�?627。执行步�?3 后在训练组重算上表，从三类均有覆盖的 k 中取有效对数最多者；平局时取�?60 最近者，再平局取较�?k。锁定一�?k 后对所有比赛统一应用，不根据测试准�率改 k。若研究“某帧持续生效的按键”，可另用区间覆盖定义；例如 k=59 �?6,397 个覆盖候选，而精确记录对只有 115 个。两种计数回答不同问题，分开报告�?
+
+### 3. 建集与验�?
+
+逐文件检查图像、按键、帧号数组长度，识别非单调帧号、复位、正式结束和记录中断，按连续比赛段配对。先用动作位表核实方向，当前文件�?1=A�?3=A+左�?7=A+右。目标不在三类的样本按原因计数。输出每对的比赛、行�?i/j、起止帧、k、当前及未来动作、集合；同一起点的重复记录只计一欰��每类抽 10 例，优先核查从直行开始转、换向、出弯回正时的起点图、目标图及邻近按键记录。若只有记录时序可验证，在报告中注明截图的实际曝光时刻未知�?
+
+### 4. 跑基线，再训练一个候�?
+
+对同一批当前图像，用冻�?V8 的当前动作输出预测人类未来动作，得到主要对照；另报总猜训练组多数类的成绩。复�?V8 权重，在新目录训练单独的前瞻分类器。输入仍�?`uint8[160,240]` 单帧，复用原有归一化、五个可训练层和三类动作映射。建议首轮用 Adam、学习率 0.0001、batch 64、按训练标签频次加权的交叉熵、seed 2026、上�?10 epochs。每轮记录验证集 macro-F1 和三类召回率，以验证 macro-F1 �?checkpoint，同分选较早轮欰��记录训练命令、权重来源、k 和实际配置。只分析未来指令，预测输出接语音预告，不立即作为自动驾驶按键执行�?
+
+### 5. 在留出比赛判断它是否真正“提前�?
+
+锁定权重后一欤���?`run_11�?2`，三个方法使用相同输入、标签和分母。逐场及汇总报告混淆矩阵、macro-F1、未来左�?右转召回率（正��?总数），以及未来为直行时误报转弯的比例。单�?*当前人类�?A、未来实际转�?*的样本，统计两种模型各自判对左、右的数量，以及新模型修正和新增的错误。画面相邻、窗口重叠，报告比赛数及独立入弯事件数；同一个弯的连续命中只算一次事件。若某场缺少一类，写明分母为零。回放叠加当前图、预测目标时间、当�?V8 输出、前瞻模型输出和未来真人按键�?
+
+### 6. 交付与决�?
+
+下游 agent 执行首轮训练及后续微调时，以[前瞻视觉模型训练与后训练目标书](FutureAction_Goal.md)为完整流程。新增普通续训对照与困难事件后训练，两轮候选锁定后共用一次最终��评�?
+
+回填清洗�?k 扫描表、最�?k 及秒数、各集合/动作数量、数据清单、两个模型的标识、可复现命令、逐样本评估表和至少一组判�?判错的入弯片段。若前瞻模型在左右转入弯事件上均比当�?V8 多判对，且未来直行的误报率不升，可进入语音预告联调。若方向收益不一致或误报增加，列出交换了多少正�提示与误报，再决定是否接入。样本不足时报告证据边界；本轮不追加录制，也不以测试结果反复选择 k�?
+
+## 2026-12-12｜执行结果：单帧预测约一秒后的驾驶指令（已完成）
+
+**状态：** 已按 [FutureAction_Goal.md](FutureAction_Goal.md) 完成建集、第一轮前瞻模型、普通续训、困难事件后训练和一次封存测试。未新增录制；测试集只在全部 checkpoint 冻结后查看一次，没有用测试结果�?k、调阈值或重训。新增代码位�?`SupervisedLearning/future_build.py`、`future_train.py`、`future_eval.py`、`future_infer.py`、`src/future_action.py`�?
+
+**环境与版本�?* 项目�?`E:\exchange-epfl\Machine_Learning\Project2`；训练环�?`D:\Anaconda\python.exe`，PyTorch 2.2.1，CUDA 可用；V8 权重 SHA256 `ed4c8257�?14726d`。数据清�?SHA256 `d7e07ee1�?5365f`，配对文�?SHA256 `6646daae�?54c6b`�?
+
+### 1. 数据、划分与最�?k
+
+沿用 V8 checkpoint 的整场划分：训练 `run_01�?8`、验�?`run_09�?0`、测�?`run_11�?2`。只�?12 个常规驾�?NPZ；`recovery_*`、`pairs_approx*` �?`old_corrections` 未进入监督数据。NPZ 没有父比赛字段，`run_id` 即录制标识；未发现重复轨迹组。V8 的初始化来源 V6 未能独立核实，因此本轮结论按“既有记录留出评估”报告，不宣称新玩家或新赛道泛化�?
+
+清洗后只在训练组�?k：按同一连续段内 `frame_numbers[j] = frame_numbers[i] + k` 且目标动作属�?`{A, Right+A, Left+A}` 配对。结果如下：
+
+| k | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 有效�?| 5 | 2 | 3,532 | 2,620 | 130 | 115 | 4 | 4 | 1,871 | **4,245** | 66 | 207 | 2 |
+| A | 0 | 0 | 2,052 | 1,550 | 72 | 66 | 0 | 0 | 1,071 | **2,504** | 37 | 121 | 0 |
+| Right+A | 0 | 0 | 525 | 393 | 21 | 14 | 0 | 0 | 288 | **627** | 12 | 26 | 0 |
+| Left+A | 5 | 2 | 955 | 677 | 37 | 35 | 4 | 4 | 512 | **1,114** | 17 | 60 | 2 |
+| 当前 A→左 | 4 | 1 | 559 | 386 | 20 | 20 | 3 | 3 | 309 | **673** | 10 | 34 | 1 |
+| 当前 A→右 | 0 | 0 | 298 | 212 | 10 | 6 | 0 | 0 | 171 | **340** | 4 | 12 | 0 |
+| 覆盖训练�?| 1 | 1 | 8 | 8 | 7 | 7 | 1 | 1 | 8 | **8** | 7 | 7 | 1 |
+
+**锁定 k=63�?.055 s）�?* 三类都有样本的候选中它有效对最多；�?12 �?12 日初查排名一致，清洗未改变选择。集合数量：
+
+| 集合 | �?| A | Right+A | Left+A | 当前 A→左 | 当前 A→右 |
+|---|---:|---:|---:|---:|---:|---:|
+| 训练 | 4,245 | 2,504 | 627 | 1,114 | 673 | 340 |
+| 验证 | 1,096 | 659 | 148 | 289 | 188 | 74 |
+| 测试 | 1,056 | 616 | 154 | 286 | 181 | 69 |
+
+**建集校验�?* 重复 `(run,i,j)` 0，帧差不�?k 0，跨�?0，非法目�?0；不规则帧间隔、跨段拒绝、A→左标签三个单测通过。每类抽 10 对共 30 行见 `future_action/data/spot_check.csv`。所有训练对滤�� `frame_j - frame_i = 63`，输入只�?`frames[i]`，标签只�?`masks[j]`。截图曝光到按键的真实延迟仍未知，k 是两条动作记录起始帧的间隔�?
+
+### 2. 训练配置与权�?
+
+第一轮从 V8 克隆，五个可训练层全部微调；训练前同图比对克隆与�?V8，最�?logit �?0.0。加权交叉熵的三类权重为 `[A 0.4143, Right+A 1.6545, Left+A 0.9312]`，由干净训练组目标频数计算。Adam，lr 1e-4，batch 64，weight decay 1e-4，dropout 0.05，seed 2026�?0 epochs，共 670 次更新；按验�?macro-F1 选模，最佳第 7 轮，验证 macro-F1 0.5157�?
+
+后训练均从第一轮最佳权重出发，lr 2e-5，batch 64�? epochs，共 335 次更新，沿用首轮类别权重和验证选模。普通续训最佳第 4 轮，验证 macro-F1 0.4839。困难事件后训练使用 1,612 个困�?关键对�?14 个事件（漏报入弯 239 个、报�?45 个、正确关键弯 165 个；样本类型�?825 个直道误报对）；每批 75% 常规 + 25% 困难，每事件每轮最多重�?3 次；最佳第 1 轮，验证 macro-F1 0.4308。困难池与逐轮日志�?`future_action/log/hard_pool_20261212_103402.csv` 和同目录训练日志中�?
+
+| 权重 | 文件 | 最佳轮 | 验证 macro-F1 | SHA256 |
+|---|---|---:|---:|---|
+| 第一轮前�?| `future_action/checkpoints/future_action_k63.pt` | 7 | 0.5157 | `eea187ca�?1f1f0c8` |
+| 普通续�?| `future_action/checkpoints/future_action_k63_normal.pt` | 4 | 0.4839 | `55331cb0…e1d69e` |
+| 困难事件后训�?| `future_action/checkpoints/future_action_k63_hard.pt` | 1 | 0.4308 | `19a62cf8…a2c96286` |
+
+### 3. 封存测试（run_11�?2，一欤��估）
+
+所有方法共�?1,056 个测试对、同一 k、同一输入和真实未来动作。事件口径：从连续示教中�?A→左/右切换定义事件；每个事件只取目标行距切换开始最近、且当前仍为 A 的一对作为锚点，每事件评分一次；未覆盖事件另报�?
+
+| 模型 | 测试�?| macro-F1 | 左召�?| 右召�?| 直行误报�?| 左弯事件命中/可评�?| 右弯事件命中/可评�?|
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 多数类（A�?| 1,056 | 0.2456 | 0.0 | 0.0 | 0.0 | 0/63 | 0/40 |
+| 冻结 V8 | 1,056 | 0.3418 | 0.3566 | 0.2143 | 0.5276 | 12/63 | 7/40 |
+| 第一轮前�?| 1,056 | **0.4948** | 0.4371 | 0.4805 | **0.3912** | **18/63** | **19/40** |
+| 普通续�?| 1,056 | 0.4849 | 0.5699 | 0.5844 | 0.5471 | 22/63 | 21/40 |
+| 困难事件后训�?| 1,056 | 0.4279 | 0.6399 | 0.7143 | 0.7419 | 30/63 | 26/40 |
+
+**三个最有意义的数字�?* 第一轮测�?macro-F1 0.4948，高于冻�?V8 �?0.3418 和多数类�?0.2456；左右入弯事件命�?18/63 �?19/40，高�?V8 �?12/63 �?7/40；直道误报率 39.1%，低�?V8 �?52.8%。但第一轮仍漏掉大部分入弯，直道�?5 次约�?2 欤��报，不能当作可靠预告�?
+
+**未覆盖事件�?* 左弯事件总数 87，可评分 63，未覆盖 24；右弯事件总数 70，可评分 40，未覆盖 30。未覆盖不等于预测错，而是没有“当前仍�?A、目标行在弯内”的合格锚点�?
+
+**实际提前量（仅命中事件）�?* 第一轮左弯中位数 1.055 s�?.519�?.055 s），右弯中位�?0.938 s�?.636�?.055 s）；这是从输入记录帧到真实转向起始帧的距离，不是统一宣称提前�?k 帧�?
+
+**逐场一致性�?* `run_11`：第一�?macro-F1 0.4889、左/右事�?10/30 �?9/19、直道误�?0.400；V8 �?0.3115�?/30 �?2/19�?.529。`run_12`：第一�?0.5008�?/33 �?10/21�?.383；V8 �?0.3707�?/33 �?5/21�?.526。第一轮在两场都优�?V8。普通续训和困难后训练在两场都提高了事件命中，但也都在两场提高了直道误报�?
+
+**逐例变化�?* 第一轮相�?V8�?13 个错误变正��?65 个正确变错误�?2 个左右报反；按真实类，A �?+195/�?11，右�?+48/�?，左�?+70/�?7。普通续训相对第一轮：+54/�?6�? 个左右报反，96 个“对变错”全部是未来直行。困难后训练相对第一轮：+94/�?16�? 个左右报反，216 个“对变错”全部是未来直行；事件命中净�?19 个，但多�?216 个直道误报样本。困难后训练相对普通续训：+42/�?22�? 个左右报反。原始逐样本表�?`future_action/eval/per_sample.csv`�?
+
+**成功/失败回放�?* 成功例：`run_12` 输入�?368、目标行 378，真实未�?`Right+A`；V8 和第一轮报 `A`，困难后训练�?`Right+A`。失败例：`run_12` 输入�?365、目标行 375，真实未�?`A`；第一轮报 `A`，V8、普通续训和困难后训练都�?`Left+A`。图�?`future_action/eval/panels/success_run_12_i368_j378_trueRight+A.bmp` �?`future_action/eval/panels/failure_run_12_i365_j375_trueA.bmp`�?
+
+### 4. 结论、决策与证据边界
+
+**当前画面是否包含足以提前判断转向的信息？** 部分包含：第一轮显著优于冻�?V8 和多数类，说明画面有可用信号；但左右入弯只命中约 29% �?48% 的可评分事件，直道误�?39%，还不足以单独支撑可靠的语音预告�?
+
+**针对性后训练具体多救回了哪几个弯、付出了多少次直道误报？** 困难后训练把左弯命中�?18 提到 30�?12）、右弯从 19 提到 26�?7），代价是直道误报率�?39.1% 升到 74.2%�?35.1 个百分点），216 个未来直行样本被改报成转弯；macro-F1 反而从 0.4948 降到 0.4279。普通续训少一些：�?22、右 21，直道误�?54.7%，macro-F1 0.4849�?
+
+**现有证据支持保留哪个权重做下一次演示？** 保留 `future_action_k63.pt`。它是唯一在左右入弯命中上都高�?V8 且直道误报不升的候选；两条后训练都没有通过“左右命中不降且直道误报不升”的晋级门槛。它可以接入语音预告的离�?联调接口，但必须限定为“预告”而非即时控制，并在真实语音用户实验中继续验证�?
+
+**未执�?待测�?* 未做真实语音合成、闭眼玩家闭环或用户研究；未新增录制；未测摄像头到按键的真实延迟；未验证 V6 是否曾见过这些记录。上述均保留为后续工作。测试集只在冻结后查看一次，结果无论正负均保留�?
+
+### 5. 复现命令（从项目根目录）
+
+```powershell
+D:\Anaconda\python.exe SupervisedLearning/future_build.py
+D:\Anaconda\python.exe SupervisedLearning/future_train.py --mode first
+D:\Anaconda\python.exe SupervisedLearning/future_train.py --mode normal --init SupervisedLearning/future_action/checkpoints/future_action_k63.pt
+D:\Anaconda\python.exe SupervisedLearning/future_train.py --mode hard --init SupervisedLearning/future_action/checkpoints/future_action_k63.pt
+D:\Anaconda\python.exe SupervisedLearning/future_eval.py
+D:\Anaconda\python.exe SupervisedLearning/future_infer.py --pairs SupervisedLearning/future_action/data/pairs_k63.npz --index 0 --json
+```
+
+`future_infer.py` 输出动作、三类概率、输�?目标帧和按实�?k 生成�?`~1.05 s ahead` 语义说明；`driver.py` 会拒绝加�?`task=future_action` 的权重，避免把预告模型误用于即时控制�?
+
+### 6. 产物索引
+
+- 数据：`SupervisedLearning/future_action/data/{manifest.json,k_scan.json,pairs_k63.npz,pairs_k63.csv,events.csv,spot_check.csv,build_checks.json}`
+- 权重：`SupervisedLearning/future_action/checkpoints/{future_action_k63.pt,future_action_k63_normal.pt,future_action_k63_hard.pt}`
+- 训练日志：`SupervisedLearning/future_action/log/future_train_first_20261212_103322.json`、`future_train_normal_20261212_103350.json`、`future_train_hard_20261212_103402.json`、`hard_pool_20261212_103402.csv`
+- 评估：`SupervisedLearning/future_action/eval/{summary.json,per_run.csv,per_sample.csv,events.csv,panels.json,panels/*.bmp}`
+
+## 2026-12-12｜语音分支交接：先测现有播报，再接前瞻提�?
+
+**�?Coding agent 的任务：** 用同一�?60 秒决策流比较默认播报与聚合播报，�?Boheng 一份在自己电脑上可照做的测试说明。第一轮回答三个问题：左右方向是否播对、快速变化时能否听完整个方向词、真正需要转弯前还能提前多久听到。使用现成权重和已有录像/日志即可�?
+
+### 1. 已核实的版本与待测边�?
+
+- 已从远端核实 `audio-output`，本次检查固定在 `545e4d849dc3446b4034df2b5fc79a9696734209`。仓库根目录有模块、实时演示和接入说明。[接入说明](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/blob/545e4d849dc3446b4034df2b5fc79a9696734209/AudioOutput_Integration.md) · [语音模块](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/blob/545e4d849dc3446b4034df2b5fc79a9696734209/audio_output.py) · [游戏演示](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/blob/545e4d849dc3446b4034df2b5fc79a9696734209/in_game_audio_demo.py)
+- **平台状态�?* 组员报告�?macOS 实际接入游戏。该提交还实现了 Windows PowerShell/System.Speech 后端，文档标为待 Windows 实机验证。本地此前用独立脚本生成过英�?WAV，只证明单帧到音频文件这杤��径可用�?
+- **指令与播放�?* 默认 baseline 对连续相�?mask 去重，方向变化时新请求可替换正在播的短语�?�?7�?3 分别对应 Accelerate、Turn right、Turn left。若传入类别索引，需要同时传 checkpoint �?`class_masks`。组员观察到�?9 次决�?秒；游戏入口默认请求 15 Hz，测试应按时间戳报告实际频率�?
+- **已有聚合原型�?* 模块内已实现 `StatefulSpeechMapper`、稳定时�?`debounce` �?full/short 两套词表，日志回放可开启；当前游戏演示启动时仍使用 baseline，CLI 没有暴露 `--policy`。先比较已有原型，�认有收益后再把策略选择接到实时入口�?
+- **模型分工�?* 分支默认读取即时驾驶�?`bc_model_v8.pt`；本地首轮前瞻权�?`future_action_k63.pt` 输出�?1.055 秒后的动作。分别标�?`current` �?`ahead`，实时预告用 “Left turn ahead�?等明确词语。原�?stateful 词表里有 “Straighten up”“Keep turning left”，直接用于未来动作可能让玩家误以为要立即操作。新训练结果不阻塞本轮联调�?
+
+### 2. 测试顺序及通过条件
+
+1. **独立检出�?* 在单独目录克�?`audio-output` 并核对提交；下列命令从含 `audio_output.py` 的仓库根目录执行。选用安装了该项目依赖�?Python。记�?OS、Python、语音名称、语速、输出设备、模型哈希。Mac 记录 `say`，Windows 记录 PowerShell 与可用的英语语音�?
+2. **先测映射，再开声音�?* 运行下方自测；按顺序试听 1/17/33，记下听到的原话并检查左右没有互捃6�9��对一段持续左转，baseline 应只提交首次变化。再试“左→右→左”的短间隔序列，区分请求被替换与实际听到半句。通过条件是动作映射全部正确、测试完成后无残�?TTS 进程；没有音频设备的运行只标为逻辑测试�?
+3. **复现原问题�?* 先用默认 V8、baseline 及只�?mGBA 演示运行至少 60 秒，在同一段日志里保留持续同向、短暂反向与真实换向。�保玩家保有按键控制权。实测决�?Hz、动作变化次数、请求与取消次数；同步录制系统音频并标记方向词听全、听一半、完全没听到三种结果。游戏画面和录音用同一时间基准对齐�?
+4. **对同一输入�?A/B�?* 固定相同的时间、动作序列、音色和语速，分别回放 baseline、stateful（先用默�?0.35 秒）及相�?stateful 配置下的短词表，�?dry-run 再试听。若漏掉短弯，在开发录像额外比�?0.20 秒并记录代价。选定后用另一段录像�认。比较漏掉的真实换向，避免把“提示全静音”误算成改进�?
+5. **接首轮前瞻模型�?* 先用本地已有 `run_09/10` 连续帧生成原时间顺序的预告流；模型只加载一次，�?checkpoint 解码并带上源帧、时间、目标帧与过期时间。分开运行即时与预告两个模式。目标过期、预测被新方向取代或跟踪丢失时，撤销未播预告。验证后再把策略、词表与模型来源作为实时入口参数。摄像头与自定义音色可独立验收�?
+6. **交回证据和一页操作卡�?* 给出 Mac �?Windows 的运行目录、真实执行命令、如何选语音、在哪里加载 Lua、如何开�?结束录制、正常时该看�?听到什么。每个平台分别填“本机通过 / 组员报告 / 未测”。附 60 秒配对日志、系统音频、汇总表，以及一个截断案例与一个正确提前播报案例的时间戳�?
+
+### 3. Coding agent 可直接使用的入口
+
+以下是固定提交已有的命令。先执行自测，再在交互式桌面试听。实�?Python 启动器可按环境替捃6�9�?
+
+```text
+python audio_output.py --self-test
+python -c "from audio_output import available_voices; print(available_voices())"
+python audio_output.py --self-test --speak --wait-for-speech --voice auto --rate 220
+python audio_output.py --lifecycle-test --rate 220
+python in_game_audio_demo.py --self-test
+python in_game_audio_demo.py --duration 60 --voice auto --rate 220
+```
+
+**回放前检查日志格式�?* 游戏演示�?`type=decision`；`--replay-log` �?`--evaluate-log` 的加载器读取 `type=control_step`。若输入是演示日志，生成派生文件 `replay_control_steps.jsonl`，按原顺序拷贝决策行�?`wall_time` �?`predicted_mask` 并设置对�?type，保留原日志与行号。检查原决策数、转换数、有�?mask 数、时间跨度，避免回放到空文件。前瞻离线流以源帧差/59.7275 构造以秒计的回放时间，并明确标为模拟器时间�?
+
+```text
+python audio_output.py --evaluate-log replay_control_steps.jsonl
+python audio_output.py --replay-log replay_control_steps.jsonl --policy baseline --limit-seconds 60 --dry-run
+python audio_output.py --replay-log replay_control_steps.jsonl --policy stateful --debounce 0.35 --vocabulary full --limit-seconds 60 --dry-run
+python audio_output.py --replay-log replay_control_steps.jsonl --policy stateful --debounce 0.35 --vocabulary short --limit-seconds 60 --dry-run
+```
+
+去掉 `--dry-run` 并固定相同的 `--voice auto --rate 220` 做三个有声回放。实时入口启动后按终端提示在 mGBA 加载该次生成的只�?Lua。将实测得到的具体操作补进操作卡�?
+
+### 4. 比较与取�?
+
+| 指标 | 同一时间窗的统计方法 |
+|---|---|
+| 播报负担 | 决策�?秒、实际新启动短语/分钟、完整方向词数；请求数单列，`announce() == True` 仅代表已提交�?|
+| 中断代价 | 被中断且方向词未听全的条�?/ 已开始的方向提示数；提前取消的过时方向另外统记�?|
+| 入弯提示效果 | 对有真人动作标签的回放，按真实左右入弯事件计“转向前已听清正确方向”数 / 可评分事件数，逐方向报告。另报直行时实际误播次数/分钟。没有真值的游戏演示只评播放质量�?|
+| 延迟与可用提前量 | 记录模型输出、聚合�认、播放请求、实际发声、方向词结束与真实入弯时刻；报告请求至发�?P50/P95，以及入弯时刻减方向词结束的提前量。用音频回环或同步录音核实实际发声�?|
+
+**本轮决策规则�?* 左右映射正�是前提。聚合后若方向词截断减少、且入弯前听清的左右事件数均未下降，保留聚合方案进入实时联调。若更安静却漏弯，列出减少几次截断、漏掉几个弯及对应时间戳，再调整稳定时间或缩短提示词。Windows 实机播放、前瞻语音回放和 A/B 数字本节均为待测�?
+
+## 2026-12-12｜语音节奏离线对照与转向优先 gate
+
+**状态：** 已用 Boheng �?60 �?baseline 日志完成离线诊断�?A/B；已实现可实时测试的 `priority` 策略，等待实机反馈。未新增游戏录制；本机未�?mGBA 实机语音回放，只做了脚本自测和合成事件单测�?
+
+### 1. 诊断：�实是指令间隔太短
+
+日志 `audio_eval/20261212_baseline_60s/events.jsonl`（SHA256 `30da566e�?a1252`）：
+
+- 1,370 次决策，实际 106.9 秒，�?**12.8 �?�?*；预测动作变�?**362 次（3.4 �?秒）**�?
+- baseline 播出 **363 杤���?*，约 **203.7 �?分钟**；请求间隔中位数 **0.140 �?*�?
+- **350/362 次间隔小�?1.5 �?*，而实测完整短语约 **1.62�?.95 �?*（full 词表），short 词表�?**1.30�?.62 �?*�?
+- 因此 baseline 大多数方向词会被下一条替换；用户听到的“还行”来自极高频提示中的少量完整片段�?
+
+### 2. 已实现的两个改动
+
+1. **`in_game_audio_demo.py` 本地补丁**（固定提�?`545e4d8` 之外的本地改动，补丁 `audio_eval/audio_branch_local.patch`）：
+   - `--state`：连接后自动 `emu:loadStateFile` 一次，仍不注入按键、不 STEP、不 RELEASE�?
+   - `--policy {baseline,stateful,priority}`、`--debounce`、`--vocabulary`�?
+   - `priority` gate：转向立即播；非转向在转向后静默 0.5 秒、且距上次非转向至少 1 秒；同一方向 1 秒内不重复；语音未结束时来电方向先排队，超过 0.9 秒过期。参�?`--min-gap/--straight-hold/--same-lock/--phrase-seconds/--queue-expiry`�?
+2. **`SupervisedLearning/audio_policy_eval.py`**：读�?`events.jsonl`，离线重�?baseline/stateful，再�?drop/queue/priority gate，按真人 `player_mask` 统计左右入弯覆盖、直行误播和截断�?
+
+### 3. 同一�?60 秒日志的离线 A/B
+
+真实入弯事件 45 个（真人 A→左/右）。`hits` 口径：正确方向词必须在入弯前开始、在入弯前播完，且没有被下一条截断；窗口为入弯前 2.5 秒�?
+
+| 策略 | 播报�?| 方向播报 | 方向/分钟 | 估算截断 | 间隔中位�?| <1.5s | 完整命中/45 | 直行误播 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline raw | 363 | 248 | 139.2 | 355 | 0.140s | 350/362 | 0/45 | 36�?0.2/min�?|
+| stateful 0.35 full | 52 | 40 | 22.4 | 34 | 1.502s | 25/51 | 5/45 | 2�?.1/min�?|
+| stateful 0.75 full | 26 | 20 | 11.2 | 13 | 1.634s | 12/25 | 2/45 | 0 |
+| baseline + queue_dir 1.5 | 32 | 28 | 15.7 | 0 | 3.200s | 0/31 | 8/45 | 2�?.1/min�?|
+| **priority hold0.5 lock1.0 gap1.0** | **56** | **53** | **29.7** | **0** | **1.700s** | **0/55** | **14/45** | **5�?.8/min�?* |
+
+**结论�?* baseline 按“完整播完”口径实际是 **0/45**，因为几乎每条都被后续请求截断；priority 把截断从 355 降到 0，完整命中从 0 提到 14/45，直行误播从 20.2 降到 2.8 �?分钟。它仍会漏掉大部分入弯，说明下一瓶颈�?V8 当前动作输出与真实入弯的对齐，而不是单纯语速；这留给前瞻模�?预测层。按本轮规则，priority 通过“截断减少且完整命中不下降”，可进入实机联调�?
+
+### 4. 下一步测试（实机 priority�?
+
+先打开 mGBA/ROM，开始系统录音；命令会自动加载固定存档，**不要**再手动载入存档�?
+
+```powershell
+$PY    = "D:\Anaconda\python.exe"
+$REPO  = "E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
+$VOICE = "Microsoft Zira Desktop"
+$STATE = "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state"
+$OUT   = Join-Path $REPO "logs\in_game_audio\priority_60s"
+Set-Location $REPO
+New-Item -ItemType Directory -Force -Path $OUT | Out-Null
+
+& $PY in_game_audio_demo.py `
+  --output-dir $OUT `
+  --state $STATE `
+  --policy priority `
+  --min-gap 1.0 `
+  --straight-hold 0.5 `
+  --same-lock 1.0 `
+  --phrase-seconds 1.7 `
+  --queue-expiry 0.9 `
+  --duration 0 `
+  --inference-hz 15 `
+  --voice $VOICE `
+  --rate 220
+```
+
+看到 `Loaded fixed start state` 后再开�?60 秒计时，结束输入 `end`。然后离线复核：
+
+```powershell
+& $PY "E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning\audio_policy_eval.py" `
+  --events (Join-Path $OUT "events.jsonl") `
+  --output (Join-Path $OUT "policy_eval.json")
+```
+
+**反馈时请给：** `priority_60s` 目录、录音、`summary.json`、`policy_eval.json`，以及主观感受：方向词是否还会被截断、左右是否报错、直行时是否还频繁误报、真实入弯前是否能听到完整方向。若 priority 仍漏弯，下一轮再�?`min-gap`/`same-lock`，或改用 `future_action_k63.pt` 的预告流�?
+
+**产物�?*
+- 离线脚本：`SupervisedLearning/audio_policy_eval.py`，SHA256 `1624a1c3…eb3a5b`
+- 基线日志副本：`SupervisedLearning/audio_eval/20261212_baseline_60s/{events.jsonl,summary.json,speech_events.jsonl}`
+- 离线结果：`SupervisedLearning/audio_eval/20261212_baseline_policy_eval.json`
+- 实机 priority 评分：`SupervisedLearning/audio_eval/20261212_priority_60s/actual_policy_eval.json`
+- 本地补丁：`SupervisedLearning/audio_eval/audio_branch_local.patch`
+- 当前 `in_game_audio_demo.py` SHA256 `cbcadbb5�?f371f`
+
+### 5. 实机 priority 首轮结果�?026-12-12�?
+
+**运行�?* 218.3 秒�?,795 次决策、实际播�?109 条（方向 91、Accelerate 18）。播报间隔中位数 **1.775 �?*，最�?**1.698 �?*�?*0 次间�?<1.5 �?*；按 1.7 秒短语估算只�?**4 次临界截断（3.7%�?*，priority gate 已把“说话太密”问题基本解决�?
+
+**但方向提示质量仍然不足：**
+
+- 真实真人入弯事件 102 个；按“正确方向词在入弯前开始并播完”口径，只命�?**3/102**�?
+- 91 条方向播报中，只�?**31 �?*与最近真实入弯方向一致；**18 �?*真实入弯�?2.5 秒内出现了反方向播报�?
+- 对每个真实入弯找最近的“正确方向”语音，时间差中位数 **�?.95 �?*（即平均只在入弯前不�?1 秒才开口），而短语约 1.6�?.9 秒，来不及在入弯前播完�?
+- 直行误播只有 **1 次（0.3 �?分钟�?*；漏弯主要不是误播太多，而是**开口太�?方向不对**�?
+
+**诊断�?* 现在瓶颈已从“语音节奏”转到“V8 当前动作输出与真实入弯的时间对齐”。V8 是即时控制模型，本身在入弯开始后才给出方向；priority gate 只能避免截断，不能把提示提前。下一轮应把播报源换成 `future_action_k63.pt`（约 1.055 秒后的动作），保�?priority gate，并考虑�?ahead 模式只播左右、不�?Accelerate。`future_action` 的首轮验证已�?18/63 左弯�?9/40 右弯完整命中，优�?V8 �?12/63�?/40，值得先做离线 ahead 流再接实时�?
+
+**本轮脚本更新�?* `in_game_audio_demo.py` 现在�?`policy/debounce/min_gap/...` �?`spoken_requests` 写入 `summary.json`，并在结束时用最终事件回�?`speech_events.jsonl` �?outcome/duration；当�?SHA256 `cbcadbb5�?f371f`�?
+
+### 6. Ahead 离线对照与短提示词（2026-12-12�?
+
+**目的�?* 在不动实机的情况下，确认 `future_action_k63.pt` 是否�?V8 当前动作更适合做播报源�?
+
+**做法�?* 新增 `SupervisedLearning/audio_stream_export.py`，从 `run_09/10` 逐帧导出时间有序决策流；模型只读 `frames[i]`，导出同时保留真�?`player_mask` 供评分。两段流�?1,662 次决策�?55 个真人入弯。当前权�?`bc_model_v8.pt`，前瞻权�?`future_action_k63.pt`（k=63）。用同一 `priority` gate 对两条流做离�?A/B�?
+
+| 播报�?| 短语时长 | 播出 | 方向 | 截断 | 完整命中/155 | 反方�?| 直行误播 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V8 当前 | 1.7s | 92 | 90 | 0 | 28 | 80 | 3 |
+| Ahead k63 | 1.7s | 89 | 85 | 0 | 24 | 63 | 1 |
+| V8 当前 | 1.5s | 103 | 102 | 0 | 37 | 91 | 2 |
+| **Ahead k63** | **1.5s** | **100** | **97** | **0** | **44** | **77** | **1** |
+| V8 当前 | 1.3s | 117 | 115 | 0 | 54 | 100 | 3 |
+| Ahead k63 | 1.3s | 112 | 108 | 0 | 62 | 89 | 1 |
+
+**结论�?* 用完�?“Turn left ahead�?这类 1.7 秒短语时，ahead 并不能提高“播完再入弯”的命中；但把提示缩�?**“Left�?“Right�?*、按 **1.5 �?* 计，ahead 的完整命�?**44/155**，高�?V8 当前�?**37/155**，同时反方向�?91 降到 77、直行误播从 2 降到 1�?.3 秒更短时 ahead 也更好，但实际短词耗时�?1.42�?.54 秒，因此首轮�?**1.5 �?+ “Left�?“Right�?*，不�?Accelerate。复�?1.5 秒行时给 `audio_policy_eval.py` �?`--full-seconds 1.5`�?
+
+**已实现：** `in_game_audio_demo.py` 新增 `--ahead-checkpoint`。指定后模型换成前瞻权重，提示词自动变为短词 “Left�?“Right”（A 不播），`--phrase-seconds` 默认 1.5；仍使用同一�?priority gate。当前脚�?SHA256 `cbcadbb5�?f371f`，补丁已更新�?
+
+### 7. 下一轮实机测试（ahead + short�?
+
+打开 mGBA/ROM 并开始录音，命令会自动加载存档：
+
+```powershell
+$PY    = "D:\Anaconda\python.exe"
+$REPO  = "E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
+$VOICE = "Microsoft Zira Desktop"
+$STATE = "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state"
+$AHEAD = "E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning\future_action\checkpoints\future_action_k63.pt"
+$OUT   = Join-Path $REPO "logs\in_game_audio\ahead_60s"
+Set-Location $REPO
+New-Item -ItemType Directory -Force -Path $OUT | Out-Null
+
+& $PY in_game_audio_demo.py `
+  --output-dir $OUT `
+  --state $STATE `
+  --ahead-checkpoint $AHEAD `
+  --policy priority `
+  --min-gap 1.0 `
+  --straight-hold 0.5 `
+  --same-lock 1.0 `
+  --phrase-seconds 1.5 `
+  --queue-expiry 0.9 `
+  --duration 0 `
+  --inference-hz 15 `
+  --voice $VOICE `
+  --rate 220
+```
+
+看到 `Loaded fixed start state` 后跑 60 秒，输入 `end`。然后同时评实际播报与模拟策略：
+
+```powershell
+& $PY "E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning\audio_policy_eval.py" `
+  --events (Join-Path $OUT "events.jsonl") `
+  --speech-events (Join-Path $OUT "speech_events.jsonl") `
+  --output (Join-Path $OUT "policy_eval.json")
+```
+
+**�?`priority_60s` 对比看：** 已播方向词是否仍然完整、完整命中是否从 3/102 明显上升、反方向和直行误播是否没有恶化、只�?Left/Right 后是否更容易听清�?*产物�?* `SupervisedLearning/audio_eval/{current_run0910,ahead_run0910}` 及各�?`policy_eval.json`；`audio_stream_export.py` SHA256 `bb45473a…cd38e06`�?
+
+### 8. 延迟前瞻驾驶实验�?026-12-12�?
+
+**目的�?* 用户观察�?ahead 语音测试中经常撞墙卡死，先验证一个最小闭环假设：把前瞻模型在 t 时刻预测�?t+k 动作排队，等模拟器到达目标帧再执行；V8 只负责队列填充前�?warmup 和队列为空时�?fallback。这样可判断“延迟后的前瞻动作”本身能否完成一局，而不是把未来动作立即当当前控制�?
+
+**实现�?* `SupervisedLearning/future_delayed_drive.py`（SHA256 `6799b7e9�?36cc8`）�?
+- 每个决策读当前帧，前瞻模型和 V8 各推理一次；前瞻动作�?`target_frame = frame_now + delay_frames` 入队�?
+- 队列�?`target_frame <= frame_now` 的动作被取出，取最新的一条执行；队列未就绪则�?V8 动作�?
+- 默认 `delay_frames = checkpoint �?k = 63`；可�?`--delay-frames 0/16/32` 做对照�?
+- 保留 0.3 秒转向限制；日志逐决策记�?`source`（predictor / v8_warmup / v8_fallback）、predictor/V8 动作、目标帧、队列长度和遥测�?
+
+**测试命令（从 `SupervisedLearning` 目录）：**
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\future_delayed_drive.py `
+  --predictor .\future_action\checkpoints\future_action_k63.pt `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --delay-frames 63 `
+  --max-seconds 600 `
+  --max-decisions 4000 `
+  --max-steer-seconds 0.3 `
+  --log-dir .\log\future_delayed_k63
+```
+
+运行后按提示�?mGBA �?**Tools > Scripting** 加载 Lua；脚本会自动加载存档并开始驾驶。结束后检查：
+
+- `log\future_delayed_k63\summary.json` �?`finished`、`max_lap/max_cp`、`source_counts`、`action_counts`�?
+- `decisions.jsonl` 中最后一�?`source=predictor` 的位置，以及卡住前后�?`predictor_mask`/`v8_mask`/`speed`/`lap`�?
+
+**判读�?* �?`finished=true`，说明延迟前瞻动作至少能跑完一局；若卡住且卡住前已大�?`source=predictor`，问题在该延迟策�?前瞻模型；若一直停�?`v8_warmup`，说明队�?帧号逻辑有误。若 63 帧失败，再跑 `--delay-frames 32` �?`--delay-frames 0` 区分“延迟长度”与“前瞻模型本身”。这是探索性闭环，不等于原 V8 控制或语音预告方案的成功�?
+
+### 9. 延迟前瞻驾驶结果�?delayed-V8 对照
+
+**实机结果�?* 用户运行 `--delay-frames 63` 后，车辆经常撞墙卡死，明显不�?V8。该欤��行没有正常收尾：`log\future_delayed_k63\summary.json` 不存在，`decisions.jsonl` �?0 字节，但留下�?70 张每 15 步截图。按截图文件名统计：`predictor` 触发 42 张、`v8_fallback` 触发 28 张。fallback 很多，说明这次不是干净的“纯预测器闭环”�?
+
+**关键区分：预测器延迟 �?V8 延迟�?*
+- 真正�?delayed V8 是：�?t �?`frame_t` �?V8，把 `V8(frame_t)` 的结果排队到 t+k 再执行；模型仍是同一个当前动作函数，只是动作晚了 k 帧�?
+- 现在的预测器不是 delayed V8：它训练目标�?`frame_t �?human_action_{t+k}`，是一�?*未来动作分类�?*。把它延�?k 帧执行，等于�?t 时刻的旧画面预测 t+k 的动作，而且车辆在这 k 帧里�?V8/自身动作驱动，状态分布已经偏离示教�?
+- 因此“应该和 V8 大致相当”只�?delayed V8 成立，对预测器不成立；要验证这个假设，必须单独跑 `--source v8`�?
+
+**已加入对照开关：** `future_delayed_drive.py --source {predictor,v8}`。`--source v8 --delay-frames 63` 才是“把 V8 输出延迟�?1 秒”的干净实验；该模式**完全不加载、不运行预测�?*，只�?V8 动作排队，避免前瞻推理拖慢循环。`--source predictor` 是未来动作模型的延迟实验。两者队列、warmup、fallback 和转向限制完全相同�?
+
+**下一步先�?delayed V8�?*
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\future_delayed_drive.py `
+  --source v8 `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --delay-frames 63 `
+  --max-seconds 600 `
+  --max-decisions 4000 `
+  --log-dir .\log\future_delayed_v8_k63
+```
+
+判读�?
+- �?delayed V8 完成比赛/接近 V8，说�?*延迟本身可接�?*，问题在预测器这个未来动作模型，不应直接当控制器�?
+- �?delayed V8 也撞墙卡死，说明 1 秒开环延迟本身会破坏控制，预测器只是表现更差�?
+- 只有�?delayed V8 通过后，才值得继续讨论预测器如何补偿延迟（例如更短 delay、闭环训练、或只在 V8 同向时使用）�?
+
+**结论边界�?* 目前只能确定“预测器延迟 63 帧实机驾驶失败”；不能据此断言“任何延迟都不行”。失败样本保留，不写成预测器可完赛�?
+
+### 10. 闭环蒸馏预测�?v1�?026-12-12�?
+
+**目标书：** [ClosedLoopPrediction.md](ClosedLoopPrediction.md)。用 V8 实际驾驶日志构造“闭环状�?�?V8 未来动作”数据，训练一个延迟预测器，验证是否比人类示教训练的开环预测器更稳�?
+
+**实现�?*
+- `SupervisedLearning/closed_loop_build.py`：扫�?`log/drive_*` �?BMP �?`decisions.jsonl`，每�?BMP 作为输入，取 `frame_i + 63` 附近最近决策的 V8 `predicted_mask` 作为标签；按整盘日志划分。得�?**915 �?*：训�?784、验�?59、测�?72；标�?A 349、Right+A 205、Left+A 361�?
+- `SupervisedLearning/closed_loop_train.py`：复�?`BehaviorCloningCNN`，从 V8 初始化，20 epochs，按验证 macro-F1 选模。主权重 `closed_loop/checkpoints/closed_loop_k63.pt`，SHA256 `cf2b95da�?4119c2`�?
+
+**离线结果�?*
+
+| 模型 | 验证 macro-F1 | 测试 macro-F1 | 左召�?| 右召�?| 直行误报 |
+|---|---:|---:|---:|---:|---:|
+| closed_loop_k63（V8 初始化） | 0.4766 | 0.4687 | 0.577 | 0.5625 | 0.667 |
+| closed_loop_k63_scratch（从零） | 0.4774 | 0.4397 | 0.5 | 0.3125 | 0.5 |
+| closed_loop_k63_unbalanced | 0.4088 | 0.3810 | 0.308 | 0.25 | 0.4 |
+
+离线指标不高，且主模型直行误报偏高；它只作为筛选，最终看闭环驾驶�?
+
+**实机测试（主模型）：**
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\future_delayed_drive.py `
+  --source predictor `
+  --predictor .\closed_loop\checkpoints\closed_loop_k63.pt `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --delay-frames 63 `
+  --max-seconds 600 `
+  --max-decisions 4000 `
+  --log-dir .\log\closed_loop_k63
+```
+
+若直道误转明显，再把 `--predictor` 换成 `.\closed_loop\checkpoints\closed_loop_k63_scratch.pt`，日志目录换�?`.\log\closed_loop_scratch`。反馈时�?`summary.json`、`decisions.jsonl` 和卡住位置的截图�?
+
+**判读�?* 若闭环蒸馏模型完成比�?接近 V8，保留；若仍撞墙�?delayed V8 正常，说明仅换训练分布不够，下一步需要真�?DAgger；若 delayed V8 也失败，问题在延迟本身。产物：`closed_loop/data/closed_loop_pairs_k63.npz`、`closed_loop/log/*.json`、`closed_loop/checkpoints/*.pt`�?
+
+### 11. PD 闭环预测控制�?026-12-12�?
+
+**用户澄清�?* “闭环”指预测器给出未来参考，PD 控制器用当前反馈去追这个参考，而不是把预测动作排队�?
+
+**信号定义（动作分数上�?PD）：**
+- `s_future = P_future(left) - P_future(right)`，来自前瞻模型；
+- `s_v8 = P_v8(left) - P_v8(right)`，来�?V8 当前反馈�?
+- `error = s_future - s_v8`�?
+- `command = s_v8 + Kp*error + Kd*(error - previous_error)`�?
+- `command > threshold` �?Left+A，`< -threshold` �?Right+A，否�?A�?
+- 默认 `Kp=1.0, Kd=0.25, threshold=0.15`，动作分数先 EMA 平滑�?
+
+**边界�?* 当前遥测没有横向位置/航向角，所以这不是物理横向 PD；这是动作概率上的前�?PD 反馈。真正的横向 PD 需要先做车�?参考线检测。这个版本不需要重新训练，可直接用 `future_action_k63.pt` �?`closed_loop_k63.pt`�?
+
+**实现�?* `SupervisedLearning/future_pd_drive.py`（SHA256 `8ed8d564…c05c84`）�?
+
+**测试命令�?*
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\future_pd_drive.py `
+  --predictor .\future_action\checkpoints\future_action_k63.pt `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --kp 1.0 --kd 0.25 --threshold 0.15 --ema 0.5 `
+  --max-seconds 600 --max-decisions 4000 `
+  --log-dir .\log\future_pd_k63
+```
+
+换闭环蒸馏权重时只改�?
+
+```text
+--predictor .\closed_loop\checkpoints\closed_loop_k63.pt
+--log-dir .\log\closed_loop_pd_k63
+```
+
+**调参入口�?* 直道误转 �?提高 `threshold` 或降�?`kp`；反应太�?�?提高 `kp`；左右抖�?�?提高 `ema` 或降�?`kd`。反馈时�?`summary.json`、`decisions.jsonl` 和卡住截图�?
+
+### 12. 路线 1 目标书：V8 + PD + 人（�?1 Hz 语音建议�?
+
+**状态更新（2026-12-13�?*　下游 Agent 先读 **12.9**，按其中的次序执行�?2.8 保留为真人对照实验规范�?2.1�?2.7 是早期设想，其中的动作差�?PD、固定整秒播报和缺按键时用建议代替反馈均不进入默认实现�?
+
+#### 12.1 一句话
+
+V8 继续作为“想怎么开”的参考；PD 控制器把 V8 的期望动作和玩家当前实际按键做比较，生成一个稳定的建议；每�?60 帧（�?1 秒）向玩家播�?**Left / Right / Straight**，玩家执行后，下一帧重新计算，形成人在环里的闭环�?
+
+#### 12.2 数据�?
+
+```text
+frame_t
+  -> V8 -> p_v8(left/right) -> r_t = P(left) - P(right)
+player_mask_t（mGBA 当前按键�?
+  -> y_t = +1 (left) / -1 (right) / 0 (straight)
+error_t = r_t - y_t
+command_t = y_t + Kp * error_t + Kd * (error_t - error_{t-1})
+command_t > threshold  -> 播报 "Left"
+command_t < -threshold -> 播报 "Right"
+否则                    -> 播报 "Straight"
+玩家�?-> 按键 -> �?1 秒后重复
+```
+
+- V8 仍以�?15 Hz 推理，但**播报每约 60 帧一�?*；两次播报之间只更新内部分数，不连续说话�?
+- 指令词只保留三个短词，避免语音截断：`Left`、`Right`、`Straight`�?
+- `player_mask` 从只�?mGBA 桥接读取；没有玩家按键时 `y_t=0`。若桥接读不到按键，则用上一条建议作�?feedback，并在日志标 `feedback_fallback=true`�?
+- PD 参数默认先取 `Kp=1.0, Kd=0.25, threshold=0.2`；动作分数做 EMA 平滑。积分项暂时不加，避免直道累积误转�?
+
+#### 12.3 为什么选路�?1
+
+- V8 已经被验证能完成比赛；路�?2 的预测器离线只有�?0.47 macro-F1，实机延迟驾驶失败�?
+- 1 秒一次更新符合人的反应和短语音时长，不会出现 15 Hz 播报被连续截断的问题�?
+- PD 能抑�?V8 输出的抖动，并利用玩家当前按键做反馈；预测器没有反馈，错了无法纠正�?
+- 人的执行延迟是路�?1 的主要不确定性；PD �?D 项可以部分补偿，但需要在实机中量测�?
+- 路线 2 保留为对�?可选提前预警，不作为主方案�?
+
+#### 12.4 与旧实验的区�?
+
+- �?`priority` 语音：每 ~1.7 秒一条，但内容来�?V8 当前动作，没�?PD，也没有玩家按键 feedback；实机完整命中仍低�?
+- �?`future_action` / `closed_loop` 延迟驾驶：把预测动作排队后执行，开环延迟，分布漂移，已失败�?
+- 路线 1：不排队未来动作；每次播报是根据当前 V8 + 当前玩家按键算出�?*当前/下一窗口建议**，播报后立刻进入下一�?feedback�?
+
+#### 12.5 实现计划
+
+1. 新增 `SupervisedLearning/v8_pd_advisor.py`，复�?`common.open_bridge`、只�?Lua、`bc_model_v8.pt`�?
+2. �?15 Hz 读帧�?`player_mask`，V8 �?`r_t`；内部按 `--advice-frames 60` 聚合（例如取最�?8 个决策的中位�?EMA）后�?PD�?
+3. �?`audio_output.AudioOutput` + 短词 `Left/Right/Straight`；保证两次播报不重叠�?
+4. 日志逐决策记�?`frame, r_t, y_t, error, derivative, command, advice, spoken, player_mask`；每 1 秒窗口记录是否执行了建议、下一窗口�?V8 方向�?
+5. 一�?60 秒人工驾驶测试，同步录音；与�?`priority_60s`、ahead 方案对比�?
+
+#### 12.6 验收指标
+
+- 左右映射正�，语音不截断；建议频率约 1 �?秒，不超�?1.2 �?秒�?
+- 玩家在听到建议后的下一窗口内实际按键与建议同向的比例（follow rate）�?
+- 真实入弯前是否给出正确方向；直道误报次数/分钟�?
+- 60 秒内是否卡墙、逆行、圈�?检查点是否正常推进�?
+- 主观：是否比�?priority / ahead 更清楚、更可执行�?
+
+#### 12.7 边界
+
+- 这是**动作分数上的 PD**，不是��向位�?航向角的物理 PD；当前遥测没有��向误差�?
+- V8 冻结，不重新训练；PD 只调 `Kp/Kd/threshold/EMA`�?
+- 人的反应延迟和是否听从建议只能实机测量，不能由离线日志代替�?
+- �?PD 在直道反复误转，先提�?`threshold`；若入弯反应慢，先提�?`Kp` 或缩�?`advice-frames`�?
+
+#### 12.8 方案复核与下游交接（2026-12-13，待实测�?
+
+**执行建议优先�?12.2�?2.7 的默认参数�?* 第一版做冻结 V8 的语音副驾，玩家始终掌握按键。每欤��察最新画面，判断玩家是否还需要提示。原 PD 保留为离线对照。要验证的问题是，加入玩家按键反馈后，能否减少重复和错误提示，同时保持或提高实际驾驶表现�?
+
+**为什么先改默认方�?*
+
+- 代入 `Kp=1`，得�?`u_t = r_t + 0.25 × (Δr_t �?Δy_t)`。按键保持不变时，按键值对输出没有影响。若平滑后的 `r=0.35` 保持不变，玩家从直行按下左键，`u` 会从 0.35 降至 0.10。按原阈值，此时若恰逢播报就会喊 Straight，下一步又回到 Left。把它写成回归用例。D 项不能保证补偿人的反应延迟�?
+- �?`priority_60s` �?`actual_run` �?102 次玩家转向事件中估计�?3 次同向语音提前播完。这里用固定 1.7 秒估算时长，事件也由玩家按键定义。它提示需要测量时机，不能当成真实弯道识别率或新方案的对照成绩�?
+
+**按以下顺序执�?*
+
+1. **只读接入�?* 参�?`external/audio-output-test/in_game_audio_demo.py` 的只�?Lua �?V8 预处理。禁止写键、接箰��自动步进。对 logits �?softmax，按 checkpoint �?`class_masks` 映射 33 左�?7 右�? 直行。玩家方向按位解码，区分松键、仅 A、方向键和反馈缺失。缺失、左右同时按、帧过期或暂停时静默并记录原因。禁止用上次建议代替玩家输入�?
+2. **实时判断，按需发声�?* 目标�?15 Hz，记录实测频率。先用连续两个不同的新帧方向一致、最高概率和领先第二名的差值均过阈值来确认意图。阈值在开发日志上选定并冻结。玩家已同向就静默。左右概率接近且直行证据不足时也静默。仅当先前在转向、玩家仍按方向键�?V8 稳定支持直行时说 Straight。玩家松键后不补播。首版只提示转向，油门由玩家管理�?
+3. **语音按事件触发�?* 预缓�?Left、Right、Straight。方向变化稳定后尽快播报，不�?60 帧整点。约 1 �?秒作为平均频率上限，直道允许长时间安静。同一事件只提示一次，播前复查最新帧和按键。播放期间不叠音、不排队，空闲后重新判断。记录采帧、推理、候选、抑制原因、请求及实际出声和结束时间。用同步录音核验，无法测到的字段留空�?
+4. **先离线验逻辑�?* 同一组画面与按键回放比较�?PD、仅 V8 事件提示、V8 加按键反馈。至少覆盖刚按对方向、一直按对、真实回正、左右低置信度、丢包和播报期间换向。验收要求为零写键、零同向重复提醒、零因刚刚照做而触发的反向或回正提示、零过期补播。回放只能验证提示逻辑�?
+5. **再做真人对照�?* 先跑 60 秒检查映射、按键读取和录音同步。通过后，同一玩家、存档、游戏速度、画面可见条件和设备，分别跑 A 无语音、B �?V8 事件语音、C 同样语音加按键反馈。建议按 ABC、BCA、CAB 各跑一轮，每局固定 60 秒游戏时间，保留卡死和失败局。B、C 仅改变是否依据按键抑制提示。用独立标注的入弯地标判定方向和提前量，避免拿受提示影响的玩家按键作为道路真值�?
+6. **验收与决策�?* 逐局报告检查点净进度、卡墙和逆行时长、草地时间占比（可测时）、误�?分钟、正确方向词在入弯前播完的比例及提前量。另报实际出声后 1 秒内新增同向按键的比例，排除已按对的事件并列出分母。比较各组中位数、范围和逐轮差异。C �?B 少误报且驾驶表现不退步，再看 C 相对 A 是否有驾驶收益。少量试跑只作初筛。若仍普遍喊晚，先分解采集、判断、出声与反应延迟，必要时再单测前瞻预警�?
+
+**首批交付** 为只读入口、离线回归结果、一�?60 秒真人操作说明和可复制命令。真人测试后补交逐局 `decisions.jsonl`、`summary.json`、同步录音和 A/B/C 对比表。未实测项明确标为待测。此轮不重训 V8，不将语音建议接入自动按键�?
+
+#### 12.9 当前执行任务书｜冻结 V8、RGB 道路 PD 与真人语音辅助（2026-12-13�?
+
+**已�认的目标**　玩家全程驾驶。V8 读画面判断动作，队友的道�?PD 独立估计车辆相对道路的位置与转向需求，玩家按键反馈用于判断是否还需要提醒。视觉持续运行，语音最多每秒启动一欰��先跑通离线和只读测试，再�?12.8 做三组真人对照。融合规则为待验证方案，尚无真人收益结论�?
+
+##### 12.9.1 已查证的分支与试�?
+
+- 已核�?[prediction 分支固定版本](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting/tree/bab1c9d0ccebfbb0be517f9f21fd8f48a7c57d5b/Project2/prediction)。本地可�?`git -C external/audio-output-test show origin/prediction:Project2/prediction/src/road_follow.py` 查看。接入时固定提交 `bab1c9d0ccebfbb0be517f9f21fd8f48a7c57d5b` 并使用独立目录，保留现有语音工作区和未提交改动�?
+- 首�?GP �?`src/road_edges.py` �?`src/road_follow.py`。按 `examples/road_race_controller.json` 覆盖 `RoadFollowConfig`，传�?`examples/road_follow_widths.json` �?`half_widths` 字段。三圈预�?`k_d=6`、`max_hold_decisions=40`、`recovery_u=0.85`。依据该分支 `docs/control/road_autopilot.md`，第三次整场尝试首次成功，三圈跨线计�?78.9251 秒、第一名、草地帧占比 1.46%。前两次在第二圈丢失道路，期间调整过控制器。此记录不能推算同一配置的成功率�?
+- **GP 模式 RGB 道路 PD 的本机复现测试已完成（项目负责人确认）�?* 下游无需重复单独�?PD，直接从 P0 开始。上�?78.9251 秒、第一名和 1.46% 为组员分支记录，本机具体成绩未在此登记。V8 �?PD 融合后的真人语音效果仍需单独验证�?
+- `docs/control/speed_control.md` �?120.26 秒�?/7183 草地帧来�?Time Trial 的速度协调方案，另存为对照材料。本次本机复测�认仅涉及 GP 道路 PD�?
+- **本机离线检查已完成�?* 从该提交临时加载道路模块，使用本�?V8。在 14 张原�?RGB 散图上分别初始化并运行两路，5 张得到新鲜道路观测，其中 3 张一方直行一方转向�? 张左右相反。其�?9 张无新鲜道路观测。样本含逆行、异常场景和临时截图，逐张重置�?D 项没有连续历史，仅证明接口可运行。另�?`SupervisedLearning/log` �?1,039 �?BMP 全部三通道相同，不能恢复草地颜色，不可用作道路 PD 验收集�?
+- **合成道路实测�?* 左偏、居中、右偏三组道路各连续输入 6 次，首步 `u` 分别�?�?.52�?0.02�?0.87。左偏组输出的按键序列是 `1,33,1,33,1,33`，但连续转向量始终约 �?.52。语音若读取脉冲按键，会把转向中的松键间隔误判为回正�?
+
+##### 12.9.2 P0　修正语音入口的宽高并建立可复测基�?
+
+1. `external/audio-output-test/in_game_audio_demo.py` �?619 行使�?`capture_gray(size=(160,240))`，`observation.resize_nearest` 接受的是宽、高，该调用实际生成�?240、宽 160 的图。V8 �?`frame_size=[240,160]`，`observation_shape=[160,240]`。现�?CNN 的自适应池化允许错误形状通过，必须显式断言。修正进入新入口，旧结果保留原版本标记�?
+2. 每次仅采一张原�?RGB，断言 `rgb.shape == (160,240,3)`，直接传给道�?PD。由该数组调用项目的 `observation.rgb_to_gray`，断言灰度�?`(160,240)`，除�?255 后构�?V8 张量 `[1,1,160,240]`。不转置，不重复截图。保留真�?RGB、帧号、按键、代次和单调时钟时间戳。当前入口分开�?READ �?SHOT，改为同一只读 Lua 回调返回截图对应的快照，或验证取图前后帧号与代次相同，错位样本丢弃并计数�?
+3. **离线尺寸回归的参照�?*　已用相同权重 `bc_model_v8.pt`（SHA256 前缀 `ed4c825717eb`）、CPU、eval 模式，在 `run_09.npz` �?`run_10.npz` 上比较旧尺寸重采样与原生灰度�?,662 帧中 671 帧动作改变（40.37%）。仅计真�?mask 属于 1/17/33 �?1,634 帧，与同帧真人按键一致的数量�?883�?4.04%）上升至 1,170�?1.60%）。这是离线动作一致率，不能推断完赛率或语音命中率。修正后重测 B �?C，历�?3/102 只作诊断参考�?
+4. 先交付宽高、左右符号、同帧、缺数据测试及修正后�?V8 单路只读入口。连�?RGB 可在 60 秒真人试跑中同步留存，不需要新增训练数据�?
+
+##### 12.9.3 P1　双路并行判断，先记录再启�?
+
+建议提供 `--advisor v8|road-pd|hybrid`、`--shadow-pd`、`--player-feedback on|off` �?`--mute`。默认用 V8 发出候选建议，PD 在后台记录，不影响玩家。复用感知与计算模块，禁止启动队友的自动驾驶入口、锁步桥接、菜单脚本、写键或自动接管�?
+
+| 模块 | 实现及验�?|
+|---|---|
+| V8 | 固定权重并调�?eval，按 checkpoint 中的 `class_masks` 映射 1 直行�?7 右�?3 左。保留三类概率和第一、第二名差值。统一采用右正左负，`s_v8=P(17)-P(33)`，与 12.2 的旧符号相反。直行须有独立证据�?|
+| 道路 PD | 每局创建一个持久的 `RoadFollower(config, half_widths)`，连续调�?`update(rgb, {})`。首版只用视觉感知，`terrainType` 等遥测仅作评估，注明与组员启用草地遥测恢复的版本有差异。记�?`u, fresh, mode, confidence, e_lat, target_offset, derivative, recovery, mask`。语音读取连续的 `u`，右正左负�?|
+| 时间对齐 | 道路 PD 原始差分�?4 游戏帧为一步。按帧号采样，记录实际间隔。重复帧跳过，跨局、倒退、暂停后重置。首版当间隔偏离 4 帧时重置差分历史并标记，等待连续有效帧后再让 PD 参与判断。若覆盖太低，先改进采样或离线验证按实际帧差归一化的差分。不可在丢帧时直接复用原增益�?|
+| 有效�?| 仅允许连续新鲜、置信度合格的观测参与。原控制器可沿用旧方�?40 次，语音禁止�?`held` �?`lost_straight` 发新建议，立即退�?V8 判断。反馈缺失与真实松键分开处理�?|
+
+**第一版融合逻辑**　先在同一段连�?RGB 上记�?V8、道�?PD 与融合三个候选。V8 概率�?PD 转向量单位不同，避免直接求平均。开发阶段先试下列规则，用独立片段�定并冻结阈值�?
+
+1. 两路稳定同向时�认该方向。PD 证据不足时沿用修正后�?V8 规则�?
+2. 两路明�左右相反时暂缓发声，下一有效帧重判并记录冲突。若一方明确直行、另一方明确转向，单独记录此类分歧，首版亦暂缓。持续冲突不积压消息�?
+3. V8 不�定时，仅�?PD 连续可靠、转向量超过开发集确定的强转阈值、且 V8 未明确支持反向或直行时允�?PD 补充转向候选。单帧尖峰、失去道路或脉冲间隙不得触发 Straight�?
+4. 最后按玩家反馈决定是否开口。已经同向就静默。稳定回正且玩家仍在转向才说 Straight。若输入缺失，启用反馈的模式静默并记录。语音启动前复核当前候选，取消已失效的请求�?
+
+##### 12.9.4 P2　视觉与语音分开调度
+
+- 视觉目标�?15 Hz，每 4 个游戏帧更新一欰��语音播放、冷却和静音期间照常更新。使用非阻塞音频工作线程，仅保留最新有效状态，禁止在视觉循环内等待 TTS�?
+- **1 秒是相邻两次实际语音起播的最小间隔�?* 使用单调墙钟，不按整秒轮诃6�9��空闲且冷却结束时可立即播报有效新事件。前一条尚未结束时不得叠播或截断。已过期建议不补播，长直道可以全程安静。以此替�?12.8 的平均频率限制�?
+- 记录采样、两路推理、候选、抑制原因、实际起止声及玩家按键变化。分别报告有声和静音时的推理 Hz、帧间隔分布、PD 有效覆盖率、候选至出声延迟中位数与 P95。按同步录音核实起播间隔，不用请求时间冒充声音。回归测试须覆盖播音中变向、玩家已响应和语音阻塞时视觉仍持续更新�?
+
+##### 12.9.5 P3　保留三组真人实验，单独判断融合价�?
+
+| 组别 | 真人条件 | 目的 |
+|---|---|---|
+| A | 真人独立驾驶，全程静音，后台采样 | 建立个人基线 |
+| B | 修正尺寸�?V8 事件语音，不依据玩家按键抑制 | 测量常规语音辅助效果 |
+| C | �?B 相同�?V8 事件语音，加玩家按键反馈 | 隔离反馈带来的增�?|
+
+三组均可后台运行 PD 并记录，不改变主实验提示。B、C �?Straight 候选均由同一套模型转向到直行的状态转换产生，�?C 依据实际按键决定是否抑制。遵�?12.8 �?60 秒试跑、ABC/BCA/CAB 轮换、相同起点及独立地标标注。报告逐局结果、误报、漏报、提前量和进度，不能靠全程静默获得低误报�?
+
+**融合单独验收�?* 离线在同一批连�?RGB、同一标注和相同限频下比较 V8、PD、融合的方向命中、反向误报、漏弯、过晚提示、冲突和降级次数。若融合减少误报且没有增加漏弯或恶化提前量，再安�?C 的配对复测，只切�?`v8` �?`hybrid`，保持按键反馈开启、调换先后顺序。只有实际驾驶进度与恢复表现不退步且提示质量改善时才考虑改默认值。未做配对复测前，不能用 A/B/C 声称 PD 提升了驾驶表现�?
+
+**下游交付顺序**　先提�?P0 回归结果及适用于本�?PowerShell 的只读试跑命令，再交 P1/P2 的双路回放和真人操作卡，最后整�?P3 的逐局日志、录音、指标表与是否启用融合的结论。现阶段没有改动运行代码或权重，真人测试和融合收益均待验证�?
+
+#### 12.9.6 P0 执行结果�?026-12-13�?
+
+**已修正宽高�?* `external/audio-output-test/in_game_audio_demo.py` 不再调用 `capture_gray(size=(160,240))`；改为每次只取一张原�?RGB `(160,240,3)`，用 `observation.rgb_to_gray` 得到 `(160,240)`，直接做 V8 张量。`predict()` 现在显式拒绝 `(240,160)` 或其它非 `OBSERVATION_SHAPE` 输入。旧结果目录保留，统一视为 **pre-P0**；新日志�?`entry_version=p0_gray240x160_single_capture`�?
+
+**同帧与缺数据�?* 每次取图前后各读一次状态；`capture_reason()` 检�?RGB 形状、代次变化、帧号倒退/偏差、状态缺失。默�?`--max-capture-frame-skew 0`；不合格样本�?`type=capture_mismatch` 并计数，不进�?V8 推理。新�?`--save-rgb-every N` 可在真人试跑时保存原�?RGB PNG�?
+
+**离线尺寸回归�?* 新增 `SupervisedLearning/p0_size_regression.py`，在 `run_09/10` �?1,662 帧上比较旧尺寸（`resize_nearest(gray,(160,240))` �?240×160）与原生 160×240�?
+
+- 动作改变 **671/1,662�?0.373%�?*�?
+- 与真人按键一致：原生 **1,170/1,634�?1.603%�?*，旧尺寸 **882/1,634�?3.978%�?*�?
+- 与上游参�?883 相差 1，来�?mask 边界处理；方向和量级一致�?
+- 结果：`SupervisedLearning/audio_eval/p0_size_regression.json`�?
+
+**单元测试�?* `SupervisedLearning/p0_checks.py` 覆盖左右映射、RGB/灰度形状、旧 bug 形状、缺 RGB、代次变化、帧偏、缺失状态和错误形状拒绝，全部通过。`in_game_audio_demo.py --self-test` 也通过，并新增 `left_right_mapping` �?`shape_checks`�?
+
+**P0 首次烟测结果（失败，已修复入口）�?* 2026-12-13 �?`p0_smoke_60s` 运行 134 秒，`decisions=0`，`capture_mismatches=1381`：`frame_skew_2=1197`、`frame_skew_3=178`、`frame_skew_4=6`。原因是旧的 `SHOT` �?`READ` 是两次独立回调，截图和快照之间推进了 2�? 帧；严格 `--max-capture-frame-skew 0` 把所有样本都丢弃。该目录保留为失败记录，不作�?P0 数据�?
+
+**修复�?* 只读 Lua 新增 `SHOTREAD` 命令，在同一�?frame 回调里先 `emu:screenshot`，再返回同一帧的 `snapshot(request)`；Python �?`capture_rgb_same_frame()` 等截图文件更新并读取�?RGB，不再分开�?`READ` �?`SHOT`。`capture_reason()` 仍保留，用于检�?RGB 形状、代欰��帧号缺失等�?
+
+**当前哈希�?*
+- `in_game_audio_demo.py` SHA256 `eb504e48�?ff72976`（P1�?
+- `p0_checks.py` SHA256 `826bb948�?84e91`
+- `p0_size_regression.py` SHA256 `9cf5632f…a897b4f`
+- 本地补丁 `audio_eval/audio_branch_local.patch` 已更新�?
+
+**P0 复测通过�?026-12-13）�?* `p0_smoke_60s_v2`�?,086 次决策�?4.76 秒、实�?12.81 Hz；`capture_mismatches=0`，全�?`capture_frame_skew=0`；RGB 形状全部 `(160,240,3)`，灰度全�?`(160,240)`，代次全�?0，`entry_version` 全部正�。保存了 73 张原�?RGB PNG。静音模�?`spoken_requests=0` 符合预期。V8 与同帧玩家按键（�?1/17/33）一�?**712/1,018�?9.94%�?*，与离线原生灰度 71.60% 同量级。日志副本：`SupervisedLearning/audio_eval/20261213_p0_smoke_v2/`。P0 通过，进�?P1 双路记录�?
+
+#### 12.9.7 P1 双路记录已接入（2026-12-13�?
+
+**独立道路 PD 工作区�?* 按上游固定提�?`bab1c9d0ccebfbb0be517f9f21fd8f48a7c57d5b` 创建独立 worktree：`external/prediction-road-pd`。使�?`prediction/src/road_follow.RoadFollower`，配�?`examples/road_race_controller.json`（`k_d=6, max_hold_decisions=40, recovery_u=0.85`）和 `examples/road_follow_widths.json`。不改现有语音工作区和未提交改动�?
+
+**新增入口参数�?*
+- `--advisor v8|road-pd|hybrid`，默�?`v8`�?
+- `--shadow-pd` / `--no-shadow-pd`，默认开启后�?PD�?
+- `--player-feedback on|off`，默�?`off`�?
+- `--mute`（等�?`--no-speech`）；
+- `--speech-actions all|turns`，默�?`turns`（首版只提示左右）；
+- `--pd-config`、`--pd-widths`、`--pd-direction-threshold`、`--pd-min-confidence`、`--pd-strong-threshold`、`--v8-margin-threshold`�?
+
+**V8 候选：** softmax 后按 checkpoint �?`class_masks` 映射；统一右正左负 `s_v8=P(17)-P(33)`，同时记�?top1-top2 margin；margin 低于阈值时�?`uncertain`，不把低置信单帧当转向�?
+
+**道路 PD�?* 每局持久一�?`RoadFollower`，以原生 RGB 调用 `update(rgb, {})`（不�?`terrainType`；首版只视觉）。记�?`u, fresh, mode, confidence, e_lat, target_offset, derivative, recovery, mask`。按帧号检查间隔：偏离 4 帧时重置 `filtered`/`previous_error`/`lost` 和导数历史，`pd_streak=0`，等连续两个 4 帧间隔后才允�?PD 参与；`fresh=False`、`held`、`lost_straight` 均不产生新候选�?
+
+**融合记录�?* 同时�?`v8_direction`、`pd_direction`、`selected_direction`、`hybrid_conflict`、`suppressed_reason` �?`speech_mask`。首版规则按 12.9.3：同向�认；明�相反或一方直行一方转向暂缓；V8 不�定且 PD 连续可靠、`|u|>=strong` 时才�?PD；玩家反馈开启时，玩家已同向或按键缺失则静默。默�?`advisor=v8`，PD 只记录、不改变主提示�?
+
+**P1 烟测命令（静音，只验证双路记录）�?*
+
+```powershell
+$PY    = "D:\Anaconda\python.exe"
+$REPO  = "E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
+$STATE = "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state"
+$OUT   = Join-Path $REPO "logs\in_game_audio\p1_shadow_60s"
+Set-Location $REPO
+New-Item -ItemType Directory -Force -Path $OUT | Out-Null
+
+& $PY in_game_audio_demo.py `
+  --output-dir $OUT `
+  --state $STATE `
+  --no-speech `
+  --advisor v8 `
+  --shadow-pd `
+  --save-rgb-every 15 `
+  --max-capture-frame-skew 0 `
+  --duration 0 `
+  --inference-hz 15
+```
+
+�?60 秒后输入 `end`，反�?`summary.json` �?`events.jsonl`。重点看 `v8_direction`、`pd_u/pd_fresh/pd_mode/pd_usable`、`pd_frame_delta` 分布、`pd_reset_count`、`hybrid_conflict`，以�?`pd_usable` 覆盖率是否足够。P1 只验证记录与时间对齐，不做语�?A/B�?
+
+### 13. V8+PD 自动驾驶前置验收�?026-12-13�?
+
+**原因�?* 如果 V8+PD 自己都不能稳定开车，就不能让盲人听它的语音建议。因此先做独立的写键控制实验，��?V8/道路 PD 闭环能力，再继续 P1 的人类在环记录。该实验**不属�?P1 只读入口**，两者日志分开�?
+
+**新增入口�?* `SupervisedLearning/v8_road_pd_drive.py`（SHA256 `02cae83c�?5eab4`）�?
+- `--mode pd`：只用道�?PD，失效时 V8 fallback�?
+- `--mode fusion`：`command = w_v8*S_v8 + w_pd*u_pd`，默认改�?`0.6/0.4`，阈�?0.15�?
+- `--mode v8`：V8 单独对照�?
+- `--pd-scale` 默认 `1.0`，保�?`road_race_controller.json` 的分支参数不变；只有显式实验才缩放；
+- `--pd-normalize-dt` 默认开启：帧间�?5�? 帧时�?`4/frame_delta` 缩放 `k_d`，不再每步清空导数；间隔 �? �?>8 才重置；
+- 保留 0.3 秒转向限制；日志记录 `source`、`pd_u/pd_fresh/pd_mode`、`pd_scale`、`pd_effective_kd`、动作和遥测�?
+
+**测试顺序�?*
+
+1. **先跑 PD-only**，�认道路模块和起点正常�?
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\v8_road_pd_drive.py `
+  --mode pd `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --max-seconds 600 --max-decisions 4000 `
+  --log-dir .\log\v8_road_pd_pd_branchparams
+```
+
+2. �?PD-only 不再过度转向，再�?**fusion**�?
+
+```powershell
+D:\Anaconda\python.exe .\v8_road_pd_drive.py `
+  --mode fusion `
+  --w-v8 0.6 --w-pd 0.4 --threshold 0.15 `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --max-seconds 600 --max-decisions 4000 `
+  --log-dir .\log\v8_road_pd_fusion_6040_branchparams
+```
+
+3. 只有 V8+PD 能稳定完�?接近 V8，才回到 P1 �?60 秒静音人类在环记录；否则先调 PD 权重/阈值或放弃融合，不用盲测语音�?
+
+**判读�?* �?`finished`、`max_lap/max_cp`、`source_counts`、`pd_reset_count`，以�?`decisions.jsonl` 卡住前的 `source` �?`pd_u`。PD-only 失败说明道路模块/起点问题；PD-only 正常�?fusion 失败说明 V8 权重或融合阈值有问题；两者都正常才值得进入人类在环�?
+
+#### 13.1 首轮控制结果与修正（2026-12-13）
+
+- **PD-only（旧版，未传 terrainType）**：1,894 次决策，`pd=1,385`、`v8_fallback=509`；最后 lap=2、cp=16，`isGoingBackwards=24`，已经掉头/逆行，未完成。
+- **Fusion 0.4 V8 / 0.6 PD（旧版）**：仅 236 次决策后卡死；129 次 `isGoingBackwards`，lap=0、cp=4。
+- **关键发现：** 两个日志的 `pd_reset` 几乎每步都为真（PD-only 1,893/1,894，fusion 235/236），因为实际帧间隔是 5–7 帧而不是 4；道路 PD 的 D 项长期被清空，只剩饱和的 P 输出，`u` 经常 ±1。
+- **用户判断成立：** PD 转向量太大；60% V8 + 40% PD 比原来的 40/60 合理。
+
+**查到的分支参数：** `RoadFollowConfig` 默认 `lookahead_row=88, k_lat=.15, k_look=2, k_head=0, k_d=10, smoothing=.6, max_hold=4, deadband .08/.03, reversal .12, pulse 1, recovery .7, max_steer 5`；整场预设 `road_race_controller.json` 覆盖 `k_d=6, max_hold_decisions=40, recovery_u=.85`，其余沿用默认。`road_time_trial_controller.json` 是 Time Trial 的一圈参数，不用于 GP。
+
+**时序问题：** 分支成功实机使用 `road_bridge` 锁步，STEP 恰好前进 4 帧；我们的 `v8_road_pd_drive.py` 用自由运行的 common bridge，实测间隔 5–7 帧，导致 `pd_reset` 每步触发、D 项被清空。先缩小 PD 增益是在补偿我们自己的时序问题，不是分支参数的问题。
+
+**修正：** `--pd-scale` 默认改回 **1.0**；fusion 权重改为 `w_v8=0.6, w_pd=0.4`；`--pd-normalize-dt` 默认开启，按实际帧间隔缩放 `k_d`，只有间隔 ≤0 或 >8 才重置，以近似锁步行为。
+
+#### 13.2 大弯卡死的原因与草地恢复修正（2026-12-13）
+
+**复测结果：**
+- `v8_road_pd_pd_branchparams`：1,176 次决策，567 次 `isGoingBackwards`；最后 lap=2、cp=0，`terrainType=4`，PD `held/lost_straight`，车辆在掉头。
+- `v8_road_pd_fusion_6040_branchparams`：990 次决策，310 次 `isGoingBackwards`；最后 lap=2、cp=8，同样在草地上 PD 方向翻转。
+- 两次首次 `isGoingBackwards=24` 都发生在 `terrainType=4` 附近；此前 PD `fresh` 丢失，进入 `held`，`u` 仍保持 / 跳到 ±0.85–1.0。
+
+**原因：** 分支 `RoadFollower.control()` 在 `fresh` 时如果 `state['terrainType']==4`，会用可见路边/中心符号触发恢复（`recovery_u`）。我们的控制脚本一直传 `follower.update(rgb, {})`，把这条草地恢复关掉了；结果在终点后的大弯/草地上，PD 失路后只能保持旧方向或直行，V8 fallback 又已经来不及，车辆就掉头。
+
+**修正：**
+- `v8_road_pd_drive.py` 新增 `--pd-use-terrain`，默认 **开启**；控制实验把 `terrainType` 传给 `RoadFollower`，与分支 `autodrive_road` 一致。
+- `--pd-scale` 保持 **1.0**，`road_race_controller.json` 参数不变；fusion 仍 `w_v8=0.6, w_pd=0.4`；`--pd-normalize-dt` 仍开启。
+- 日志新增 `pd_terrain`、`pd_recovery`。
+
+**PD-only 结果（成功）：** `v8_road_pd_pd_terrain`：836 次决策、92.80 秒、`finished=true`、`max_lap=3`、`max_cp=28`、0 次逆行，145 次 PD recovery。说明分支参数 + terrainType 恢复 + 60/40 前的 PD-only 已经能完成三圈。
+
+#### 13.3 Fusion 恢复旁路失败：停止融合，保留 PD-only（2026-12-13）
+
+**第二次恢复旁路结果（更差）：** `v8_road_pd_fusion_6040_recovery_held` 只跑了 362 次决策，254 次逆行，最后 lap=0、cp=16，未完成。`source_counts` 为 `pd_recovery=279`、`fusion=77`、`v8_fallback=6`。
+
+**为什么更差：** 恢复旁路把绝大多数步都切成了 `pd_recovery`，但此时道路 PD 的 `u` 本身在 ±0.85/±1 之间来回翻；绕过 60/40 后，没有任何 V8 阻尼，车辆直接被 PD 的摆动带着掉头。最后 10 步 `pd_u` 从 −0.85 跳到 +1.0 又回 −1.0，`executed_label` 在 Left/A/Right 之间反复。恢复旁路不是稳定器，反而放大了 PD 在草地/逆行的振荡。
+
+**结论：**
+- **V8+PD fusion 不成立**：正常路段没有明显收益，撞墙后也没有继承 V8 的回正能力；两次恢复旁路都失败，第二次更差。
+- **PD-only + terrainType 是当前唯一被实机证明能完赛的方案**：`v8_road_pd_pd_terrain` 836 次决策、92.80 秒、三圈、0 次逆行。
+- 不再在 fusion 上继续调权重/旁路；这属于负结果。
+
+**下一步：** 自动驾驶基线改用
+```powershell
+D:\Anaconda\python.exe .\v8_road_pd_drive.py --mode pd --pd-use-terrain ...
+```
+若要继续路线 1 的语音辅助，应以 PD-only 作为参考控制源，或单独比较 V8-only；不再使用 V8+PD fusion。`fusion_recovery` 保留为实验开关，但不作为推荐配置。
+
+#### 13.4 按用户方案改为 75% PD + 25% V8（2026-12-13）
+
+**当前代码默认（本轮已改）：**
+- `--mode fusion`：`command = 0.25 * S_v8 + 0.75 * u_pd`，阈值 0.15；
+- `--fusion-recovery` 默认关闭（不再让 PD recovery 绕过融合）；
+- 新增 `--wrongway-v8`，默认关闭；开启后 `isGoingBackwards != 0` 时直接使用 V8 mask，让 V8 负责撞墙/逆行回正，回到正常状态后再恢复 75/25。
+
+**理由：** PD-only 已实机完成三圈（836 次决策、92.80 秒、0 次逆行），所以 PD 应为主；V8 只作为 25% 微调。之前 60/40 + PD recovery 旁路是在 PD 已摆动时进一步放大 PD，因此更差。现在先测纯 75/25，再测“75/25 + V8 逆行覆盖”。
+
+**先测纯 75/25：**
+
+```powershell
+cd E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning
+
+D:\Anaconda\python.exe .\v8_road_pd_drive.py `
+  --mode fusion `
+  --pd-use-terrain `
+  --w-v8 0.25 --w-pd 0.75 --threshold 0.15 `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --max-seconds 600 --max-decisions 4000 `
+  --log-dir .\log\v8_road_pd_fusion_2575
+```
+
+若仍卡墙/逆行，再测 V8 回正覆盖：
+
+```powershell
+D:\Anaconda\python.exe .\v8_road_pd_drive.py `
+  --mode fusion `
+  --pd-use-terrain --wrongway-v8 `
+  --w-v8 0.25 --w-pd 0.75 --threshold 0.15 `
+  --v8 .\checkpoints\bc_model_v8.pt `
+  --state "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state" `
+  --max-seconds 600 --max-decisions 4000 `
+  --log-dir .\log\v8_road_pd_fusion_2575_v8rec
+```
+
+当前 `v8_road_pd_drive.py` SHA256 `2431967d…2d0890`。判读：纯 75/25 若能保持 PD-only 的稳定性，优先保留；若只在逆行时出问题，`v8_wrongway` 的步数和时机再单独调，不要同时改权重。
+
+#### 13.5 纯 75/25 通过（2026-12-13）
+
+`v8_road_pd_fusion_2575` 实机结果：
+
+- **finished=true**，944 次决策、103.02 秒、`max_lap=3`、`max_cp=28`；
+- `source_counts`：`fusion=855`、`v8_fallback=89`；
+- `pd_reset_count=5`；
+- 动作：Left 432 / Right 307 / A 205；
+- `isGoingBackwards` 分布：0=130、8=748、16=34、24=32；真正逆行读数 66 次，但最终完成三圈。
+
+**结论：** `w_v8=0.25, w_pd=0.75`、`fusion_recovery=false`、`wrongway_v8=false` 是当前可用的 V8+PD 自驾配置。`--wrongway-v8` 没有使用，说明纯 75/25 已能完成；自动驾驶基线保留这个配置，不再调 fusion 旁路。
+
+**下一步：** 回到人类在环 P1 烟测（只读、静音、V8/PD 记录），确认实时采集和按键读取；随后进入 P2 语音调度和 P3 A/B/C。
+
+#### 13.6 P1 人类在环烟测结果与 PD 覆盖修正（2026-12-13）
+
+`p1_shadow_60s`（人类驾驶，静音）：
+
+- 1,091 次决策、85.12 秒、12.82 Hz；`capture_mismatches=0`，所有 RGB `(160,240,3)`、灰度 `(160,240)`、`capture_frame_skew=0`；
+- 玩家按键分布：A=691、Left=242、Right=92、Release=66；
+- `v8_direction`：straight 576、left 273、uncertain 141、right 101；
+- 道路 PD `pd_fresh=1083/1091`，但 `pd_usable` 只有 **318/1091（29.1%）**，`pd_reset_count=464`；
+- `speech_requests=374` 只是候选记录，`spoken_requests=0` 符合静音预期。
+
+**问题：** P1 入口仍按“帧间隔必须等于 4”重置 PD；实际间隔是 4/5/6/7（4=626、5=218、6=204、7=41），所以近一半步骤重置导数，`pd_streak` 很难到 2，PD `usable` 覆盖只有 29%。这不是 PD 感知丢失；`pd_fresh` 实际是 99.3%。
+
+**修正：** `in_game_audio_demo.py` 增加 `--pd-normalize-dt`，默认开启：间隔 5–8 帧时把 `k_d` 按 `4/frame_delta` 缩放，并继续累计 streak；只有间隔 ≤0 或 >8 才重置。日志新增 `pd_effective_kd`。当前脚本 SHA256 `2abe5005…02cb57`。
+
+**复测通过（2026-12-13）：** `p1_shadow_60s_v2` 1,136 次决策、88.61 秒、12.82 Hz；`capture_mismatches=0`，RGB/灰度形状和 `capture_frame_skew=0` 全部正常；`pd_fresh=1,100`、`pd_usable=1,097（96.6%）`、`pd_reset_count=1`；玩家按键分布 A=731、Left=248、Right=88、Release=57（另有 12 条同时按/异常键，已记录）；静音 `spoken=0`。P1 通过。
+
+**PD 方向覆盖：** `pd_direction` left 565、right 444、straight 88、uncertain 39；V8 `uncertain` 160。P1 只验证记录，不评价提示优劣。
+
+**下一步：P2 语音调度。** 视觉继续约 15 Hz；语音最快 1 秒启动一次，播放期间不叠音/不截断，只保留最新有效候选；记录候选→起播、起播间隔和玩家按键变化，再做 P3 A/B/C。
+
+#### 13.7 P2 语音调度已实现（2026-12-13）
+
+**实现：** `in_game_audio_demo.py` 新增 `--scheduler {legacy,p2}`，默认 `p2`；`AdviceScheduler` 做非阻塞调度：
+- 相邻两次实际起播至少 `--speech-min-interval 1.0` 秒；
+- 播放期间不叠音、不截断；新候选只覆盖 pending，不排队；
+- 候选与上次已播相同则静默；无候选/静音/过期不补播；
+- 使用短词 `Left / Right / Straight`，默认 `--speech-actions turns`，直道可长期安静；
+- 视觉循环不等待 TTS；记录 `scheduler_reason`、`audio_active`、候选、起播和结束时间。
+- `SupervisedLearning/p2_checks.py` 覆盖最短间隔、busy 阻塞、重复候选、无候选、播放中视觉继续更新，全部通过。
+- `SupervisedLearning/p2_audio_stats.py` 统计推理 Hz、帧间隔、PD 覆盖率、起播间隔、候选→起播延迟、follow rate、播放中视觉是否继续。
+
+当前 `in_game_audio_demo.py` SHA256 `18eb9762…93c32d`。
+
+**P2 测试命令（B 组：V8 事件语音，不依据玩家按键抑制）：**
+
+```powershell
+$PY    = "D:\Anaconda\python.exe"
+$REPO  = "E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
+$VOICE = "Microsoft Zira Desktop"
+$STATE = "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state"
+$OUT   = Join-Path $REPO "logs\in_game_audio\p2_v8_60s"
+Set-Location $REPO
+New-Item -ItemType Directory -Force -Path $OUT | Out-Null
+
+& $PY in_game_audio_demo.py `
+  --output-dir $OUT `
+  --state $STATE `
+  --advisor v8 `
+  --shadow-pd `
+  --player-feedback off `
+  --scheduler p2 `
+  --speech-actions turns `
+  --duration 0 `
+  --inference-hz 15 `
+  --voice $VOICE `
+  --rate 220
+```
+
+跑完 60 秒输入 `end`，然后：
+
+```powershell
+& $PY "E:\exchange-epfl\Machine_Learning\Project2\SupervisedLearning\p2_audio_stats.py" `
+  --events (Join-Path $OUT "events.jsonl") `
+  --speech-events (Join-Path $OUT "speech_events.jsonl") `
+  --output (Join-Path $OUT "p2_stats.json")
+```
+
+重点看：`speech_intervals.min >= 1.0`、`speech_outcomes` 无 cancelled、`vision_during_speech.active_hz` 是否仍接近 12–13 Hz、`scheduler_reasons` 中 `busy/cooldown` 是否合理。P2 通过后再做 C 组：`--advisor hybrid --player-feedback on`。
+
+#### 13.8 P2 B 结果与 WAV 预缓存/C 组配置（2026-12-13）
+
+**P2 B 实测（`p2_v8_60s`）：**
+- 937 次决策、73.08 秒、12.82 Hz；19 条播报（Left 10、Right 9）。
+- `speech_intervals`：median 2.63 秒、min 1.50 秒、无 <1 秒。
+- `scheduler_reasons`：`duplicate=511`、`no_candidate=393`、`busy=14`、`spoken=19`。
+- `candidate_to_speech` median 5.7 ms、P95 19.6 ms：调度器不是延迟来源。
+- 播放时视觉 `active_hz=5.26`，静音 `idle_hz=7.87`：PowerShell TTS 仍在抢资源。
+- V8 方向 straight 296、uncertain 97；PD left 564、right 252。B 组只听 V8，所以 PD 已识别的转向没有播。
+
+**诊断：**
+- 1 秒是**最小起播间隔**，不是固定节拍；旧 PowerShell 语音本身 1.4–1.6 秒，不能叠音，间隔自然 1.5–2.6 秒。
+- “要转了但没说话”主要是 B 组只信 V8；C 组必须用 `--advisor hybrid`。
+- 播放时推理掉到 5.26 Hz 是每条语音启动一次 PowerShell 造成的。
+
+**已实现：** `CachedWavSpeech` 预缓存 Left/Right/Straight 到 `output/tts_cache/*.wav`，用 `winsound` 异步播放；启动时预生成，之后播放不再启动 PowerShell。300 WPM 下实测 clip 时长约 Left 0.724 s、Right 0.644 s、Straight 0.764 s；scheduler 会自动用最长 clip 设置 busy 时间。新增 `--speech-repeat-seconds`，可选重复同一方向（默认 0，C 组用 1.2 秒加快播报频率）。当前脚本 SHA256 `67c7e030…6bb84e`。
+
+**C 组测试命令（hybrid + 玩家反馈 + WAV 缓存）：**
+
+```powershell
+$PY    = "D:\Anaconda\python.exe"
+$REPO  = "E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
+$VOICE = "Microsoft Zira Desktop"
+$STATE = "E:\exchange-epfl\Machine_Learning\Project2\ReinforceLearning\checkpoints\mgba_start.state"
+$OUT   = Join-Path $REPO "logs\in_game_audio\p2_c_hybrid_60s"
+Set-Location $REPO
+New-Item -ItemType Directory -Force -Path $OUT | Out-Null
+
+& $PY in_game_audio_demo.py `
+  --output-dir $OUT `
+  --state $STATE `
+  --advisor hybrid `
+  --shadow-pd `
+  --player-feedback on `
+  --scheduler p2 `
+  --speech-actions all `
+  --speech-min-interval 1.0 `
+  --speech-repeat-seconds 1.2 `
+  --duration 0 `
+  --inference-hz 15 `
+  --voice $VOICE `
+  --rate 300
+```
+
+跑 60 秒后 `end`，用同一 `p2_audio_stats.py` 统计。预期：起播间隔约 1.0–1.5 秒、播放时推理 Hz 接近静音、PD 的左右候选能进入提示；若直道误播 Straight 太多，再把 `--speech-actions` 改回 `turns`。
+
+#### 13.9 C 组结果与“没有 Accelerate”修复（2026-12-13）
+
+**C 组实测 `p2_c_hybrid_60s`：**
+- 1,108 决策、86.46 秒、12.81 Hz；59 条播报，全部 completed。
+- 语音：Left 33、Right 26、**Accelerate 0**。
+- 起播间隔 median 1.344 秒、min 1.008 秒、<1 秒 0；WAV 时长 0.64–0.72 秒。
+- 播放时视觉 6.05 Hz，静音 7.05 Hz；比 B 组 5.26 Hz 明显改善。
+- `scheduler_reasons`：`no_candidate=667`、`duplicate=291`、`busy=72`、`spoken=59`、`cooldown=19`。
+- `follow_rate=25/59=0.424`；PD usable 684/1108 (61.7%)。
+
+**没有 Accelerate 的原因：**
+- 旧 hybrid 规则把 `v8_direction == "straight"` 或 `pd_direction == "straight"` 一律改成 `uncertain`。
+- 事件统计：`selected_direction` 只有 uncertain 498、left 361、right 249，**straight 0**；scheduler 永远拿不到 mask 1，所以不可能播报。
+- 同时 mask 1 的文本原来叫 `Straight`，不是用户要的 `Accelerate`。
+
+**已修复：**
+- 抽出 `hybrid_direction()`：V8 直行且 PD 不是强转向 → `straight`；PD 强转向 → PD 方向；PD 直行且 V8 左右 → 保留 V8 转向；V8/PD 左右冲突 → `uncertain`。
+- mask 1 文本改为 `Accelerate`，WAV 预缓存增加 `Accelerate`（300 WPM 下 0.824 秒）。
+- 用 C 组历史事件回放新规则：1,108 次决策中 **124 次会选 straight/Accelerate**；selected 变为 left 482、right 313、uncertain 189、straight 124。
+- `p2_checks.py` 增加 hybrid 方向测试，全部通过；当前 `in_game_audio_demo.py` SHA256 `67c7e030…6bb84e`。
+
+**下一轮 C 组：** 用同一命令重跑，建议输出目录 `p2_c_hybrid_accel_60s`；重点看 `speech_texts` 是否出现 `Accelerate`，以及左右提示是否仍及时。
+
+#### 13.10 新 C 组复测：Accelerate 仍偏少，继续修正（2026-12-13）
+
+**`p2_c_hybrid_accel_60s` 结果：**
+- 1,177 决策、91.83 秒、12.82 Hz；77 条播报，全部 completed。
+- 语音：Left 36、Right 26、**Accelerate 15**（已从 0 变成 15，但只占 19%）。
+- 起播间隔 median 1.094 秒、min 1.005 秒、<1 秒 0。
+- 播放时视觉 7.40 Hz，静音 5.42 Hz；WAV 后端正常。
+- `selected_direction`：left 521、right 323、uncertain 199、straight 134。
+- `scheduler_reasons`：`duplicate=435`、`no_candidate=383`、`busy=238`、`spoken=77`、`cooldown=44`。
+- `follow_rate=25/62=0.403`；PD usable 744/1,177 (63.2%)。
+
+**为什么 Accelerate 仍少：**
+- 新规则让 PD 强转向覆盖了 V8 直行：346 次 V8 straight 中，约 213 次 PD 强转向，最终只有 134 次选 straight。
+- 这段日志里，V8 straight + PD 强转向时，玩家实际动作是 straight 163 次、left 17、right 19、release 14；**PD 强转向多数是误报**，把本该 Accelerate 的片段改成了转向提示。
+- scheduler 的 busy/cooldown/duplicate 又挡掉一部分 straight 提示，所以只剩 15 次 Accelerate。
+
+**再次修正：**
+- hybrid 改为**优先信任 V8 的 straight**：V8 直行时直接选 `straight`，不再被 PD 强转向覆盖；PD 强转向只在 V8 为 `uncertain` 时接管。
+- 保留：V8/PD 同为左右且同向 → 该方向；左右相反 → `uncertain`；PD straight + V8 左右 → 保留 V8 转向。
+- 历史 C 日志回放：selected 变为 left 389、straight 347、right 242、uncertain 199；按 scheduler 模拟约 82 条播报，其中 **Accelerate 31**、Left 31、Right 20。
+- `p2_checks.py` 全部通过；当前 `in_game_audio_demo.py` SHA256 `0938804b…f92973`。
+
+**下一轮：** 仍用 C 命令重跑，新目录建议 `p2_c_hybrid_accel2_60s`；这次应该能明显听到 Accel，同时 PD 仍只在 V8 不确定时补转向。
+
+#### 13.11 C 组第三轮：前进过多、右转误报修正（2026-12-13）
+
+**`p2_c_hybrid_accel2_60s` 结果：**
+- 1,486 决策、116.02 秒、12.81 Hz；94 条播报，全部 completed。
+- 语音：Accelerate 33、Left 34、Right 27。
+- 起播间隔 median 1.178 秒、min 1.005 秒、<1 秒 0。
+- `follow_rate=37/61=0.607`；PD usable 1,022/1,486 (68.8%)。
+- `selected_direction`：left 537、right 399、straight 369、uncertain 181。
+
+**用户反馈：**
+- Accelerate 仍然太多。
+- 有时本来该左转，却报了 Right。
+
+**日志原因：**
+- 33 次 Accelerate 中，10 次玩家已经按着 A，10 次玩家正在左转，8 次正在右转，只有 5 次玩家处于 release；已经在前进或转弯时再报 Accelerate 很吵且容易误导。
+- Right 播报 27 次中，24 次玩家当时在按 A，2 次玩家已经在左转；有 1 次 Right 后 1 秒玩家实际左转。
+- V8 uncertain + PD 强右转时，V8 的 top class 其实是 A；PD 覆盖造成了“本该左转却报右转”的案例之一。
+
+**本轮修正：**
+- `player_feedback=on` 时，`straight` 候选在玩家已按 A 或正在左右转时静默，不再重复报 Accelerate。
+- 玩家正在左/右转时，不再播报相反方向，避免“我在左转它却报右转”。
+- `hybrid_direction()` 增加 V8 top class：V8 uncertain 且 top 是 straight 时，不让 PD 强转向覆盖；top 与 PD 相反时判冲突。
+- 历史日志回放：约 82 条播报，**Accelerate 5**、Left 42、Right 35；Accelerate 只在玩家松开 A 时出现。
+- `p2_checks.py` 全部通过；当前 `in_game_audio_demo.py` SHA256 `e19991cb…9fe3b`。
+
+**下一轮：** 新目录用 `p2_c_hybrid_accel3_60s`。这次重点确认 Accelerate 明显减少、左转时不再报右转；若觉得 Accel 太少，可再单独放宽“已按 A 时静默”这一条。
+
+#### 13.12 回滚玩家按键抑制（2026-12-13）
+
+- 用户指出 13.11 的两条修正不成立：测试者是视力正常玩家，按键反映的是他看到赛道后的操作；盲人用户看不到赛道，不能用玩家实际按键去抑制语音。
+- 已回滚：
+  - 不再因为玩家已按 A 或正在转弯而静默 Accelerate；
+  - 不再因为玩家正在左/右转而静默相反方向提示。
+- 保留原有 `player_feedback=on` 行为：玩家已同向转弯时静默同一提示；`player_missing` 静默。
+- 保留 `hybrid_direction()` 的 V8 top class 保护：V8 uncertain 且 top 是 straight 时不让 PD 强转向覆盖；top 与 PD 相反时判冲突。
+- 当前 `in_game_audio_demo.py` SHA256 `7c0c6082…5a0893`；`p2_checks.py` 通过。
