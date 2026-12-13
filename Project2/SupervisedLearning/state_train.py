@@ -39,9 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-dir", default=str(common.DEMONSTRATION_DIR))
     parser.add_argument("--v8", default=str(common.CHECKPOINT_DIR / "bc_model_v8.pt"))
     parser.add_argument("--output",
-                        default=str(common.CHECKPOINT_DIR / "state_head_v1.pt"))
+                        default=str(common.CHECKPOINT_DIR / "state_head_v2.pt"))
     parser.add_argument("--metrics",
-                        default=str(common.LOG_DIR / "state_head_v1.json"))
+                        default=str(common.LOG_DIR / "state_head_v2.json"))
     parser.add_argument("--epochs", type=int, default=120)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
@@ -49,6 +49,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hidden", type=int, default=256)
     parser.add_argument("--dropout", type=float, default=0.2)
     parser.add_argument("--patience", type=int, default=25)
+    parser.add_argument("--recover-speed", type=float, default=250.0,
+                        help="Telemetry speed at or below this marks recover")
+    parser.add_argument("--recover-window", type=int, default=4,
+                        help="Frames before/after a low-speed event to mark recover")
+    parser.add_argument("--normal-start-seconds", type=float, default=1.0,
+                        help="Ignore normal-run start frames for recover labels")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--device", default="auto")
     return parser
@@ -104,17 +110,37 @@ def extract_run_features(v8, path: Path, device, batch_size: int):
     return torch.cat([current, previous], dim=1).to(torch.float16).numpy()
 
 
-def load_split(split, v8, device, batch_size: int):
+def recover_targets(path: Path, recover_speed: float, window: int,
+                    normal_start_seconds: float):
+    with np.load(path, allow_pickle=False) as data:
+        speeds = np.asarray(data["speeds"], dtype=np.float32)
+        timestamps = np.asarray(data["timestamps"], dtype=np.float32)
+    core = speeds <= recover_speed
+    if not path.stem.startswith("recovery"):
+        core &= timestamps >= normal_start_seconds
+    targets = core.astype(np.int64)
+    radius = max(0, int(window))
+    for index in np.flatnonzero(core):
+        targets[max(0, index - radius):index + radius + 1] = 1
+    return targets
+
+
+def load_split(split, v8, device, batch_size: int, recover_speed: float,
+               window: int, normal_start_seconds: float):
     runs = {}
     for group, paths in split.items():
-        label = 1 if "recovery" in group else 0
         for path in paths:
             feature = extract_run_features(v8, path, device, batch_size)
+            targets = recover_targets(
+                path, recover_speed, window, normal_start_seconds
+            )
+            if len(targets) != len(feature):
+                raise ValueError(f"Label/feature mismatch for {path}")
             runs[path.stem] = {
                 "path": str(path.resolve()),
-                "label": label,
+                "is_recovery_run": path.stem.startswith("recovery"),
                 "features": feature,
-                "targets": np.full(len(feature), label, dtype=np.int64),
+                "targets": targets,
             }
     return runs
 
@@ -210,7 +236,11 @@ def main() -> int:
     v8.eval()
     for parameter in v8.parameters():
         parameter.requires_grad_(False)
-    runs = load_split(split, v8, device, args.batch_size)
+    runs = load_split(
+        split, v8, device, args.batch_size,
+        args.recover_speed, args.recover_window,
+        args.normal_start_seconds,
+    )
 
     train_names = [p.stem for p in split["train_normal"] + split["train_recovery"]]
     val_names = [p.stem for p in split["val_normal"] + split["val_recovery"]]
@@ -300,7 +330,10 @@ def main() -> int:
         "v8_checkpoint": str(Path(args.v8).resolve()),
         "v8_sha256": sha256(Path(args.v8)),
         "v8_class_masks": [int(mask) for mask in class_masks],
-        "label_definition": "normal=run_*.npz; recover=recovery_*.npz",
+        "label_definition": (
+            f"recover=speed<={args.recover_speed} (+/-{args.recover_window} "
+            f"frames); normal-run starts before {args.normal_start_seconds}s excluded"
+        ),
         "split": {key: [p.stem for p in value] for key, value in split.items()},
         "training": {
             "epochs": int(best_epoch),

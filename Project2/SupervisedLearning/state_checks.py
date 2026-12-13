@@ -31,13 +31,15 @@ def main() -> int:
         common.CHECKPOINT_DIR / "bc_model_v8.pt", device=device
     )
     head, payload = state_head.load_state_head(
-        common.CHECKPOINT_DIR / "state_head_v1.pt", device=device
+        common.CHECKPOINT_DIR / "state_head_v2.pt", device=device
     )
     outputs = {}
+    ranges = {"recovery_07": (16, 32), "run_11": (128, 144)}
     for name in ("recovery_07", "run_11"):
+        start, end = ranges[name]
         with np.load(common.DEMONSTRATION_DIR / f"{name}.npz",
                     allow_pickle=False) as data:
-            frames = np.asarray(data["frames"][:16], dtype=np.uint8)
+            frames = np.asarray(data["frames"][start:end], dtype=np.uint8)
         with torch.no_grad():
             probs = torch.softmax(head(features_for(v8, frames, device)), dim=1)
             values = probs[:, 1].cpu().numpy()

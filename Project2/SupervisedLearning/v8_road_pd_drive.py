@@ -31,7 +31,7 @@ if str(SUPERVISED_DIR) not in sys.path:
 if str(ROAD_REPO) not in sys.path:
     sys.path.insert(0, str(ROAD_REPO))
 
-from src import common, driver, model, steering  # noqa: E402
+from src import common, driver, model, state_head, steering  # noqa: E402
 import observation  # noqa: E402
 from prediction.src import road_follow  # noqa: E402
 
@@ -48,6 +48,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--v8", default=str(common.CHECKPOINT_DIR / "bc_model_v8.pt"),
     )
+    parser.add_argument(
+        "--state-head", default=None,
+        help="Optional normal/recover state head checkpoint",
+    )
+    parser.add_argument("--recover-enter-prob", type=float, default=0.8,
+                        help="Override state-head entry threshold")
+    parser.add_argument("--recover-exit-prob", type=float, default=0.05)
+    parser.add_argument("--recover-enter-frames", type=int, default=3)
+    parser.add_argument("--recover-exit-seconds", type=float, default=0.5)
+    parser.add_argument("--recover-min-seconds", type=float, default=0.5)
+    parser.add_argument("--recover-startup-grace", type=float, default=2.0,
+                        help="Do not enter recover during the first N seconds")
     parser.add_argument(
         "--pd-config",
         default=str(ROAD_REPO / "prediction/examples/road_race_controller.json"),
@@ -110,9 +122,12 @@ def predict(network, frame: np.ndarray, class_masks: list[int], device):
         device=device, dtype=torch.float32
     ).div_(255.0).unsqueeze_(0).unsqueeze_(0)
     with torch.inference_mode():
-        probs = torch.softmax(network(tensor), dim=1).squeeze(0).cpu().numpy()
+        features = network.features(tensor).squeeze(0)
+        probs = torch.softmax(
+            network.classifier(features.unsqueeze(0)), dim=1
+        ).squeeze(0).cpu().numpy()
     index = int(np.argmax(probs))
-    return index, int(class_masks[index]), probs
+    return index, int(class_masks[index]), probs, features
 
 
 def choose_mask(command: float, threshold: float) -> int:
@@ -121,6 +136,57 @@ def choose_mask(command: float, threshold: float) -> int:
     if command < -threshold:
         return LEFT
     return LEVEL
+
+
+class RecoveryStateMachine:
+    def __init__(self, enter_prob: float, exit_prob: float,
+                 enter_frames: int, exit_seconds: float,
+                 min_seconds: float):
+        self.enter_prob = float(enter_prob)
+        self.exit_prob = float(exit_prob)
+        self.enter_frames = max(1, int(enter_frames))
+        self.exit_seconds = float(exit_seconds)
+        self.min_seconds = float(min_seconds)
+        self.active = False
+        self.enter_count = 0
+        self.active_since = 0.0
+        self.exit_since = None
+        self.enters = 0
+        self.exits = 0
+
+    def update(self, probability: float, now: float,
+               allow_enter: bool = True):
+        transition = None
+        if not self.active:
+            if not allow_enter:
+                self.enter_count = 0
+                return False, None
+            if probability >= self.enter_prob:
+                self.enter_count += 1
+            else:
+                self.enter_count = 0
+            if self.enter_count >= self.enter_frames:
+                self.active = True
+                self.active_since = now
+                self.exit_since = None
+                self.enter_count = 0
+                self.enters += 1
+                transition = "enter"
+        else:
+            if probability < self.exit_prob:
+                if self.exit_since is None:
+                    self.exit_since = now
+                elif (
+                    now - self.exit_since >= self.exit_seconds
+                    and now - self.active_since >= self.min_seconds
+                ):
+                    self.active = False
+                    self.exit_since = None
+                    self.exits += 1
+                    transition = "exit"
+            else:
+                self.exit_since = None
+        return self.active, transition
 
 
 def main() -> int:
@@ -133,6 +199,31 @@ def main() -> int:
         return 2
     left_index = v8_masks.index(LEFT)
     right_index = v8_masks.index(RIGHT)
+    state_model = None
+    state_payload = None
+    state_machine = None
+    if args.state_head:
+        state_model, state_payload = state_head.load_state_head(
+            args.state_head, device=device
+        )
+        enter_prob = (
+            args.recover_enter_prob
+            if args.recover_enter_prob is not None
+            else float(state_payload["threshold"])
+        )
+        state_machine = RecoveryStateMachine(
+            enter_prob=enter_prob,
+            exit_prob=args.recover_exit_prob,
+            enter_frames=args.recover_enter_frames,
+            exit_seconds=args.recover_exit_seconds,
+            min_seconds=args.recover_min_seconds,
+        )
+        print(
+            f"state_head={Path(args.state_head).resolve()} "
+            f"enter_prob={enter_prob:.3f} exit_prob={args.recover_exit_prob} "
+            f"enter_frames={args.recover_enter_frames}",
+            flush=True,
+        )
 
     pd_config = json.loads(Path(args.pd_config).read_text(encoding="utf-8"))
     pd_widths = json.loads(Path(args.pd_widths).read_text(encoding="utf-8"))
@@ -177,6 +268,8 @@ def main() -> int:
     finished = False
     pd_last_frame = None
     pd_reset_count = 0
+    state_prev_features = None
+    state_active_decisions = 0
     start = time.monotonic()
     deadline = start + args.max_seconds
     log_file = log_path.open("w", encoding="utf-8", buffering=1)
@@ -222,8 +315,36 @@ def main() -> int:
             if tuple(rgb.shape) != (160, 240, 3):
                 raise RuntimeError(f"Unexpected RGB shape {rgb.shape}")
             gray = observation.rgb_to_gray(rgb)
-            v8_index, v8_mask, probs = predict(v8_net, gray, v8_masks, device)
+            v8_index, v8_mask, probs, v8_features = predict(
+                v8_net, gray, v8_masks, device
+            )
             s_v8 = float(probs[right_index] - probs[left_index])
+            recover_prob = None
+            state_active = False
+            state_transition = None
+            if state_model is not None:
+                previous = (
+                    state_prev_features
+                    if state_prev_features is not None
+                    else v8_features
+                )
+                with torch.inference_mode():
+                    logits = state_model(
+                        torch.cat([v8_features, previous]).unsqueeze(0)
+                    )
+                    recover_prob = float(
+                        torch.softmax(logits, dim=1)[0, 1].item()
+                    )
+                state_prev_features = v8_features
+                state_now = time.monotonic()
+                state_active, state_transition = state_machine.update(
+                    recover_prob, state_now,
+                    allow_enter=(
+                        state_now - start >= args.recover_startup_grace
+                    ),
+                )
+                if state_active:
+                    state_active_decisions += 1
 
             pd_row = None
             pd_frame_delta = None
@@ -279,7 +400,11 @@ def main() -> int:
                 wrong_way = int(
                     state_before.get("isGoingBackwards", 0) or 0
                 ) != 0
-                if args.wrongway_v8 and wrong_way:
+                if state_active:
+                    command = s_v8
+                    mask = v8_mask
+                    source = "state_recover_v8"
+                elif args.wrongway_v8 and wrong_way:
                     command = s_v8
                     mask = v8_mask
                     source = "v8_wrongway"
@@ -332,6 +457,12 @@ def main() -> int:
                 "frame_end": int(state_after.get("frame", frame_start)),
                 "mode": args.mode,
                 "source": source,
+                "recover_prob": recover_prob,
+                "state_active": state_active,
+                "state_transition": state_transition,
+                "state_enter_count": (
+                    state_machine.enter_count if state_machine else None
+                ),
                 "v8_mask": v8_mask,
                 "v8_score": s_v8,
                 "pd_u": pd_u,
@@ -400,6 +531,19 @@ def main() -> int:
             "action_counts": dict(action_counts),
             "source_counts": dict(source_counts),
             "pd_reset_count": pd_reset_count,
+            "state_head": (
+                str(Path(args.state_head).resolve()) if args.state_head else None
+            ),
+            "state_enters": state_machine.enters if state_machine else 0,
+            "state_exits": state_machine.exits if state_machine else 0,
+            "state_active_decisions": state_active_decisions,
+            "recover_enter_prob": (
+                state_machine.enter_prob if state_machine else None
+            ),
+            "recover_exit_prob": (
+                state_machine.exit_prob if state_machine else None
+            ),
+            "recover_startup_grace": args.recover_startup_grace,
             "pd_scale": args.pd_scale,
             "pd_normalize_dt": args.pd_normalize_dt,
             "pd_use_terrain": args.pd_use_terrain,
