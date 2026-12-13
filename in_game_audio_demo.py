@@ -46,6 +46,8 @@ from audio_output import (  # noqa: E402
 )
 from src import model as bc_model  # noqa: E402
 from src import common as bc_common  # noqa: E402
+from src import state_head as state_head_module  # noqa: E402
+from src.state_machine import RecoveryStateMachine  # noqa: E402
 import config as rl_config  # noqa: E402
 import observation  # noqa: E402
 
