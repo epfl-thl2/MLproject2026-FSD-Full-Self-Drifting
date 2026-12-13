@@ -436,102 +436,6 @@ class CachedWavSpeech:
         self.enabled = False
 
 
-class StereoToneSpeech:
-    """Short stereo tones: left/right pan instead of spoken direction words."""
-
-    SND_ASYNC = 0x0001
-    SND_NODEFAULT = 0x0002
-    SND_FILENAME = 0x00020000
-    TONE_SECONDS = 0.18
-    SAMPLE_RATE = 44100
-
-    def __init__(self, texts: list[str], cache_dir: Path):
-        try:
-            import winsound  # noqa: PLC0415
-        except ImportError as error:
-            raise RuntimeError("winsound is required for stereo tones") from error
-        self.winsound = winsound
-        self.voice = "stereo-tones"
-        self.enabled = True
-        self.speech_events: list[dict] = []
-        self._busy_until = 0.0
-        self.paths: dict[str, Path] = {}
-        self.durations: dict[str, float] = {}
-        self.cache_dir = cache_dir
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        for text in texts:
-            self._ensure_wav(text)
-
-    def _ensure_wav(self, text: str) -> None:
-        specs = {
-            "Left": (660.0, 0.0),
-            "Right": (0.0, 880.0),
-            "Accelerate": (440.0, 440.0),
-        }
-        left_hz, right_hz = specs.get(text, (440.0, 440.0))
-        path = self.cache_dir / f"tone_{text.lower()}_{int(left_hz)}_{int(right_hz)}.wav"
-        if not path.is_file():
-            samples = int(self.SAMPLE_RATE * self.TONE_SECONDS)
-            t = np.arange(samples, dtype=np.float32) / self.SAMPLE_RATE
-            envelope = np.sin(
-                np.pi * np.arange(samples, dtype=np.float32) / samples
-            ) ** 2
-            left = 0.3 * envelope * np.sin(2 * np.pi * left_hz * t)
-            right = 0.3 * envelope * np.sin(2 * np.pi * right_hz * t)
-            stereo = np.stack([left, right], axis=1)
-            pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
-            with wave.open(str(path), "wb") as handle:
-                handle.setnchannels(2)
-                handle.setsampwidth(2)
-                handle.setframerate(self.SAMPLE_RATE)
-                handle.writeframes(pcm.tobytes())
-        with wave.open(str(path), "rb") as handle:
-            duration = handle.getnframes() / float(handle.getframerate())
-        self.paths[text] = path
-        self.durations[text] = duration
-
-    def active_count(self) -> int:
-        return 1 if time.monotonic() < self._busy_until else 0
-
-    def speak_text(self, text: str, mask: int | None = None,
-                   event: dict | None = None) -> bool:
-        path = self.paths.get(text)
-        if not self.enabled or path is None:
-            return False
-        now = time.monotonic()
-        duration = self.durations[text]
-        self.winsound.PlaySound(
-            str(path),
-            self.SND_FILENAME | self.SND_ASYNC | self.SND_NODEFAULT,
-        )
-        self._busy_until = now + duration
-        if event is not None:
-            event.update({
-                "requested_at": now,
-                "started_at": now,
-                "ended_at": now + duration,
-                "duration": duration,
-                "outcome": "completed",
-                "text": text,
-                "mask": mask,
-            })
-        return True
-
-    def wait_for_completion(self, timeout: float | None = None) -> bool:
-        remaining = self._busy_until - time.monotonic()
-        if remaining > 0:
-            time.sleep(remaining)
-        return True
-
-    def close(self) -> None:
-        try:
-            self.winsound.PlaySound(None, 0)
-        except Exception:
-            pass
-        self._busy_until = 0.0
-        self.enabled = False
-
-
 class AdviceScheduler:
     """Non-blocking 1 Hz-minimum scheduler for short left/right/straight cues."""
 
@@ -579,8 +483,6 @@ def build_audio(args):
         texts = ["Left", "Right"]
         if args.speech_actions == "all":
             texts.append("Accelerate")
-        if getattr(args, "tone_mode", False):
-            return StereoToneSpeech(texts, Path(args.speech_cache_dir))
         try:
             return CachedWavSpeech(
                 texts, args.voice, args.rate,
@@ -663,8 +565,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--speech-actions", choices=("all", "turns"),
                         default="turns",
                         help="Speak all actions or only left/right turns")
-    parser.add_argument("--tone-mode", action="store_true",
-                        help="Replace spoken direction words with short stereo tones")
     parser.add_argument("--scheduler", choices=("legacy", "p2"), default="p2",
                         help="P2 uses the 1 Hz-minimum non-blocking scheduler")
     parser.add_argument("--speech-min-interval", type=float, default=1.0)
@@ -1169,11 +1069,7 @@ def run(args) -> int:
             f"widths={Path(args.pd_widths).resolve()}",
             flush=True,
         )
-    print(
-        f"voice={initial_audio.voice if initial_audio else 'muted'} "
-        f"rate={args.rate} tone_mode={args.tone_mode}",
-        flush=True,
-    )
+    print(f"voice={initial_audio.voice if initial_audio else 'muted'} rate={args.rate}", flush=True)
     print(
         f"policy={args.policy} debounce={args.debounce} "
         f"vocabulary={args.vocabulary} min_gap={args.min_gap} "
@@ -1686,7 +1582,6 @@ def run(args) -> int:
         "speech_repeat_seconds": args.speech_repeat_seconds,
         "speech_expiry": args.speech_expiry,
         "speech_backend": type(initial_audio).__name__ if initial_audio else None,
-        "tone_mode": bool(args.tone_mode),
         "pd_config": str(Path(args.pd_config).resolve()),
         "pd_widths": str(Path(args.pd_widths).resolve()),
         "pd_direction_threshold": args.pd_direction_threshold,
