@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--recover-min-seconds", type=float, default=0.5)
     parser.add_argument("--recover-startup-grace", type=float, default=2.0,
                         help="Do not enter recover during the first N seconds")
+    parser.add_argument("--recover-max-seconds", type=float, default=1.0,
+                        help="Force exit recover after this duration")
+    parser.add_argument("--recover-cooldown", type=float, default=0.5,
+                        help="Minimum quiet time after a recover exit")
     parser.add_argument(
         "--pd-config",
         default=str(ROAD_REPO / "prediction/examples/road_race_controller.json"),
@@ -141,16 +145,20 @@ def choose_mask(command: float, threshold: float) -> int:
 class RecoveryStateMachine:
     def __init__(self, enter_prob: float, exit_prob: float,
                  enter_frames: int, exit_seconds: float,
-                 min_seconds: float):
+                 min_seconds: float, max_seconds: float = 1.0,
+                 cooldown_seconds: float = 0.5):
         self.enter_prob = float(enter_prob)
         self.exit_prob = float(exit_prob)
         self.enter_frames = max(1, int(enter_frames))
         self.exit_seconds = float(exit_seconds)
         self.min_seconds = float(min_seconds)
+        self.max_seconds = float(max_seconds)
+        self.cooldown_seconds = float(cooldown_seconds)
         self.active = False
         self.enter_count = 0
         self.active_since = 0.0
         self.exit_since = None
+        self.cooldown_until = 0.0
         self.enters = 0
         self.exits = 0
 
@@ -158,7 +166,7 @@ class RecoveryStateMachine:
                allow_enter: bool = True):
         transition = None
         if not self.active:
-            if not allow_enter:
+            if not allow_enter or now < self.cooldown_until:
                 self.enter_count = 0
                 return False, None
             if probability >= self.enter_prob:
@@ -173,15 +181,23 @@ class RecoveryStateMachine:
                 self.enters += 1
                 transition = "enter"
         else:
-            if probability < self.exit_prob:
+            duration = now - self.active_since
+            if duration >= self.max_seconds:
+                self.active = False
+                self.exit_since = None
+                self.cooldown_until = now + self.cooldown_seconds
+                self.exits += 1
+                transition = "timeout"
+            elif probability < self.exit_prob:
                 if self.exit_since is None:
                     self.exit_since = now
                 elif (
                     now - self.exit_since >= self.exit_seconds
-                    and now - self.active_since >= self.min_seconds
+                    and duration >= self.min_seconds
                 ):
                     self.active = False
                     self.exit_since = None
+                    self.cooldown_until = now + self.cooldown_seconds
                     self.exits += 1
                     transition = "exit"
             else:
@@ -217,6 +233,8 @@ def main() -> int:
             enter_frames=args.recover_enter_frames,
             exit_seconds=args.recover_exit_seconds,
             min_seconds=args.recover_min_seconds,
+            max_seconds=args.recover_max_seconds,
+            cooldown_seconds=args.recover_cooldown,
         )
         print(
             f"state_head={Path(args.state_head).resolve()} "
@@ -544,6 +562,8 @@ def main() -> int:
                 state_machine.exit_prob if state_machine else None
             ),
             "recover_startup_grace": args.recover_startup_grace,
+            "recover_max_seconds": args.recover_max_seconds,
+            "recover_cooldown": args.recover_cooldown,
             "pd_scale": args.pd_scale,
             "pd_normalize_dt": args.pd_normalize_dt,
             "pd_use_terrain": args.pd_use_terrain,
