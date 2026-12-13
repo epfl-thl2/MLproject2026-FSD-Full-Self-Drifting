@@ -520,6 +520,16 @@ def build_gate(audio, args) -> TurnPriorityGate | None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
+    parser.add_argument("--state-head", type=Path, default=None,
+                        help="Optional normal/recover state head checkpoint")
+    parser.add_argument("--recover-enter-prob", type=float, default=0.8)
+    parser.add_argument("--recover-exit-prob", type=float, default=0.05)
+    parser.add_argument("--recover-enter-frames", type=int, default=3)
+    parser.add_argument("--recover-exit-seconds", type=float, default=0.5)
+    parser.add_argument("--recover-min-seconds", type=float, default=0.5)
+    parser.add_argument("--recover-startup-grace", type=float, default=2.0)
+    parser.add_argument("--recover-max-seconds", type=float, default=1.0)
+    parser.add_argument("--recover-cooldown", type=float, default=0.5)
     parser.add_argument("--ahead-checkpoint", type=Path, default=None,
                         help="Future-action checkpoint used for ahead speech")
     parser.add_argument("--state", type=Path, default=None,
@@ -674,7 +684,7 @@ def predict(network, class_masks: list[int], observation_frame) -> tuple[int, in
     return index, int(class_masks[index])
 
 
-def predict_probs(network, observation_frame) -> np.ndarray:
+def predict_probs(network, observation_frame, return_features=False):
     if tuple(observation_frame.shape) != tuple(bc_common.OBSERVATION_SHAPE):
         raise ValueError(
             f"V8 input shape {observation_frame.shape} != "
@@ -684,7 +694,12 @@ def predict_probs(network, observation_frame) -> np.ndarray:
         device="cpu", dtype=torch.float32
     ).div_(255.0).unsqueeze_(0).unsqueeze_(0)
     with torch.inference_mode():
-        probabilities = torch.softmax(network(tensor), dim=1).squeeze(0)
+        features = network.features(tensor).squeeze(0)
+        probabilities = torch.softmax(
+            network.classifier(features.unsqueeze(0)), dim=1
+        ).squeeze(0)
+    if return_features:
+        return probabilities.cpu().numpy(), features
     return probabilities.cpu().numpy()
 
 
@@ -915,6 +930,28 @@ def run(args) -> int:
         else args.checkpoint.resolve()
     )
     network, class_masks, payload = load_model(model_path)
+    state_head_model = None
+    state_head_payload = None
+    recover_machine = None
+    if args.state_head is not None:
+        if not args.state_head.is_file():
+            print(
+                f"State head checkpoint not found: {args.state_head}",
+                file=sys.stderr, flush=True,
+            )
+            return 2
+        state_head_model, state_head_payload = state_head_module.load_state_head(
+            args.state_head, device=torch.device("cpu")
+        )
+        recover_machine = RecoveryStateMachine(
+            enter_prob=args.recover_enter_prob,
+            exit_prob=args.recover_exit_prob,
+            enter_frames=args.recover_enter_frames,
+            exit_seconds=args.recover_exit_seconds,
+            min_seconds=args.recover_min_seconds,
+            max_seconds=args.recover_max_seconds,
+            cooldown_seconds=args.recover_cooldown,
+        )
     args.ahead = args.ahead_checkpoint is not None
     pd_follower = None
     pd_base_config = None
@@ -997,6 +1034,8 @@ def run(args) -> int:
     pd_last_frame = None
     pd_streak = 0
     pd_reset_count = 0
+    state_prev_features = None
+    state_active_decisions = 0
     speech_records: list[dict] = []
     started_wall = time.time()
     started_mono = time.monotonic()
@@ -1007,6 +1046,14 @@ def run(args) -> int:
     print(f"checkpoint={model_path}", flush=True)
     print(f"model_role={'ahead' if args.ahead else 'current'} "
           f"horizon_frames={horizon_frames}", flush=True)
+    if args.state_head is not None:
+        print(
+            f"state_head={args.state_head.resolve()} "
+            f"enter_prob={args.recover_enter_prob:.3f} "
+            f"max_seconds={args.recover_max_seconds} "
+            f"cooldown={args.recover_cooldown}",
+            flush=True,
+        )
     print(f"state={args.state.resolve() if args.state else None}", flush=True)
     print(
         f"advisor={args.advisor} shadow_pd={args.shadow_pd} "
@@ -1094,7 +1141,13 @@ def run(args) -> int:
                         f"gray shape {frame.shape} != "
                         f"{bc_common.OBSERVATION_SHAPE}"
                     )
-                v8_probs = predict_probs(network, frame)
+                if state_head_model is not None:
+                    v8_probs, v8_features = predict_probs(
+                        network, frame, return_features=True
+                    )
+                else:
+                    v8_probs = predict_probs(network, frame)
+                    v8_features = None
                 index = int(np.argmax(v8_probs))
                 predicted_mask = int(class_masks[index])
                 player_mask = int(game_state.get("keys", 0) or 0)
@@ -1119,6 +1172,33 @@ def run(args) -> int:
                     if v8_margin >= args.v8_margin_threshold
                     else "uncertain"
                 )
+                recover_prob = None
+                state_active = False
+                state_transition = None
+                if state_head_model is not None:
+                    previous = (
+                        state_prev_features
+                        if state_prev_features is not None
+                        else v8_features
+                    )
+                    with torch.inference_mode():
+                        logits = state_head_model(
+                            torch.cat([v8_features, previous]).unsqueeze(0)
+                        )
+                        recover_prob = float(
+                            torch.softmax(logits, dim=1)[0, 1].item()
+                        )
+                    state_prev_features = v8_features
+                    state_now = time.monotonic()
+                    state_active, state_transition = recover_machine.update(
+                        recover_prob, state_now,
+                        allow_enter=(
+                            state_now - started_mono
+                            >= args.recover_startup_grace
+                        ),
+                    )
+                    if state_active:
+                        state_active_decisions += 1
 
                 pd_frame = int(game_state.get("frame", -1))
                 pd_frame_delta = None
@@ -1184,6 +1264,10 @@ def run(args) -> int:
                         args.pd_strong_threshold,
                         v8_top=direction_of_mask(predicted_mask),
                     )
+                state_source = None
+                if state_head_model is not None and state_active:
+                    selected_direction = direction_of_mask(predicted_mask)
+                    state_source = "state_recover_v8"
 
                 direction_to_mask = {"left": 33, "right": 17, "straight": 1}
                 selected_mask = direction_to_mask.get(selected_direction)
@@ -1334,6 +1418,13 @@ def run(args) -> int:
                     "v8_score": v8_score,
                     "v8_margin": v8_margin,
                     "v8_direction": v8_direction,
+                    "recover_prob": recover_prob,
+                    "state_active": state_active,
+                    "state_transition": state_transition,
+                    "state_source": state_source,
+                    "state_enter_count": (
+                        recover_machine.enter_count if recover_machine else None
+                    ),
                     "pd_u": None if pd_u is None else float(pd_u),
                     "pd_fresh": None if pd_row is None else bool(pd_row.get("fresh")),
                     "pd_mode": None if pd_row is None else pd_row.get("mode"),
@@ -1447,6 +1538,22 @@ def run(args) -> int:
         "horizon_frames": horizon_frames,
         "state": str(args.state.resolve()) if args.state else None,
         "class_masks": [int(mask) for mask in class_masks],
+        "state_head": str(args.state_head.resolve()) if args.state_head else None,
+        "state_enters": recover_machine.enters if recover_machine else 0,
+        "state_exits": recover_machine.exits if recover_machine else 0,
+        "state_active_decisions": state_active_decisions,
+        "recover_enter_prob": (
+            recover_machine.enter_prob if recover_machine else None
+        ),
+        "recover_exit_prob": (
+            recover_machine.exit_prob if recover_machine else None
+        ),
+        "recover_max_seconds": (
+            recover_machine.max_seconds if recover_machine else None
+        ),
+        "recover_cooldown": (
+            recover_machine.cooldown_seconds if recover_machine else None
+        ),
         "voice": state.get("voice"),
         "rate": args.rate,
         "policy": args.policy,

@@ -16,7 +16,7 @@ if str(SUPERVISED_DIR) not in sys.path:
 
 from src import common, model, state_head  # noqa: E402
 from state_train import extract_run_features  # noqa: E402
-from v8_road_pd_drive import RecoveryStateMachine  # noqa: E402
+from src.state_machine import RecoveryStateMachine  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
