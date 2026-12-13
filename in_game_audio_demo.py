@@ -1041,6 +1041,7 @@ def run(args) -> int:
     speech_records: list[dict] = []
     started_wall = time.time()
     started_mono = time.monotonic()
+    recover_grace_start = None
     deadline = started_mono + args.duration if args.duration > 0 else None
 
     print("IN-GAME AUDIO DEMO (read-only bridge; speech advice)", flush=True)
@@ -1095,6 +1096,7 @@ def run(args) -> int:
                 flush=True,
             )
         print("mGBA bridge connected. Model advice is live.", flush=True)
+        recover_grace_start = time.monotonic()
 
         next_inference = time.monotonic()
         with events_path.open("w", encoding="utf-8") as event_log:
@@ -1195,7 +1197,8 @@ def run(args) -> int:
                     state_active, state_transition = recover_machine.update(
                         recover_prob, state_now,
                         allow_enter=(
-                            state_now - started_mono
+                            recover_grace_start is not None
+                            and state_now - recover_grace_start
                             >= args.recover_startup_grace
                         ),
                     )
