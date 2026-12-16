@@ -35,8 +35,8 @@
 ### 1.2 证据如何排序
 
 1. 先看用于该次实验的权重元数据、原始逐步记录和当时的代码。再核对汇总脚本及 JSON。遇到冲突，写明版本、分母和指标口径。单次程序打印的 best 不代表稳健最优。
-2. [Progressing.md](../note/Progressing.md) 最末可读章节为 **13.23（2026-12-13）**。早期大量中文出现多轮转码乱码，某些段落还保存着待实现方案。不要直接全文转码、修复原文件或把旧提案当作最终代码。当前交接已据源码、权重和日志复核核心结果。后续新增章节优先检查原始产物。
-3. [GitPull.md](../note/GitPull.md) 含新电脑安装、两目录依赖和演示方法。其分支说明在更新，文中旧固定提交仍有价值。仓库早期 README 用 RL 描述愿景，最终原型采用监督学习及控制规则。提交前应统一这两处表述。
+2. [Project2 README](../README.md) 第 2 节记录各组件版本。核对结果时以源码、权重和原始日志为准。
+3. [安装与输入文件](../README.md#3-installation-and-inputs) 说明运行环境、模型权重和训练数据。复现步骤见第 4 节。
 4. 组员分支中的实验报告属于**团队记录**。只读到汇总时应标明来源。截图、聊天、汇报稿适合解释设计动机，不能替代逐局数据。文中“复算”指使用已保存的权重或日志重新计算，没有为本交接新增真人或自动驾驶试跑。
 
 ### 1.3 路径与代码版本
@@ -517,7 +517,7 @@ for tag in ["all","blind","speech2","tones"]:
 
 - 基础录制与训练入口为 S 的 `record.py`、`train.py` 和 `drive.py`。末轮 V8 复现时从 S 目录运行，显式只选 `run_*.npz` 常规 12 段、恢复 V6 参数、启用 `--require-accelerate --drop-release`、5 轮、batch 64、LR 0.0001、weight decay 0.0001、seed 2026。通过日志检查 train/val/test 名单。不要默认将所有当前目录数据混入历史训练。输出使用新目录。发布未含 V6 时，先解决父权重的访问。
 - 恢复头训练使用 S 的 `state_train.py`。固定普通 12 段和恢复 7 段，在新输出路径保存 `--output` 和 `--metrics`，避免覆盖现有权重。按名字排序取末段的逻辑使新增文件可能改动划分，建议发布不可变 manifest 及每段哈希。`state_checks.py` 还依赖 `recovery_07.npz`、`run_11.npz`。
-- 推理按 [GitPull.md](../note/GitPull.md) 准备两个目录、`PYTHONPATH`、PD JSON 和状态头。控制入口为 `v8_road_pd_drive.py --mode fusion`，语音入口为仓库根 `in_game_audio_demo.py --advisor hybrid`。两者的参数名和融合策略不同。固定起点 `mgba_start.state` 的 SHA-256 为 `a1d532bb88a45db71981f751734fa6823b575262fb7ce2a2ab34b25f279ec5db`，不可直接替换为另一分支的 `mgba_start.ss0`。历史单局若缺存档哈希，不能推定所有局都来自完全相同状态。
+- 推理按 [项目复现说明](../README.md#4-reproduction) 准备本地 PD 配置和状态头。控制入口为 `v8_road_pd_drive.py --mode fusion`，语音入口为仓库根 `in_game_audio_demo.py --advisor hybrid`。两者的参数名和融合策略不同。固定起点 `mgba_start.state` 的 SHA-256 为 `a1d532bb88a45db71981f751734fa6823b575262fb7ce2a2ab34b25f279ec5db`，不可直接替换为另一分支的 `mgba_start.ss0`。历史单局若缺存档哈希，不能推定所有局都来自完全相同状态。
 - 论文复现包最低应包含匿名化清单、必要数据获取办法、基线与各模型预测、指标脚本、环境锁定文件、权重哈希、运行命令和生成正文图表的脚本。不要包含 ROM、个人账号路径或可识别测试者的信息。若不能公开原始音视频，先核对权限，提供可分享的派生特征、匿名事件、统计和重新采集流程，明确哪些结果仍需受限材料。
 
 ## 11. 提交前最后核对

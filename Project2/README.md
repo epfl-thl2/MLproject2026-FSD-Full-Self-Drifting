@@ -47,10 +47,11 @@ Use Windows PowerShell and Python 3.11.7 for the recorded setup. The historical 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python reproduce.py verify
 ```
 
-`verify` checks the byte count and SHA-256 of 12 normal and 7 recovery NPZ files under `SupervisedLearning/demonstrations/` plus `bc_model_v8.pt` and `state_head_v2.pt` under `SupervisedLearning/checkpoints/`. If the files already pass, skip installation. Only load trusted checkpoints.
+The Git checkout includes the two deployed checkpoints. To check the supplied models, audio and archived results without demonstrations, use the first block in Section 4A. For training or full verification, restore the demonstrations as described below.
+
+`python reproduce.py verify` checks the byte count and SHA-256 of 12 normal and 7 recovery NPZ files under `SupervisedLearning/demonstrations/` plus `bc_model_v8.pt` and `state_head_v2.pt` under `SupervisedLearning/checkpoints/`. If the files already pass, skip installation. Only load trusted checkpoints.
 
 - To restore just the two deployed weights from the pinned GitHub revision run `python reproduce.py install --source models`. This needs access to that revision. It cannot supply missing demonstrations.
 - With an authorized copy of the input bundle in the working directory, run `python reproduce.py install --source fsd-inputs-20261216.zip` and then `python reproduce.py verify`. The same option accepts a direct HTTPS URL. Existing files with different hashes cause an error. No public archive URL has been verified.
@@ -62,15 +63,20 @@ python reproduce.py verify
 ### A. Fast checks using the original models
 
 ```powershell
-python reproduce.py verify
-python SupervisedLearning/p0_checks.py
-python SupervisedLearning/p2_checks.py
-python SupervisedLearning/state_checks.py
+python audio_output.py --self-test
 python in_game_audio_demo.py --self-test
-python in_game_audio_demo.py --self-test --tone-mode
-python Report/Write_EPFL/scripts/run_offline_experiments.py --verify-only
+python SupervisedLearning/p2_checks.py
 python Report/Write_EPFL/scripts/audit_exp1.py
 python Report/Write_EPFL/scripts/check_report_evidence.py
+```
+
+With the 19 demonstration files and both checkpoints in place, run the full verification.
+
+```powershell
+python reproduce.py verify
+python SupervisedLearning/p0_checks.py
+python SupervisedLearning/state_checks.py
+python Report/Write_EPFL/scripts/run_offline_experiments.py --verify-only
 ```
 
 The offline verification writes `artifacts/experiments/verification.json`. Compare against `part1` of the frozen `offline_results.json`. The stored V8 gets 1,162/1,622 exact matches on CUDA and 1,163/1,622 on CPU. Macro metrics use the three supported classes. The confusion matrix covers 1,619 in-vocabulary labels. The recovery reference used CUDA. Ranking metrics can vary slightly on CPU. The script prints differing values and skips unavailable hardware. Timings are hardware-dependent. The audio self-tests exercise synthetic decisions and bridge generation. They do not test live playback.
@@ -203,4 +209,4 @@ The three convolutional layers of the V8 visual encoder follow the Atari network
 
 We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure. *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems. The project uses the game for academic research and does not distribute ROMs.
 
-[Stable Retro](https://github.com/Farama-Foundation/stable-retro) 1.0.1 is optional for the historical integration test. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. Section 2 records the Road-PD and audio component revisions and the road detector's source of inspiration.
+The legacy RL backend and its `ReinforceLearning/src/retro_test.py` use [Stable Retro](https://github.com/Farama-Foundation/stable-retro). The evaluated pipeline uses mGBA. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. Section 2 records the Road-PD and audio component revisions and the road detector's source of inspiration.

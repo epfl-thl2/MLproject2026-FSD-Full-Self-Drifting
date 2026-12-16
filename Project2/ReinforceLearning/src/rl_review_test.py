@@ -1,4 +1,4 @@
-"""Offline regression tests for the RL review items in note/RL_Algorithm_Review.md.
+"""Offline regression tests for the reinforcement learning pipeline.
 
 None of these tests start the emulator. They cover:
 

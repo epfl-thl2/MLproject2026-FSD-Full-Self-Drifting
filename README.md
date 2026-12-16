@@ -9,101 +9,48 @@
 
 ---
 
-## 1. Design Thinking & Engineering Evolution
+## 1. What the system does
 
-Fast-paced arcade racing games pose severe accessibility barriers for visually impaired players because lane tracking and cornering rely on continuous visual feedback. Our long-term objective is a **non-invasive driving copilot** that converts real-time visual scene understanding into sparse, actionable audio directions while leaving button control entirely with the player.
+The project studies how to convert game frames into occasional steering cues while the player keeps control. We evaluated three different tasks on *Mario Kart: Super Circuit* (USA), Peach Circuit.
 
-Throughout development, we kept four scientific propositions strictly separate:
-1. **Offline button imitation** (predicting human actions from held-out runs);
-2. **Autonomous three-lap completion** (closed-loop stability under emulator execution and AI traffic);
-3. **Cue–key temporal overlap** (alignment between spoken cues and player actions);
-4. **Proven accessibility benefit** (which requires a controlled, ethically approved user study with visually impaired participants—left as future work).
+- **Offline imitation.** A single grayscale frame goes into a CNN that predicts A, A+Right or A+Left. Class weighting changed six-fold mean macro recall from 75.05% to 78.02% while increasing false turns on straights. This comparison uses models fitted from scratch. The deployed V8 was trained separately in five stages.
+- **Autonomous driving.** A separate RGB road detector estimates lateral error for PD steering. In fusion mode the normal weights are 0.25 BC and 0.75 PD with a 0.15 deadband. A separate head uses two consecutive frozen CNN features to estimate recovery probability. When enabled, it can temporarily switch control to BC. One run per setting in 50cc GP gave 87.40 s and 156/854 off-road decisions for BC, versus 88.62 s and 78/866 for the vision-only hybrid with recovery. Traffic and contacts varied. These observations cannot establish a speed ranking or an independent effect of PD.
+- **Read-only audio.** The advisor checks BC and road directions for conflicts and schedules occasional cues. The player drives. In the recorded speech baseline 68/76 directional cues overlapped a matching key within one second, or 44/52 after removing keys already held. This measures alignment. It does not establish accessibility benefits.
 
-### How Each Bottleneck Shaped the Final Architecture
+Earlier work explored PPO, Double DQN, pixel prediction and direct future-action prediction. The current advisor uses the current frame. At a 63-frame offset, hard-example training detected 56 of 103 scorable turns but misclassified 74.2% of straight targets. We kept the latency-sensitive audio path separate from autonomous evaluation.
 
-1. **From-Scratch RL → Supervised Visual Behavior Cloning (BC):**
-   Early model-free RL prototypes (PPO, Double DQN) suffered under slow real-time emulator sampling: in a 196-episode logged PPO run, 96% of episodes terminated wrong-way or stalled, collapsing to 426 straight accelerations among 453 non-forced, post-start decisions in the last 500 steps. Switching to single-frame **Visual BC** ([Atari-style CNN](#visual-architecture) with three ReLU convolutions, a $6\times 8$ adaptive average-pooling layer, and a two-layer fully connected classifier; 1.65M parameters) provided dense per-decision supervision over 12 whole-run standard demonstrations (9,883 decisions) plus 7 recovery runs.
-2. **Whole-Run Splits & EDA-Driven Labels:**
-   Splitting strictly by *whole run* prevented adjacent-frame leakage. EDA revealed three concrete properties:
-   - *Action skew:* `A` (straight) comprises 59.6% of training frames and left turns outnumber right turns $1.80\times$ on counter-clockwise Peach Circuit, motivating inverse-frequency class weighting.
-   - *Irregular capture spacing:* real-time capture stretches adjacent intervals to 6–9 frames (mostly 6–7), motivating frame-gap-scaled PD derivative gain ($k_d^{\text{eff}} = k_d \cdot 4 / \Delta f$).
-   - *Low-speed separation:* past the 1.0 s standing start, `speed <= 250` occurs in 31.06% of recovery-run frames vs. 0.95% of standard runs ($32.7\times$ enrichment), justifying weak low-speed recovery supervision.
-3. **Why Hybrid Road-PD + Visual BC + Recovery State Head:**
-   - **Class-weighted Visual BC** learns track context and off-road recovery from pixels, yet over-steers on straights (327 straight-to-turn errors vs. only 10 Left↔Right reversals on `run_11--12`).
-   - **Geometric RGB Road-PD** tracks road/grass edges smoothly on nominal segments, yet loses its error signal when off-road, wall-stuck, or spun out (timing out at lap 2 when terrain telemetry is turned off).
-   - **Weakly Supervised Recovery State Head** (1.62M-parameter MLP on frozen BC features $[h_t, h_{t-1}]$) gates regime switching via a hysteresis state machine with a **1.0 s timeout cap**, combining Road-PD's sharper nominal tracking with Visual BC's singular-state recovery—enabling purely visual three-lap completion with half the off-road rate of pure BC.
-4. **Why We Explicitly Omitted Lookahead:**
-   We tested both unconditional residual **future-frame image prediction** (L1 + gradient loss) and **direct future-action prediction** ($k=63$ frames, $\approx 1.05$ s). Residual image prediction blurred road edges under trajectory uncertainty; direct action lookahead either missed 66/103 scorable turns or inflated straight-segment false positives to 54.7%–74.2%, causing wall crashes. Live human guidance therefore omits lookahead and uses rate-limited reactive consensus instead.
-5. **Decoupled Audio & Modular Camera Vision:**
-   Decoupling sensing, control, and audio lets us swap audio encodings (English speech $\le 1$ Hz vs. stereo tones $\le 3$ Hz) without retraining, and lets our standalone **physical camera-capture module** (`Project2/vedio_catch/`) be developed and evaluated independently prior to live integration.
+## 2. System architecture
 
----
-
-## 2. System Architecture & Module Logic
-
-The full pipeline follows a clean **three-layer decoupled flow** (matching Fig. 1 of the report):
+The two operating modes share perception and keep separate control paths.
 
 ```text
-[ Layer 1: Sensing / Input ]
-  mGBA Frame (Shared RGB 240x160, ~13-15 Hz + state telemetry)
-       ^
-       | (dashed: standalone module, not yet wired into live loop)
-  Camera Capture (Project2/vedio_catch/: SIFT/YOLO screen corner rectification)
-       |
-       +--- RGB frame -------------------------------------+
-       |                                                   v
-       +--- Frozen features [h_t, h_{t-1}] ---> [ Layer 2: Regime Gate & Controllers ]
-                                                Recovery State Head (1.62M MLP + Hysteresis + 1.0s cap)
-                                                           |
-                                              Choose:      |
-                                         +-----------------+-----------------+
-                                         | RECOVER                           | NORMAL
-                                         v                                   v
-                                Visual BC CNN (1.65M)               Geometric Road-PD
-                             Grayscale -> 3 logits, h_t        RGB grass/road scan (y=84-144)
-                               score s_t = p(R)-p(L)            frame-scaled PD u_t, fresh, conf.
-                                         |                                   |
-                                         +-----------------+-----------------+
-                                                           |
-                                                           v
-                                        [ Layer 3: Execution & Rate-Limited Audio ]
-                                        Autonomous Control (~13 Hz, Key-Write Loop)
-                                          NORMAL: 0.25 s_t + 0.75 u_t (deadband +/-0.15)
-                                          RECOVER / PD-lost: Visual BC override
-                                          0.3s steering limiter -> write keys (4 frames)
-                                          [terrainType==4 ablated on/off in PD]
-                                                           |
-                                                           | Rate-limit (~13 Hz -> <=1-3 Hz)
-                                                           v
-                                        Human Audio Output (Read-Only Bridge)
-                                          No terrain telemetry; player keeps full key control
-                                          BC/PD consensus + conflict suppression + dedup/busy/cooldown
-                                          English Speech (<= 1 Hz) or Stereo Tones (<= 3 Hz)
+mGBA frame
+  |-- grayscale --> V8 CNN --> action probabilities and features
+  |-- RGB --------> Road-PD --> steering and road confidence
+  |-- consecutive CNN features --> recovery head
+               |
+               +-- autonomous experiment --> steering fusion or recovery --> emulator keys
+               +-- player guidance -------> agreement and cue scheduling --> speech or tones
 ```
 
----
+The [component guide](Project2/README.md#2-layout-and-versions) records the source revisions and calibration files. The [camera prototype](Project2/vedio_catch/README.md) runs separately.
 
 ## 3. Repository Contents & Key Quantitative Results
 
-### Repository Layout
+### Repository layout
 
-| Path | Description |
-| :--- | :--- |
-| `in_game_audio_demo.py` | Main **read-only** human-in-the-loop audio copilot entry point (speech & 3 Hz stereo-tone modes; generates read-only mGBA Lua bridge). |
-| `audio_output.py` | Rate-limited audio scheduler (deduplication, busy gating, cooldown, cached TTS speech & stereo-tone playback). |
-| `AudioOutput_Integration.md` | Integration notes for the audio output subsystem. |
-| `Project2/SupervisedLearning/` | Core ML pipeline: Visual BC training (`train.py`, `src/`), Recovery State Head training (`state_train.py`), autonomous hybrid closed-loop controller (`v8_road_pd_drive.py`), evaluation & audit tools (`verify.py`, `state_checks.py`, `p2_audio_stats.py`). |
-| `Project2/SupervisedLearning/checkpoints/` | Deployed pretrained checkpoints: `bc_model_v8.pt` (6.6 MB, SHA-256 `ed4c8257...`) and `state_head_v2.pt` (6.5 MB, SHA-256 `07c80d85...`). |
-| `Project2/SupervisedLearning/log/exp1/` | Complete fixed-start Exp 1 closed-loop decision logs (`decisions.jsonl` & `summary.json`) for all 6 conditions in Table III. |
-| `Project2/prediction/` | Geometric RGB Road-PD controller (`src/road_follow.py`, calibrated configs `examples/road_race_controller.json`, `road_follow_widths.json`) and calibration tools. |
-| `Project2/vedio_catch/` | Standalone physical camera-capture & screen-rectification module (SIFT/YOLO corner detection, live camera tracker, V8 comparison). |
-| `Project2/ReinforceLearning/` | Early from-scratch RL prototypes (PPO & Double DQN) and mGBA communication bridge (`src/observation.py`, `src/config.py`). |
-| `Project2/Report/Write_Course/` | Course-template submission with seven research references. |
-| `Project2/Report/Write_IEEE/` | Alternate IEEE layout and the figure generator shared by both layouts. |
-| `Project2/Report/Write_EPFL/scripts/` | Automated offline reproducibility scripts (`run_offline_experiments.py`, `run_cnn_lr3e4_cv.py`, `audit_exp1.py`) and verified JSON outputs (`../experiments/`). |
-| `tests/` & `Project2/Automatic_test/` | Unit tests for the audio scheduler and helper modules. |
+[Project2/](Project2/) contains the implementation. The two Python scripts at the repository root delegate to the corresponding modules there. The root [requirements.txt](requirements.txt) includes the [project dependency pins](Project2/requirements.txt).
 
-*(Note: Raw `.npz` demonstration recordings and multi-GB early RL checkpoints are excluded via `.gitignore` to comply with GitHub's 100 MB file limit; game `.gba` ROMs and `.sav`/`.state` files are strictly excluded.)*
+| Path | Purpose |
+| --- | --- |
+| [Project2/SupervisedLearning/](Project2/SupervisedLearning/) | Training, deployed checkpoints, driving controllers and offline checks |
+| [Project2/prediction/](Project2/prediction/) | Road-PD controller and calibration |
+| [Project2/ReinforceLearning/](Project2/ReinforceLearning/) | Shared mGBA bridge and early PPO and Double DQN experiments |
+| [AudioOutput_Integration.md](AudioOutput_Integration.md) | Audio API, standalone checks and read-only player guidance |
+| [Project2/Automatic_test/](Project2/Automatic_test/) | Manual Windows keyboard checks for mGBA |
+| [Project2/Report/evidence/](Project2/Report/evidence/) | Archived driving and audio logs, input manifest and auxiliary results |
+| [Project2/Report/Write_EPFL/](Project2/Report/Write_EPFL/) | Evaluation scripts and reference results |
+| [Project2/Report/Write_Course/](Project2/Report/Write_Course/) | Submission PDF, figures, bibliography and sources |
 
 ### Headline Verified Results
 
@@ -133,117 +80,38 @@ The full pipeline follows a clean **three-layer decoupled flow** (matching Fig. 
 
 ---
 
-## 4. Quick Start & Runnable CLI Commands
+## 4. Run the submission
 
-### Prerequisites & Installation
-Tested environment: **Windows 10/11**, **Python 3.11.7**, **PyTorch 2.2.1 (CUDA, RTX 4060 Laptop GPU)**, **NumPy 1.26.4**, **scikit-learn 1.2.2**, **Matplotlib 3.8.0**, **mGBA 0.10.x**.
+Start in the repository root with PowerShell and Python 3.11.7. These checks use the tracked files and need no emulator, ROM, physical audio device or separate training data.
 
-```bash
-# 1. Install core Python dependencies
-pip install -r Project2/requirements.txt
-pip install torch numpy scikit-learn matplotlib pillow pytest
-
-# (Optional) Dependencies for the standalone YOLO/SIFT camera-capture module
-pip install -r Project2/vedio_catch/requirements-yolo.txt
-```
-
----
-
-### A. Instant Offline Verification & Figure Reproduction (No Emulator / No ROM Needed)
-These commands run directly on the files included in this repository:
-
-```bash
-# 1. Verify hybrid audio scheduler, consensus rules, and busy/cooldown gating ("passed": true)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python audio_output.py --self-test
+python in_game_audio_demo.py --self-test
 python Project2/SupervisedLearning/p2_checks.py
-
-# 2. Re-audit all 6 fixed-start Exp 1 closed-loop logs -> verified Table III metrics
 python Project2/Report/Write_EPFL/scripts/audit_exp1.py
-
-# 3. Regenerate all IEEE vector PDF figures (Fig. 1, Fig. 3, Fig. 4) from verified logs & JSON
-python Project2/Report/Write_IEEE/generate_ieee_figures.py
+python Project2/Report/Write_EPFL/scripts/check_report_evidence.py
 ```
 
----
+For the following workflows, run `cd Project2` once and use the commands in the [project guide](Project2/README.md).
 
-### B. Full Offline Training, 6-Fold CV & 5-Seed Ablations (Requires Local `.npz` Demonstrations)
-Place recorded demonstrations (`run_01.npz`..`run_12.npz`, `recovery_01.npz`..`recovery_07.npz`) under `Project2/SupervisedLearning/demonstrations/`:
+- [Restore and verify the inputs](Project2/README.md#3-installation-and-inputs). Git includes both deployed checkpoints. Full verification and retraining also need 12 standard and 7 recovery demonstrations supplied separately. Check their hashes against the [manifest](Project2/Report/evidence/inputs.json).
+- [Retrain, run cross-validation and rebuild the report](Project2/README.md#4-reproduction). The five-stage recipe writes new weights separately from the originals.
+- [Drive autonomously](Project2/README.md#d-record-new-data-or-drive-autonomously) or [run player guidance](Project2/README.md#e-read-only-player-guidance). Live runs require mGBA 0.10.5 with Lua scripting and a user-supplied game. Only the autonomous controller writes button inputs.
 
-```bash
-# 1. Train Visual BC CNN from scratch
-python Project2/SupervisedLearning/train.py
+### Optional camera demo
 
-# 2. Train Recovery State Head on frozen BC features
-python Project2/SupervisedLearning/state_train.py \
-  --v8 Project2/SupervisedLearning/checkpoints/bc_model_v8.pt \
-  --output Project2/SupervisedLearning/checkpoints/state_head_v2.pt
+Run these commands from the repository root in a separate environment with compatible PyTorch and torchvision builds. The demo passes the rectified image to frozen V8 and displays its action probabilities. For the video command, supply your own `capture.mp4`. See the [camera guide](Project2/vedio_catch/README.md).
 
-# 3. Run full offline audit (deployed checkpoint verify, 6-fold CV, 5-seed recovery ablations, latency)
-python Project2/Report/Write_EPFL/scripts/run_offline_experiments.py
-
-# 4. Run LR-tuned (3e-4) 6-fold whole-run CNN CV
-python Project2/Report/Write_EPFL/scripts/run_cnn_lr3e4_cv.py
-```
-
----
-
-### C. Live Closed-Loop Autonomous Driving (Requires mGBA + User-Supplied ROM)
-1. Launch **mGBA**, load your own legal *Mario Kart: Super Circuit (USA)* ROM, and start Peach Circuit 50cc GP (or load a saved `.state` file).
-2. In mGBA, open **Tools → Scripting** and load the bridge script (`Project2/SupervisedLearning/src/driver.py` generates/uses the local TCP socket bridge on default port `8888`).
-3. Run one of the evaluated controllers:
-
-```bash
-# Vision-only Hybrid 25/75 + Recovery State Head (1.0s cap, NO terrain telemetry — best stability)
-python Project2/SupervisedLearning/v8_road_pd_drive.py \
-  --mode fusion \
-  --v8 Project2/SupervisedLearning/checkpoints/bc_model_v8.pt \
-  --state-head Project2/SupervisedLearning/checkpoints/state_head_v2.pt \
-  --w-v8 0.25 --w-pd 0.75 --threshold 0.15 \
-  --recover-enter-prob 0.8 --recover-max-seconds 1.0 \
-  --max-steer-seconds 0.3 --no-pd-use-terrain --max-seconds 180
-
-# Pure Visual BC baseline
-python Project2/SupervisedLearning/v8_road_pd_drive.py \
-  --mode v8 \
-  --v8 Project2/SupervisedLearning/checkpoints/bc_model_v8.pt \
-  --max-steer-seconds 0.3 --max-seconds 180
-
-# Vision-only Geometric Road-PD baseline (add --pd-use-terrain to enable terrain telemetry)
-python Project2/SupervisedLearning/v8_road_pd_drive.py \
-  --mode pd \
-  --v8 Project2/SupervisedLearning/checkpoints/bc_model_v8.pt \
-  --max-steer-seconds 0.3 --no-pd-use-terrain --max-seconds 180
-```
-*(Add `--state path/to/mgba_start.state` to start reproducibly from a saved state; press `Q` at any time to stop.)*
-
----
-
-### D. Live Human-in-the-Loop Read-Only Audio Copilot (Player Keeps Full Control)
-The read-only bridge never injects keys or reads terrain telemetry—the player drives manually in mGBA while receiving rate-limited audio cues:
-
-```bash
-# English speech mode (<= 1 Hz, hybrid BC + Road-PD consensus + recovery state head)
-python in_game_audio_demo.py \
-  --advisor hybrid \
-  --state-head Project2/SupervisedLearning/checkpoints/state_head_v2.pt \
-  --speech-actions all \
-  --speech-min-interval 1.0
-
-# Stereo-tone mode (<= 3 Hz, turns-only: 660 Hz left / 880 Hz right)
-python in_game_audio_demo.py \
-  --advisor hybrid \
-  --state-head Project2/SupervisedLearning/checkpoints/state_head_v2.pt \
-  --tone-mode --speech-actions turns
-```
-
----
-
-### E. Standalone Physical Camera Capture Module (`Project2/vedio_catch/`)
-```bash
+```powershell
+python -m pip install -r Project2/vedio_catch/requirements-yolo.txt
 # List available camera indices
 python -m Project2.vedio_catch.src.live_camera --list
 
 # Camera -> YOLOv8n-pose corners -> rectified 240x160 gray -> frozen V8 (action + class probabilities)
-# (needs requirements-yolo.txt; weights are in Project2/vedio_catch/weights/)
+# The detector weights are in Project2/vedio_catch/weights/
 # c=recalibrate, f=lock/free corners, s=save, q=quit; prints status and V8 action counts on exit
 python -m Project2.vedio_catch.src.live_canvas --camera 0
 # Same pipeline on a recorded camera video, without windows
@@ -254,17 +122,6 @@ python -m unittest discover -s Project2/vedio_catch/tests -p "test_*.py"
 ```
 
 The SIFT backend (`live_camera.py`, `auto_corners.py`, `live_canvas --backend sift`) matches the camera image against recorded native 240x160 frames. Those frames and the M1 photos are not in this repository, so pass your own frame folders with `--library <folder>`.
-
----
-
-### F. Compile the course report
-```bash
-cd Project2/Report/Write_Course
-pdflatex main.tex
-bibtex main
-pdflatex main.tex
-pdflatex main.tex
-```
 
 ---
 
@@ -295,7 +152,7 @@ In accordance with EPFL CS-433 and ICLR transparency guidelines:
 
 ## 7. Third-Party Libraries and Software
 
-The table covers the evaluated pipeline and the report figures. Use [Project2/requirements.txt](Project2/requirements.txt) for the report pipeline. The root requirements file targets the earlier Stable-Retro setup. The [report bibliography](Project2/Report/Write_Course/references.bib) lists the seven research references cited in the paper.
+The table covers the evaluated pipeline and the report figures. Install the Python dependencies from [requirements.txt](requirements.txt). The [report bibliography](Project2/Report/Write_Course/references.bib) lists the seven research references cited in the paper.
 
 | Software | Version | Use in this project | Citation |
 | --- | --- | --- | --- |
@@ -315,4 +172,4 @@ The three convolutional layers of the V8 visual encoder follow the Atari network
 
 We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure. *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems. The project uses the game for academic research and does not distribute ROMs.
 
-[Stable Retro](https://github.com/Farama-Foundation/stable-retro) 1.0.1 is optional for the historical integration test. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. [Section 2 of the reproduction guide](Project2/README.md#2-layout-and-versions) records the Road-PD and audio component revisions and the road detector's source of inspiration.
+The legacy RL backend and its `ReinforceLearning/src/retro_test.py` use [Stable Retro](https://github.com/Farama-Foundation/stable-retro). The evaluated pipeline uses mGBA. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. [Section 2 of the project guide](Project2/README.md#2-layout-and-versions) records the Road-PD and audio component revisions and the road detector's source of inspiration.

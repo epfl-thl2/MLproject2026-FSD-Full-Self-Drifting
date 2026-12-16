@@ -8,7 +8,7 @@
 
 ## 当前验证状态
 
-- 2026-12-02 已安装官方 mGBA 0.10.5 并验证主窗口、Lua 5.4 和本机 TCP 发送；ROM 位于根目录 `emulator/` 并通过 SHA-1 校验。首个真实起点 `prediction_data/anchors/smoke01.state` 及 JSON 已保存（79,726 字节；遥测 frame=3759、lap=0、cp=8、speed=802 游戏内部单位）。配置详情见 [SETUP 第 11 节](../../../../docs/SETUP.md#11-windows-standalone-mgba--lua-collection-setup)。
+- 2026-12-02 已安装官方 mGBA 0.10.5 并验证主窗口、Lua 5.4 和本机 TCP 发送；ROM 位于根目录 `emulator/` 并通过 SHA-1 校验。首个真实起点 `prediction_data/anchors/smoke01.state` 及 JSON 已保存（79,726 字节；遥测 frame=3759、lap=0、cp=8、speed=802 游戏内部单位）。配置详情见 [Project2 README 第 3 节](../../../README.md#3-installation-and-inputs)。
 - 已执行 Python 验证和 Lua 模拟接口测试。测试中的图片、内存、存档均为合成夹具，不是 Mario Kart 实验结果。
 - 2026-12-02 首轮真实单起点采集已完成：`prediction_data/smoke_retry01` 和 `smoke_retry01_slow` 均接受 4 个分支（3 个动作 + 1 次重复），拒收 0。正常/延迟 0.5 秒接收的比较结果完全一致，`delay_check_passed=true`。四个分支均从 frame=3759 到 3819，60 次更新，每次一次按键读取；读取帧号等于对应更新帧号。已查看对照图，动作结果不同。这是单起点证据，尚未完成十起点覆盖验收。
 - 已验证生成脚本、Lua 状态机、60 帧计数、多次输入读取、网络背压、恢复同一边界、重复动作、完整 NPZ 字段、拒收逻辑和按比赛划分。

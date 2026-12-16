@@ -1,2 +1,2 @@
-numpy==2.5.5
-stable-retro==1.0.1
+# Use the same dependency pins from either working directory.
+-r Project2/requirements.txt

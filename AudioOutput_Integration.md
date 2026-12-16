@@ -1,45 +1,35 @@
-# AudioOutput Integration
+# Audio output and player guidance
 
-## 1. Interface
+Run the commands on this page from the repository root. The root scripts call [Project2/audio_output.py](Project2/audio_output.py) and [Project2/in_game_audio_demo.py](Project2/in_game_audio_demo.py). For a fresh checkout, follow the [installation steps](README.md#4-run-the-submission).
 
-Use `audio_output.py` from this branch. Import the adapter directly:
+## Offline checks
 
-```python
-from audio_output import AudioOutput
+```powershell
+python audio_output.py --self-test
+python in_game_audio_demo.py --self-test
+python Project2/SupervisedLearning/p2_checks.py
 ```
 
-Initialize one adapter outside the inference loop:
+These checks cover mask decoding, loading V8, synthetic inference, Lua bridge generation and cue scheduling. They do not play sound. To test native speech with an installed English voice, run `python audio_output.py --self-test --speak --wait-for-speech --voice auto --rate 220`. The standalone adapter uses System.Speech via PowerShell on Windows or `say` on macOS.
 
-```python
-audio = AudioOutput(voice="auto", rate=220)
+## Live guidance on Windows
+
+Use mGBA 0.10.5 with Lua scripting and your own compatible game. Cached English speech requires PowerShell, System.Speech and an English voice. Both cached playback and stereo tones use `winsound`. The two examples below run speech and tones respectively.
+
+Start one command, then load its printed `read_only_audio_bridge.lua` in mGBA. This bridge uses its own dynamically allocated port. Wear stereo headphones for the tone condition and verify channel orientation. The player supplies every button press.
+
+```powershell
+python in_game_audio_demo.py --advisor hybrid --state-head Project2/SupervisedLearning/checkpoints/state_head_v2.pt --scheduler p2 --player-feedback off --speech-actions all --speech-min-interval 1.0 --speech-repeat-seconds 0.8 --rate 300
+python in_game_audio_demo.py --advisor hybrid --state-head Project2/SupervisedLearning/checkpoints/state_head_v2.pt --scheduler p2 --player-feedback off --tone-mode --speech-actions turns --speech-min-interval 0.33 --speech-repeat-seconds 0.33
 ```
 
-`AudioOutput` is non-blocking. It owns one worker and starts at most one native TTS process at a time. The backend is detected automatically: `say` on macOS, System.Speech.Synthesis through PowerShell on Windows. Calling code does not need to branch by operating system. The default policy is `baseline`, which speaks when the decoded action mask changes and suppresses repeated identical masks.
+The speech interval limits cue starts. Visual inference continues between cues. Live sessions will differ from the archived logs.
 
-`announce()` accepts these model-output forms:
+Use `mute`, `unmute` or `end` in the terminal. The default session directory is `Project2/logs/in_game_audio/`. Keep only the current Lua bridge active. The advisor reads the game and never sends button presses.
 
-- A class index (`int`) together with `class_masks`.
-- A logits tensor with `argmax()` together with `class_masks`.
-- A dict containing `predicted_mask`, `executed_mask`, or `mask`.
-- A raw GBA action mask (`int`) when `class_masks` is omitted.
+## Using the standalone speech adapter
 
-Call it like this:
-
-```python
-spoken = audio.announce(prediction, class_masks)
-```
-
-It returns `True` when a speech request was submitted, and `False` for unsupported masks, duplicate baseline actions, or failed requests.
-
-Release resources before the program exits:
-
-```python
-audio.close()
-```
-
-If you want the last queued phrase to finish first, call `audio.wait_for_completion(timeout=10.0)` before `close()`.
-
-## 2. Action Mapping
+The game demo has its own P2 scheduler for conflict checks, duplicate suppression, busy playback and timing. The standalone adapter defaults to the simpler `baseline` policy, which suppresses repeated masks. Pass `policy="stateful"` for debounced state transitions.
 
 The adapter currently supports three action masks:
 
@@ -49,87 +39,19 @@ The adapter currently supports three action masks:
 | `KEY_A \| KEY_RIGHT` | `17` | Right + A | `Turn right` |
 | `KEY_A \| KEY_LEFT` | `33` | Left + A | `Turn left` |
 
-Do not hardcode class IDs. Decode predictions with the checkpoint action table:
-
-```python
-index = int(logits.argmax(dim=1).item())
-mask = class_masks[index]          # e.g. 1, 17, or 33
-audio.announce(mask)               # or: audio.announce(index, class_masks)
-```
-
-`class_masks` comes from the checkpoint metadata and maps a model class index to a GBA action mask. Unsupported masks produce no speech.
-
-## 3. Integration Example
-
-Model prediction example, using the existing behavior-cloning loader and preprocessing:
-
-```python
-import torch
-
-from audio_output import AudioOutput
-from src import model
-
-CHECKPOINT = "/path/to/bc_model_v8.pt"
-
-audio = AudioOutput(voice="auto", rate=220)
-try:
-    network, class_masks, _ = model.load_checkpoint(
-        CHECKPOINT, torch.device("cpu")
-    )
-
-    for observation in your_observation_stream:  # uint8 array, shape (160, 240)
-        tensor = torch.from_numpy(observation).to(
-            device="cpu", dtype=torch.float32
-        ).div_(255.0).unsqueeze_(0).unsqueeze_(0)
-
-        with torch.inference_mode():
-            logits = network(tensor)
-
-        prediction = int(logits.argmax(dim=1).item())
-        audio.announce(prediction, class_masks)
-finally:
-    audio.close()
-```
-
-Direct action-mask examples for another prediction model:
+Decode each class index with the checkpoint mask table. Only the three listed masks have a speech mapping. In a model loop, create the adapter once and pass the checkpoint's mask table for each prediction.
 
 ```python
 from audio_output import AudioOutput
 
-audio = AudioOutput(voice="auto", rate=220)
-try:
-    audio.announce(1)                         # "Accelerate"
-    audio.announce(17)                        # "Turn right"
-    audio.announce({"predicted_mask": 33})    # "Turn left"
-finally:
-    audio.close()
+
+def speak_predictions(predictions, class_masks):
+    audio = AudioOutput(voice="auto", rate=220, policy="stateful")
+    try:
+        for logits in predictions:
+            index = int(logits.argmax(dim=1).item())
+            audio.announce(index, class_masks)
+        audio.wait_for_completion(timeout=10.0)
+    finally:
+        audio.close()
 ```
-
-With no `class_masks` argument, an integer is treated as an already-decoded GBA action mask.
-
-## 4. Configuration
-
-- The TTS backend is selected from `platform.system()`. macOS uses `/usr/bin/say`; Windows uses `powershell -Command` with `System.Speech.Synthesis.SpeechSynthesizer`.
-- An installed English voice is required on both platforms.
-- `voice="auto"` is the default. On macOS it prefers `Albert`, `Alex`, `Samantha`, `Daniel`, then an `en_US` voice. On Windows it selects the first installed `en-*` voice. Use an exact voice name such as `voice="Albert"` or `voice="Microsoft David Desktop - English (United States)"` to force one, or `voice=None` to use the system default.
-- `rate=None` uses the backend default. On macOS, `rate=220` is a words-per-minute setting. On Windows it is mapped to `SpeechSynthesizer.Rate` in the range `-10..10` (roughly `180` WPM is `0`, `220` WPM is `+2`).
-- macOS is verified on this host. Windows is implemented but must be validated on a Windows machine with the commands below. Other platforms are not supported out of the box.
-
-Windows test commands, run from the directory containing `audio_output.py`:
-
-```powershell
-py -3 -m py_compile audio_output.py in_game_audio_demo.py
-py -3 audio_output.py --self-test
-py -3 audio_output.py --lifecycle-test --rate 220
-py -3 -c "from audio_output import available_voices; print(available_voices())"
-py -3 audio_output.py --self-test --speak --wait-for-speech --voice "Microsoft David Desktop - English (United States)" --rate 220
-.venv\Scripts\python.exe in_game_audio_demo.py --self-test
-```
-
-Replace the voice string with one printed by `available_voices()` if your machine uses a different installed English voice. If `py` is unavailable, use `python`.
-
-## 5. Known Limitations
-
-Decision Aggregation is not implemented. When model actions change rapidly, each new action can replace the active phrase, so speech may be cancelled mid-playback. Only the three mapped action masks above produce speech.
-
-Windows System.Speech.Synthesis requires an interactive Windows desktop session and installed SAPI voices; it is not suitable for a headless service. This path is marked as pending Windows validation.

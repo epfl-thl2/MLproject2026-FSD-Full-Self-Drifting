@@ -53,6 +53,8 @@ Prework/
 .agents/
 .codewhale/
 .tmp/
+artifacts/
+/Project2/note/
 Project2/external/
 Project2/ReinforceLearning/src/state_reader.lua
 

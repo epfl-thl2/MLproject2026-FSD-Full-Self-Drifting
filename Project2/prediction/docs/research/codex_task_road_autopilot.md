@@ -38,7 +38,7 @@
 | `Project2/prediction/control/autodrive_lap.py` | **最适合作为新驾驶脚本的模板**。v8 驾驶一场新比赛并录制完整一圈：`python Project2/prediction/control/autodrive_lap.py --output Project2/prediction/prediction_data/<新目录> --race-id <id> --split train --auto-menu`。它会打印 `dofile(.../bootstrap.lua)`，人在 mGBA 中运行后，菜单自动选择 Mario GP / 50cc / Mario / Peach Circuit；等到 `course_id=4` 且 `scene_main=race_main` 才开始驾驶。主循环：`common.capture_observation(reader)`（灰度）→ v8 → `limiter.apply` → `reader.step_keys(mask, 4, start_frame=state['frame'])`。日志写入 `provenance/v8_decisions.jsonl`，结果写入 `provenance/autodrive_summary.json`（含 `complete_lap`） |
 | `Project2/SupervisedLearning/src/driver.py` | 较早的 v8 驾驶循环（从存档开始），仅供参考 |
 | `Project2/SupervisedLearning/src/steering.py` | `SteeringLimiter`：限制连续同向转向的时长（v8 用 0.3 秒），可选用 |
-| `Project2/prediction/docs/evaluation/premetrics_evaluation.md`、`Project2/prediction/docs/operations/desktop_recovery.md`、`docs/SETUP.md` | mGBA 操作步骤、桌面环境问题记录、环境配置（中文界面下“工具 → 脚本”） |
+| `Project2/prediction/docs/evaluation/premetrics_evaluation.md`、`Project2/prediction/docs/operations/desktop_recovery.md`、`Project2/README.md` | mGBA 操作步骤、桌面环境问题记录、环境配置（中文界面下“工具 → 脚本”） |
 
 ### 桥接接口（`Project2/prediction/src/race_telemetry.py` 中的 `RaceReader`）
 

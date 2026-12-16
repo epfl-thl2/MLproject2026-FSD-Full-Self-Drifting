@@ -1563,7 +1563,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     default_checkpoint = Path(__file__).resolve().parent / (
-        "Project2/SupervisedLearning/checkpoints/bc_model_v8.pt"
+        "SupervisedLearning/checkpoints/bc_model_v8.pt"
     )
     checkpoint = Path(args.checkpoint) if args.checkpoint else default_checkpoint
 
