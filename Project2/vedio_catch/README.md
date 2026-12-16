@@ -56,7 +56,7 @@ python -m Project2.vedio_catch.src.live_canvas --camera 0                  # YOL
 python -m Project2.vedio_catch.src.live_canvas --camera 0 --backend sift   # SIFT
 ```
 
-窗口 "camera"：绿框 = 锁定的四角，红线 = 当前帧检测结果；"rectified"：拉正后的 240×160（×3）。按键 `c` 重新标定、`f` 锁定/自由模式（自由 = 每帧用新四角，用来看抖动）、`s` 保存到 `data/live/`、`q` 退出。`--headless N` 无窗口跑 N 帧并打印 fps 与抖动。旧的 `live_camera.py`（SIFT 专用）保持不变。
+窗口 "camera"：绿框 = 锁定的四角，红线 = 当前帧检测结果；"rectified -> V8"：拉正后的 240×160（×3），下方是冻结 V8 的动作和三个类别的概率（转向限幅之前的原始输出，`--no-v8` 关闭）。按键 `c` 重新标定、`f` 锁定/自由模式（自由 = 每帧用新四角，用来看抖动）、`s` 保存到 `data/live/`、`q` 退出。`--headless N` 无窗口跑 N 帧；`--video 文件` 用录好的摄像头视频代替摄像头。退出时打印 fps、状态计数、抖动和 V8 动作分布。旧的 `live_camera.py`（SIFT 专用）保持不变。
 
 ### 代码接口
 

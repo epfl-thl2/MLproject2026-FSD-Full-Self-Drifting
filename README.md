@@ -242,12 +242,14 @@ python in_game_audio_demo.py \
 # List available camera indices
 python -m Project2.vedio_catch.src.live_camera --list
 
-# Live screen rectification with the YOLOv8n-pose corner detector
+# Camera -> YOLOv8n-pose corners -> rectified 240x160 gray -> frozen V8 (action + class probabilities)
 # (needs requirements-yolo.txt; weights are in Project2/vedio_catch/weights/)
-# c=recalibrate, f=lock/free corners, s=save, q=quit
+# c=recalibrate, f=lock/free corners, s=save, q=quit; prints status and V8 action counts on exit
 python -m Project2.vedio_catch.src.live_canvas --camera 0
+# Same pipeline on a recorded camera video, without windows
+python -m Project2.vedio_catch.src.live_canvas --video capture.mp4 --headless 100000
 
-# Unit tests (homography, contrast, ECC refinement, tracker; one test runs the frozen V8 checkpoint)
+# Unit tests (homography, contrast, ECC refinement, tracker, video -> rectify -> V8 loop with the frozen checkpoint)
 python -m unittest discover -s Project2/vedio_catch/tests -p "test_*.py"
 ```
 
