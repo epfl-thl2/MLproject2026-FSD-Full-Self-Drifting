@@ -242,12 +242,16 @@ python in_game_audio_demo.py \
 # List available camera indices
 python -m Project2.vedio_catch.src.live_camera --list
 
-# Live camera screen rectification (auto-calibrates 240x160 game canvas; r=recalibrate, s=save, q=quit)
-python -m Project2.vedio_catch.src.live_camera --camera 1 --track 5
+# Live screen rectification with the YOLOv8n-pose corner detector
+# (needs requirements-yolo.txt; weights are in Project2/vedio_catch/weights/)
+# c=recalibrate, f=lock/free corners, s=save, q=quit
+python -m Project2.vedio_catch.src.live_canvas --camera 0
 
-# Offline SIFT corner evaluation on sample photos
-python -m Project2.vedio_catch.src.auto_corners Project2/vedio_catch/inputs/m1 --evaluate
+# Unit tests (homography, contrast, ECC refinement, tracker; one test runs the frozen V8 checkpoint)
+python -m unittest discover -s Project2/vedio_catch/tests -p "test_*.py"
 ```
+
+The SIFT backend (`live_camera.py`, `auto_corners.py`, `live_canvas --backend sift`) matches the camera image against recorded native 240x160 frames. Those frames and the M1 photos are not in this repository, so pass your own frame folders with `--library <folder>`.
 
 ---
 
