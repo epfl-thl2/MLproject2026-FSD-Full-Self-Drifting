@@ -1,0 +1,786 @@
+﻿model,event_id,run_id,direction,switch_frame,anchor,prediction,prediction_index,hit,lead_seconds,status
+majority,run_11:turn:20860:Left+A,run_11,Left+A,20860,"{'i': 22, 'j': 32, 'frame_i': 20797, 'frame_j': 20860}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:20922:Left+A,run_11,Left+A,20922,,,,,,uncovered
+majority,run_11:turn:20998:Right+A,run_11,Right+A,20998,,,,,,uncovered
+majority,run_11:turn:21054:Right+A,run_11,Right+A,21054,,,,,,uncovered
+majority,run_11:turn:21136:Left+A,run_11,Left+A,21136,"{'i': 66, 'j': 76, 'frame_i': 21073, 'frame_j': 21136}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:21205:Right+A,run_11,Right+A,21205,,,,,,uncovered
+majority,run_11:turn:21280:Right+A,run_11,Right+A,21280,,,,,,uncovered
+majority,run_11:turn:21301:Left+A,run_11,Left+A,21301,,,,,,uncovered
+majority,run_11:turn:21364:Left+A,run_11,Left+A,21364,,,,,,uncovered
+majority,run_11:turn:21501:Left+A,run_11,Left+A,21501,"{'i': 125, 'j': 135, 'frame_i': 21445, 'frame_j': 21508}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:21558:Left+A,run_11,Left+A,21558,"{'i': 133, 'j': 143, 'frame_i': 21495, 'frame_j': 21558}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:21595:Left+A,run_11,Left+A,21595,"{'i': 140, 'j': 150, 'frame_i': 21539, 'frame_j': 21602}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:21633:Right+A,run_11,Right+A,21633,"{'i': 147, 'j': 157, 'frame_i': 21583, 'frame_j': 21646}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:21689:Left+A,run_11,Left+A,21689,,,,,,uncovered
+majority,run_11:turn:21746:Left+A,run_11,Left+A,21746,"{'i': 163, 'j': 173, 'frame_i': 21683, 'frame_j': 21746}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:21821:Left+A,run_11,Left+A,21821,"{'i': 177, 'j': 187, 'frame_i': 21771, 'frame_j': 21834}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:21859:Right+A,run_11,Right+A,21859,"{'i': 181, 'j': 191, 'frame_i': 21796, 'frame_j': 21859}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:21890:Left+A,run_11,Left+A,21890,"{'i': 188, 'j': 198, 'frame_i': 21840, 'frame_j': 21903}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:21978:Left+A,run_11,Left+A,21978,,,,,,uncovered
+majority,run_11:turn:22016:Right+A,run_11,Right+A,22016,"{'i': 208, 'j': 218, 'frame_i': 21965, 'frame_j': 22028}",A,0,False,0.8538780293834498,miss
+majority,run_11:turn:22053:Right+A,run_11,Right+A,22053,"{'i': 214, 'j': 224, 'frame_i': 22003, 'frame_j': 22066}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:22141:Right+A,run_11,Right+A,22141,"{'i': 226, 'j': 236, 'frame_i': 22078, 'frame_j': 22141}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:22335:Right+A,run_11,Right+A,22335,"{'i': 257, 'j': 267, 'frame_i': 22272, 'frame_j': 22335}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:22360:Left+A,run_11,Left+A,22360,"{'i': 262, 'j': 272, 'frame_i': 22304, 'frame_j': 22367}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:22411:Right+A,run_11,Right+A,22411,"{'i': 269, 'j': 279, 'frame_i': 22348, 'frame_j': 22411}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:22442:Left+A,run_11,Left+A,22442,"{'i': 275, 'j': 285, 'frame_i': 22385, 'frame_j': 22448}",A,0,False,0.954334268134444,miss
+majority,run_11:turn:22548:Right+A,run_11,Right+A,22548,,,,,,uncovered
+majority,run_11:turn:22611:Left+A,run_11,Left+A,22611,,,,,,uncovered
+majority,run_11:turn:22693:Left+A,run_11,Left+A,22693,"{'i': 314, 'j': 324, 'frame_i': 22630, 'frame_j': 22693}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:22730:Left+A,run_11,Left+A,22730,"{'i': 321, 'j': 331, 'frame_i': 22674, 'frame_j': 22737}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:22793:Right+A,run_11,Right+A,22793,"{'i': 334, 'j': 344, 'frame_i': 22755, 'frame_j': 22818}",A,0,False,0.6362228454229626,miss
+majority,run_11:turn:22868:Left+A,run_11,Left+A,22868,"{'i': 347, 'j': 357, 'frame_i': 22837, 'frame_j': 22900}",A,0,False,0.5190239002134696,miss
+majority,run_11:turn:22937:Left+A,run_11,Left+A,22937,,,,,,uncovered
+majority,run_11:turn:22981:Left+A,run_11,Left+A,22981,"{'i': 360, 'j': 370, 'frame_i': 22918, 'frame_j': 22981}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23025:Right+A,run_11,Right+A,23025,"{'i': 367, 'j': 377, 'frame_i': 22962, 'frame_j': 23025}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23088:Left+A,run_11,Left+A,23088,"{'i': 381, 'j': 391, 'frame_i': 23050, 'frame_j': 23113}",A,0,False,0.6362228454229626,miss
+majority,run_11:turn:23146:Left+A,run_11,Left+A,23146,,,,,,uncovered
+majority,run_11:turn:23209:Right+A,run_11,Right+A,23209,,,,,,uncovered
+majority,run_11:turn:23278:Right+A,run_11,Right+A,23278,,,,,,uncovered
+majority,run_11:turn:23328:Left+A,run_11,Left+A,23328,"{'i': 415, 'j': 425, 'frame_i': 23265, 'frame_j': 23328}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23409:Left+A,run_11,Left+A,23409,"{'i': 429, 'j': 439, 'frame_i': 23353, 'frame_j': 23416}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:23478:Right+A,run_11,Right+A,23478,,,,,,uncovered
+majority,run_11:turn:23516:Left+A,run_11,Left+A,23516,"{'i': 445, 'j': 455, 'frame_i': 23453, 'frame_j': 23516}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23566:Left+A,run_11,Left+A,23566,"{'i': 453, 'j': 463, 'frame_i': 23503, 'frame_j': 23566}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23685:Right+A,run_11,Right+A,23685,"{'i': 474, 'j': 484, 'frame_i': 23635, 'frame_j': 23698}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:23754:Left+A,run_11,Left+A,23754,,,,,,uncovered
+majority,run_11:turn:23792:Right+A,run_11,Right+A,23792,"{'i': 489, 'j': 499, 'frame_i': 23729, 'frame_j': 23792}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:23829:Right+A,run_11,Right+A,23829,,,,,,uncovered
+majority,run_11:turn:23855:Right+A,run_11,Right+A,23855,,,,,,uncovered
+majority,run_11:turn:23867:Right+A,run_11,Right+A,23867,"{'i': 503, 'j': 513, 'frame_i': 23817, 'frame_j': 23880}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:23892:Right+A,run_11,Right+A,23892,"{'i': 507, 'j': 517, 'frame_i': 23842, 'frame_j': 23905}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:23936:Left+A,run_11,Left+A,23936,"{'i': 514, 'j': 524, 'frame_i': 23886, 'frame_j': 23949}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:24045:Right+A,run_11,Right+A,24045,"{'i': 529, 'j': 539, 'frame_i': 23982, 'frame_j': 24045}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24089:Right+A,run_11,Right+A,24089,"{'i': 536, 'j': 546, 'frame_i': 24026, 'frame_j': 24089}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24114:Left+A,run_11,Left+A,24114,"{'i': 540, 'j': 550, 'frame_i': 24051, 'frame_j': 24114}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24241:Right+A,run_11,Right+A,24241,,,,,,uncovered
+majority,run_11:turn:24367:Left+A,run_11,Left+A,24367,"{'i': 580, 'j': 590, 'frame_i': 24304, 'frame_j': 24367}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24398:Left+A,run_11,Left+A,24398,"{'i': 585, 'j': 595, 'frame_i': 24335, 'frame_j': 24398}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24448:Right+A,run_11,Right+A,24448,"{'i': 593, 'j': 603, 'frame_i': 24385, 'frame_j': 24448}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24530:Right+A,run_11,Right+A,24530,,,,,,uncovered
+majority,run_11:turn:24548:Left+A,run_11,Left+A,24548,"{'i': 610, 'j': 620, 'frame_i': 24492, 'frame_j': 24555}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:24624:Right+A,run_11,Right+A,24624,,,,,,uncovered
+majority,run_11:turn:24667:Left+A,run_11,Left+A,24667,"{'i': 629, 'j': 639, 'frame_i': 24611, 'frame_j': 24674}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:24736:Right+A,run_11,Right+A,24736,,,,,,uncovered
+majority,run_11:turn:24881:Left+A,run_11,Left+A,24881,"{'i': 662, 'j': 672, 'frame_i': 24818, 'frame_j': 24881}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:24914:Left+A,run_11,Left+A,24914,,,,,,uncovered
+majority,run_11:turn:24964:Right+A,run_11,Right+A,24964,"{'i': 676, 'j': 686, 'frame_i': 24908, 'frame_j': 24971}",A,0,False,0.9375915616759449,miss
+majority,run_11:turn:25008:Right+A,run_11,Right+A,25008,"{'i': 684, 'j': 694, 'frame_i': 24958, 'frame_j': 25021}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:25077:Left+A,run_11,Left+A,25077,,,,,,uncovered
+majority,run_11:turn:25121:Left+A,run_11,Left+A,25121,"{'i': 700, 'j': 710, 'frame_i': 25058, 'frame_j': 25121}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:25146:Left+A,run_11,Left+A,25146,"{'i': 704, 'j': 714, 'frame_i': 25083, 'frame_j': 25146}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:25177:Left+A,run_11,Left+A,25177,"{'i': 711, 'j': 721, 'frame_i': 25127, 'frame_j': 25190}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:25221:Right+A,run_11,Right+A,25221,,,,,,uncovered
+majority,run_11:turn:25265:Left+A,run_11,Left+A,25265,"{'i': 725, 'j': 735, 'frame_i': 25215, 'frame_j': 25278}",A,0,False,0.8371353229249509,miss
+majority,run_11:turn:25372:Right+A,run_11,Right+A,25372,,,,,,uncovered
+majority,run_11:turn:25485:Right+A,run_11,Right+A,25485,"{'i': 758, 'j': 768, 'frame_i': 25422, 'frame_j': 25485}",A,0,False,1.054790506885438,miss
+majority,run_11:turn:25554:Right+A,run_11,Right+A,25554,,,,,,uncovered
+majority,run_11:turn:25616:Right+A,run_11,Right+A,25616,,,,,,uncovered
+majority,run_12:turn:20895:Left+A,run_12,Left+A,20895,"{'i': 20, 'j': 30, 'frame_i': 20832, 'frame_j': 20895}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21027:Right+A,run_12,Right+A,21027,,,,,,uncovered
+majority,run_12:turn:21077:Left+A,run_12,Left+A,21077,"{'i': 49, 'j': 59, 'frame_i': 21014, 'frame_j': 21077}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21171:Left+A,run_12,Left+A,21171,"{'i': 64, 'j': 74, 'frame_i': 21108, 'frame_j': 21171}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21221:Left+A,run_12,Left+A,21221,"{'i': 72, 'j': 82, 'frame_i': 21158, 'frame_j': 21221}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21259:Left+A,run_12,Left+A,21259,"{'i': 78, 'j': 88, 'frame_i': 21196, 'frame_j': 21259}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21277:Right+A,run_12,Right+A,21277,"{'i': 83, 'j': 93, 'frame_i': 21227, 'frame_j': 21290}",A,0,False,0.8371353229249509,miss
+majority,run_12:turn:21353:Left+A,run_12,Left+A,21353,"{'i': 97, 'j': 107, 'frame_i': 21315, 'frame_j': 21378}",A,0,False,0.6362228454229626,miss
+majority,run_12:turn:21422:Left+A,run_12,Left+A,21422,,,,,,uncovered
+majority,run_12:turn:21466:Right+A,run_12,Right+A,21466,"{'i': 111, 'j': 121, 'frame_i': 21403, 'frame_j': 21466}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21541:Right+A,run_12,Right+A,21541,"{'i': 123, 'j': 133, 'frame_i': 21478, 'frame_j': 21541}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21603:Left+A,run_12,Left+A,21603,"{'i': 135, 'j': 145, 'frame_i': 21553, 'frame_j': 21616}",A,0,False,0.8371353229249509,miss
+majority,run_12:turn:21760:Right+A,run_12,Right+A,21760,"{'i': 158, 'j': 168, 'frame_i': 21697, 'frame_j': 21760}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21791:Right+A,run_12,Right+A,21791,"{'i': 164, 'j': 174, 'frame_i': 21735, 'frame_j': 21798}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:21841:Left+A,run_12,Left+A,21841,"{'i': 172, 'j': 182, 'frame_i': 21785, 'frame_j': 21848}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:21911:Left+A,run_12,Left+A,21911,,,,,,uncovered
+majority,run_12:turn:21967:Left+A,run_12,Left+A,21967,"{'i': 191, 'j': 201, 'frame_i': 21904, 'frame_j': 21967}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:21998:Left+A,run_12,Left+A,21998,,,,,,uncovered
+majority,run_12:turn:22036:Left+A,run_12,Left+A,22036,,,,,,uncovered
+majority,run_12:turn:22073:Left+A,run_12,Left+A,22073,"{'i': 209, 'j': 219, 'frame_i': 22017, 'frame_j': 22080}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:22130:Left+A,run_12,Left+A,22130,"{'i': 217, 'j': 227, 'frame_i': 22067, 'frame_j': 22130}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22211:Left+A,run_12,Left+A,22211,,,,,,uncovered
+majority,run_12:turn:22236:Right+A,run_12,Right+A,22236,"{'i': 235, 'j': 245, 'frame_i': 22180, 'frame_j': 22243}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:22274:Left+A,run_12,Left+A,22274,,,,,,uncovered
+majority,run_12:turn:22299:Right+A,run_12,Right+A,22299,"{'i': 247, 'j': 257, 'frame_i': 22255, 'frame_j': 22318}",A,0,False,0.7366790841739568,miss
+majority,run_12:turn:22368:Right+A,run_12,Right+A,22368,"{'i': 258, 'j': 268, 'frame_i': 22324, 'frame_j': 22387}",A,0,False,0.7366790841739568,miss
+majority,run_12:turn:22425:Left+A,run_12,Left+A,22425,"{'i': 264, 'j': 274, 'frame_i': 22362, 'frame_j': 22425}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22483:Right+A,run_12,Right+A,22483,,,,,,uncovered
+majority,run_12:turn:22527:Right+A,run_12,Right+A,22527,"{'i': 280, 'j': 290, 'frame_i': 22464, 'frame_j': 22527}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22565:Left+A,run_12,Left+A,22565,"{'i': 286, 'j': 296, 'frame_i': 22502, 'frame_j': 22565}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22627:Left+A,run_12,Left+A,22627,,,,,,uncovered
+majority,run_12:turn:22678:Left+A,run_12,Left+A,22678,"{'i': 304, 'j': 314, 'frame_i': 22615, 'frame_j': 22678}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22803:Right+A,run_12,Right+A,22803,,,,,,uncovered
+majority,run_12:turn:22916:Left+A,run_12,Left+A,22916,"{'i': 342, 'j': 352, 'frame_i': 22853, 'frame_j': 22916}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:22953:Left+A,run_12,Left+A,22953,"{'i': 349, 'j': 359, 'frame_i': 22897, 'frame_j': 22960}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:23072:Right+A,run_12,Right+A,23072,"{'i': 368, 'j': 378, 'frame_i': 23016, 'frame_j': 23079}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:23116:Left+A,run_12,Left+A,23116,"{'i': 375, 'j': 385, 'frame_i': 23060, 'frame_j': 23123}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:23185:Left+A,run_12,Left+A,23185,,,,,,uncovered
+majority,run_12:turn:23229:Left+A,run_12,Left+A,23229,,,,,,uncovered
+majority,run_12:turn:23298:Right+A,run_12,Right+A,23298,,,,,,uncovered
+majority,run_12:turn:23336:Left+A,run_12,Left+A,23336,"{'i': 409, 'j': 419, 'frame_i': 23273, 'frame_j': 23336}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:23430:Right+A,run_12,Right+A,23430,,,,,,uncovered
+majority,run_12:turn:23493:Right+A,run_12,Right+A,23493,,,,,,uncovered
+majority,run_12:turn:23536:Left+A,run_12,Left+A,23536,"{'i': 442, 'j': 452, 'frame_i': 23480, 'frame_j': 23543}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:23618:Left+A,run_12,Left+A,23618,"{'i': 454, 'j': 464, 'frame_i': 23555, 'frame_j': 23618}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:23655:Left+A,run_12,Left+A,23655,"{'i': 461, 'j': 471, 'frame_i': 23599, 'frame_j': 23662}",A,0,False,0.9375915616759449,miss
+majority,run_12:turn:23693:Left+A,run_12,Left+A,23693,"{'i': 466, 'j': 476, 'frame_i': 23630, 'frame_j': 23693}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:23724:Left+A,run_12,Left+A,23724,"{'i': 473, 'j': 483, 'frame_i': 23674, 'frame_j': 23737}",A,0,False,0.8371353229249509,miss
+majority,run_12:turn:23800:Left+A,run_12,Left+A,23800,,,,,,uncovered
+majority,run_12:turn:23837:Right+A,run_12,Right+A,23837,,,,,,uncovered
+majority,run_12:turn:23881:Right+A,run_12,Right+A,23881,"{'i': 496, 'j': 506, 'frame_i': 23818, 'frame_j': 23881}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:23938:Right+A,run_12,Right+A,23938,"{'i': 505, 'j': 515, 'frame_i': 23875, 'frame_j': 23938}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:23994:Right+A,run_12,Right+A,23994,"{'i': 514, 'j': 524, 'frame_i': 23931, 'frame_j': 23994}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24088:Left+A,run_12,Left+A,24088,,,,,,uncovered
+majority,run_12:turn:24132:Right+A,run_12,Right+A,24132,"{'i': 536, 'j': 546, 'frame_i': 24069, 'frame_j': 24132}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24176:Left+A,run_12,Left+A,24176,"{'i': 543, 'j': 553, 'frame_i': 24113, 'frame_j': 24176}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24226:Left+A,run_12,Left+A,24226,"{'i': 551, 'j': 561, 'frame_i': 24163, 'frame_j': 24226}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24408:Right+A,run_12,Right+A,24408,"{'i': 580, 'j': 590, 'frame_i': 24345, 'frame_j': 24408}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24439:Right+A,run_12,Right+A,24439,"{'i': 585, 'j': 595, 'frame_i': 24376, 'frame_j': 24439}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24508:Left+A,run_12,Left+A,24508,"{'i': 597, 'j': 607, 'frame_i': 24451, 'frame_j': 24514}",A,0,False,0.954334268134444,miss
+majority,run_12:turn:24571:Right+A,run_12,Right+A,24571,"{'i': 613, 'j': 623, 'frame_i': 24552, 'frame_j': 24615}",A,0,False,0.3181114227114813,miss
+majority,run_12:turn:24640:Left+A,run_12,Left+A,24640,,,,,,uncovered
+majority,run_12:turn:24677:Left+A,run_12,Left+A,24677,"{'i': 625, 'j': 635, 'frame_i': 24627, 'frame_j': 24690}",A,0,False,0.8371353229249509,miss
+majority,run_12:turn:24765:Right+A,run_12,Right+A,24765,,,,,,uncovered
+majority,run_12:turn:24846:Right+A,run_12,Right+A,24846,,,,,,uncovered
+majority,run_12:turn:24884:Left+A,run_12,Left+A,24884,"{'i': 656, 'j': 666, 'frame_i': 24821, 'frame_j': 24884}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:24978:Right+A,run_12,Right+A,24978,,,,,,uncovered
+majority,run_12:turn:24991:Right+A,run_12,Right+A,24991,,,,,,uncovered
+majority,run_12:turn:25022:Right+A,run_12,Right+A,25022,"{'i': 678, 'j': 688, 'frame_i': 24959, 'frame_j': 25022}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25154:Left+A,run_12,Left+A,25154,"{'i': 699, 'j': 709, 'frame_i': 25091, 'frame_j': 25154}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25185:Left+A,run_12,Left+A,25185,"{'i': 704, 'j': 714, 'frame_i': 25122, 'frame_j': 25185}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25254:Left+A,run_12,Left+A,25254,"{'i': 717, 'j': 727, 'frame_i': 25204, 'frame_j': 25267}",A,0,False,0.8371353229249509,miss
+majority,run_12:turn:25298:Left+A,run_12,Left+A,25298,"{'i': 722, 'j': 732, 'frame_i': 25235, 'frame_j': 25298}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25411:Right+A,run_12,Right+A,25411,,,,,,uncovered
+majority,run_12:turn:25455:Right+A,run_12,Right+A,25455,"{'i': 747, 'j': 757, 'frame_i': 25392, 'frame_j': 25455}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25524:Right+A,run_12,Right+A,25524,"{'i': 762, 'j': 772, 'frame_i': 25486, 'frame_j': 25549}",A,0,False,0.6362228454229626,miss
+majority,run_12:turn:25624:Left+A,run_12,Left+A,25624,"{'i': 774, 'j': 784, 'frame_i': 25561, 'frame_j': 25624}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25649:Right+A,run_12,Right+A,25649,"{'i': 778, 'j': 788, 'frame_i': 25586, 'frame_j': 25649}",A,0,False,1.054790506885438,miss
+majority,run_12:turn:25680:Left+A,run_12,Left+A,25680,,,,,,uncovered
+v8,run_11:turn:20860:Left+A,run_11,Left+A,20860,"{'i': 22, 'j': 32, 'frame_i': 20797, 'frame_j': 20860}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:20922:Left+A,run_11,Left+A,20922,,,,,,uncovered
+v8,run_11:turn:20998:Right+A,run_11,Right+A,20998,,,,,,uncovered
+v8,run_11:turn:21054:Right+A,run_11,Right+A,21054,,,,,,uncovered
+v8,run_11:turn:21136:Left+A,run_11,Left+A,21136,"{'i': 66, 'j': 76, 'frame_i': 21073, 'frame_j': 21136}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:21205:Right+A,run_11,Right+A,21205,,,,,,uncovered
+v8,run_11:turn:21280:Right+A,run_11,Right+A,21280,,,,,,uncovered
+v8,run_11:turn:21301:Left+A,run_11,Left+A,21301,,,,,,uncovered
+v8,run_11:turn:21364:Left+A,run_11,Left+A,21364,,,,,,uncovered
+v8,run_11:turn:21501:Left+A,run_11,Left+A,21501,"{'i': 125, 'j': 135, 'frame_i': 21445, 'frame_j': 21508}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:21558:Left+A,run_11,Left+A,21558,"{'i': 133, 'j': 143, 'frame_i': 21495, 'frame_j': 21558}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:21595:Left+A,run_11,Left+A,21595,"{'i': 140, 'j': 150, 'frame_i': 21539, 'frame_j': 21602}",Left+A,2,True,0.9375915616759449,hit
+v8,run_11:turn:21633:Right+A,run_11,Right+A,21633,"{'i': 147, 'j': 157, 'frame_i': 21583, 'frame_j': 21646}",Left+A,2,False,0.8371353229249509,miss
+v8,run_11:turn:21689:Left+A,run_11,Left+A,21689,,,,,,uncovered
+v8,run_11:turn:21746:Left+A,run_11,Left+A,21746,"{'i': 163, 'j': 173, 'frame_i': 21683, 'frame_j': 21746}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:21821:Left+A,run_11,Left+A,21821,"{'i': 177, 'j': 187, 'frame_i': 21771, 'frame_j': 21834}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:21859:Right+A,run_11,Right+A,21859,"{'i': 181, 'j': 191, 'frame_i': 21796, 'frame_j': 21859}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:21890:Left+A,run_11,Left+A,21890,"{'i': 188, 'j': 198, 'frame_i': 21840, 'frame_j': 21903}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:21978:Left+A,run_11,Left+A,21978,,,,,,uncovered
+v8,run_11:turn:22016:Right+A,run_11,Right+A,22016,"{'i': 208, 'j': 218, 'frame_i': 21965, 'frame_j': 22028}",Left+A,2,False,0.8538780293834498,miss
+v8,run_11:turn:22053:Right+A,run_11,Right+A,22053,"{'i': 214, 'j': 224, 'frame_i': 22003, 'frame_j': 22066}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:22141:Right+A,run_11,Right+A,22141,"{'i': 226, 'j': 236, 'frame_i': 22078, 'frame_j': 22141}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:22335:Right+A,run_11,Right+A,22335,"{'i': 257, 'j': 267, 'frame_i': 22272, 'frame_j': 22335}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:22360:Left+A,run_11,Left+A,22360,"{'i': 262, 'j': 272, 'frame_i': 22304, 'frame_j': 22367}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:22411:Right+A,run_11,Right+A,22411,"{'i': 269, 'j': 279, 'frame_i': 22348, 'frame_j': 22411}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:22442:Left+A,run_11,Left+A,22442,"{'i': 275, 'j': 285, 'frame_i': 22385, 'frame_j': 22448}",A,0,False,0.954334268134444,miss
+v8,run_11:turn:22548:Right+A,run_11,Right+A,22548,,,,,,uncovered
+v8,run_11:turn:22611:Left+A,run_11,Left+A,22611,,,,,,uncovered
+v8,run_11:turn:22693:Left+A,run_11,Left+A,22693,"{'i': 314, 'j': 324, 'frame_i': 22630, 'frame_j': 22693}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:22730:Left+A,run_11,Left+A,22730,"{'i': 321, 'j': 331, 'frame_i': 22674, 'frame_j': 22737}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:22793:Right+A,run_11,Right+A,22793,"{'i': 334, 'j': 344, 'frame_i': 22755, 'frame_j': 22818}",Left+A,2,False,0.6362228454229626,miss
+v8,run_11:turn:22868:Left+A,run_11,Left+A,22868,"{'i': 347, 'j': 357, 'frame_i': 22837, 'frame_j': 22900}",A,0,False,0.5190239002134696,miss
+v8,run_11:turn:22937:Left+A,run_11,Left+A,22937,,,,,,uncovered
+v8,run_11:turn:22981:Left+A,run_11,Left+A,22981,"{'i': 360, 'j': 370, 'frame_i': 22918, 'frame_j': 22981}",Left+A,2,True,1.054790506885438,hit
+v8,run_11:turn:23025:Right+A,run_11,Right+A,23025,"{'i': 367, 'j': 377, 'frame_i': 22962, 'frame_j': 23025}",Left+A,2,False,1.054790506885438,miss
+v8,run_11:turn:23088:Left+A,run_11,Left+A,23088,"{'i': 381, 'j': 391, 'frame_i': 23050, 'frame_j': 23113}",A,0,False,0.6362228454229626,miss
+v8,run_11:turn:23146:Left+A,run_11,Left+A,23146,,,,,,uncovered
+v8,run_11:turn:23209:Right+A,run_11,Right+A,23209,,,,,,uncovered
+v8,run_11:turn:23278:Right+A,run_11,Right+A,23278,,,,,,uncovered
+v8,run_11:turn:23328:Left+A,run_11,Left+A,23328,"{'i': 415, 'j': 425, 'frame_i': 23265, 'frame_j': 23328}",Right+A,1,False,1.054790506885438,miss
+v8,run_11:turn:23409:Left+A,run_11,Left+A,23409,"{'i': 429, 'j': 439, 'frame_i': 23353, 'frame_j': 23416}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:23478:Right+A,run_11,Right+A,23478,,,,,,uncovered
+v8,run_11:turn:23516:Left+A,run_11,Left+A,23516,"{'i': 445, 'j': 455, 'frame_i': 23453, 'frame_j': 23516}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:23566:Left+A,run_11,Left+A,23566,"{'i': 453, 'j': 463, 'frame_i': 23503, 'frame_j': 23566}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:23685:Right+A,run_11,Right+A,23685,"{'i': 474, 'j': 484, 'frame_i': 23635, 'frame_j': 23698}",Left+A,2,False,0.8371353229249509,miss
+v8,run_11:turn:23754:Left+A,run_11,Left+A,23754,,,,,,uncovered
+v8,run_11:turn:23792:Right+A,run_11,Right+A,23792,"{'i': 489, 'j': 499, 'frame_i': 23729, 'frame_j': 23792}",Right+A,1,True,1.054790506885438,hit
+v8,run_11:turn:23829:Right+A,run_11,Right+A,23829,,,,,,uncovered
+v8,run_11:turn:23855:Right+A,run_11,Right+A,23855,,,,,,uncovered
+v8,run_11:turn:23867:Right+A,run_11,Right+A,23867,"{'i': 503, 'j': 513, 'frame_i': 23817, 'frame_j': 23880}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:23892:Right+A,run_11,Right+A,23892,"{'i': 507, 'j': 517, 'frame_i': 23842, 'frame_j': 23905}",Right+A,1,True,0.8371353229249509,hit
+v8,run_11:turn:23936:Left+A,run_11,Left+A,23936,"{'i': 514, 'j': 524, 'frame_i': 23886, 'frame_j': 23949}",Right+A,1,False,0.8371353229249509,miss
+v8,run_11:turn:24045:Right+A,run_11,Right+A,24045,"{'i': 529, 'j': 539, 'frame_i': 23982, 'frame_j': 24045}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:24089:Right+A,run_11,Right+A,24089,"{'i': 536, 'j': 546, 'frame_i': 24026, 'frame_j': 24089}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:24114:Left+A,run_11,Left+A,24114,"{'i': 540, 'j': 550, 'frame_i': 24051, 'frame_j': 24114}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:24241:Right+A,run_11,Right+A,24241,,,,,,uncovered
+v8,run_11:turn:24367:Left+A,run_11,Left+A,24367,"{'i': 580, 'j': 590, 'frame_i': 24304, 'frame_j': 24367}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:24398:Left+A,run_11,Left+A,24398,"{'i': 585, 'j': 595, 'frame_i': 24335, 'frame_j': 24398}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:24448:Right+A,run_11,Right+A,24448,"{'i': 593, 'j': 603, 'frame_i': 24385, 'frame_j': 24448}",Left+A,2,False,1.054790506885438,miss
+v8,run_11:turn:24530:Right+A,run_11,Right+A,24530,,,,,,uncovered
+v8,run_11:turn:24548:Left+A,run_11,Left+A,24548,"{'i': 610, 'j': 620, 'frame_i': 24492, 'frame_j': 24555}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:24624:Right+A,run_11,Right+A,24624,,,,,,uncovered
+v8,run_11:turn:24667:Left+A,run_11,Left+A,24667,"{'i': 629, 'j': 639, 'frame_i': 24611, 'frame_j': 24674}",A,0,False,0.9375915616759449,miss
+v8,run_11:turn:24736:Right+A,run_11,Right+A,24736,,,,,,uncovered
+v8,run_11:turn:24881:Left+A,run_11,Left+A,24881,"{'i': 662, 'j': 672, 'frame_i': 24818, 'frame_j': 24881}",Left+A,2,True,1.054790506885438,hit
+v8,run_11:turn:24914:Left+A,run_11,Left+A,24914,,,,,,uncovered
+v8,run_11:turn:24964:Right+A,run_11,Right+A,24964,"{'i': 676, 'j': 686, 'frame_i': 24908, 'frame_j': 24971}",Left+A,2,False,0.9375915616759449,miss
+v8,run_11:turn:25008:Right+A,run_11,Right+A,25008,"{'i': 684, 'j': 694, 'frame_i': 24958, 'frame_j': 25021}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:25077:Left+A,run_11,Left+A,25077,,,,,,uncovered
+v8,run_11:turn:25121:Left+A,run_11,Left+A,25121,"{'i': 700, 'j': 710, 'frame_i': 25058, 'frame_j': 25121}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:25146:Left+A,run_11,Left+A,25146,"{'i': 704, 'j': 714, 'frame_i': 25083, 'frame_j': 25146}",Left+A,2,True,1.054790506885438,hit
+v8,run_11:turn:25177:Left+A,run_11,Left+A,25177,"{'i': 711, 'j': 721, 'frame_i': 25127, 'frame_j': 25190}",Left+A,2,True,0.8371353229249509,hit
+v8,run_11:turn:25221:Right+A,run_11,Right+A,25221,,,,,,uncovered
+v8,run_11:turn:25265:Left+A,run_11,Left+A,25265,"{'i': 725, 'j': 735, 'frame_i': 25215, 'frame_j': 25278}",A,0,False,0.8371353229249509,miss
+v8,run_11:turn:25372:Right+A,run_11,Right+A,25372,,,,,,uncovered
+v8,run_11:turn:25485:Right+A,run_11,Right+A,25485,"{'i': 758, 'j': 768, 'frame_i': 25422, 'frame_j': 25485}",A,0,False,1.054790506885438,miss
+v8,run_11:turn:25554:Right+A,run_11,Right+A,25554,,,,,,uncovered
+v8,run_11:turn:25616:Right+A,run_11,Right+A,25616,,,,,,uncovered
+v8,run_12:turn:20895:Left+A,run_12,Left+A,20895,"{'i': 20, 'j': 30, 'frame_i': 20832, 'frame_j': 20895}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:21027:Right+A,run_12,Right+A,21027,,,,,,uncovered
+v8,run_12:turn:21077:Left+A,run_12,Left+A,21077,"{'i': 49, 'j': 59, 'frame_i': 21014, 'frame_j': 21077}",Right+A,1,False,1.054790506885438,miss
+v8,run_12:turn:21171:Left+A,run_12,Left+A,21171,"{'i': 64, 'j': 74, 'frame_i': 21108, 'frame_j': 21171}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:21221:Left+A,run_12,Left+A,21221,"{'i': 72, 'j': 82, 'frame_i': 21158, 'frame_j': 21221}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:21259:Left+A,run_12,Left+A,21259,"{'i': 78, 'j': 88, 'frame_i': 21196, 'frame_j': 21259}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:21277:Right+A,run_12,Right+A,21277,"{'i': 83, 'j': 93, 'frame_i': 21227, 'frame_j': 21290}",A,0,False,0.8371353229249509,miss
+v8,run_12:turn:21353:Left+A,run_12,Left+A,21353,"{'i': 97, 'j': 107, 'frame_i': 21315, 'frame_j': 21378}",A,0,False,0.6362228454229626,miss
+v8,run_12:turn:21422:Left+A,run_12,Left+A,21422,,,,,,uncovered
+v8,run_12:turn:21466:Right+A,run_12,Right+A,21466,"{'i': 111, 'j': 121, 'frame_i': 21403, 'frame_j': 21466}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:21541:Right+A,run_12,Right+A,21541,"{'i': 123, 'j': 133, 'frame_i': 21478, 'frame_j': 21541}",Right+A,1,True,1.054790506885438,hit
+v8,run_12:turn:21603:Left+A,run_12,Left+A,21603,"{'i': 135, 'j': 145, 'frame_i': 21553, 'frame_j': 21616}",A,0,False,0.8371353229249509,miss
+v8,run_12:turn:21760:Right+A,run_12,Right+A,21760,"{'i': 158, 'j': 168, 'frame_i': 21697, 'frame_j': 21760}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:21791:Right+A,run_12,Right+A,21791,"{'i': 164, 'j': 174, 'frame_i': 21735, 'frame_j': 21798}",Right+A,1,True,0.9375915616759449,hit
+v8,run_12:turn:21841:Left+A,run_12,Left+A,21841,"{'i': 172, 'j': 182, 'frame_i': 21785, 'frame_j': 21848}",Right+A,1,False,0.9375915616759449,miss
+v8,run_12:turn:21911:Left+A,run_12,Left+A,21911,,,,,,uncovered
+v8,run_12:turn:21967:Left+A,run_12,Left+A,21967,"{'i': 191, 'j': 201, 'frame_i': 21904, 'frame_j': 21967}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:21998:Left+A,run_12,Left+A,21998,,,,,,uncovered
+v8,run_12:turn:22036:Left+A,run_12,Left+A,22036,,,,,,uncovered
+v8,run_12:turn:22073:Left+A,run_12,Left+A,22073,"{'i': 209, 'j': 219, 'frame_i': 22017, 'frame_j': 22080}",Left+A,2,True,0.9375915616759449,hit
+v8,run_12:turn:22130:Left+A,run_12,Left+A,22130,"{'i': 217, 'j': 227, 'frame_i': 22067, 'frame_j': 22130}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:22211:Left+A,run_12,Left+A,22211,,,,,,uncovered
+v8,run_12:turn:22236:Right+A,run_12,Right+A,22236,"{'i': 235, 'j': 245, 'frame_i': 22180, 'frame_j': 22243}",A,0,False,0.9375915616759449,miss
+v8,run_12:turn:22274:Left+A,run_12,Left+A,22274,,,,,,uncovered
+v8,run_12:turn:22299:Right+A,run_12,Right+A,22299,"{'i': 247, 'j': 257, 'frame_i': 22255, 'frame_j': 22318}",A,0,False,0.7366790841739568,miss
+v8,run_12:turn:22368:Right+A,run_12,Right+A,22368,"{'i': 258, 'j': 268, 'frame_i': 22324, 'frame_j': 22387}",A,0,False,0.7366790841739568,miss
+v8,run_12:turn:22425:Left+A,run_12,Left+A,22425,"{'i': 264, 'j': 274, 'frame_i': 22362, 'frame_j': 22425}",Right+A,1,False,1.054790506885438,miss
+v8,run_12:turn:22483:Right+A,run_12,Right+A,22483,,,,,,uncovered
+v8,run_12:turn:22527:Right+A,run_12,Right+A,22527,"{'i': 280, 'j': 290, 'frame_i': 22464, 'frame_j': 22527}",Right+A,1,True,1.054790506885438,hit
+v8,run_12:turn:22565:Left+A,run_12,Left+A,22565,"{'i': 286, 'j': 296, 'frame_i': 22502, 'frame_j': 22565}",Right+A,1,False,1.054790506885438,miss
+v8,run_12:turn:22627:Left+A,run_12,Left+A,22627,,,,,,uncovered
+v8,run_12:turn:22678:Left+A,run_12,Left+A,22678,"{'i': 304, 'j': 314, 'frame_i': 22615, 'frame_j': 22678}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:22803:Right+A,run_12,Right+A,22803,,,,,,uncovered
+v8,run_12:turn:22916:Left+A,run_12,Left+A,22916,"{'i': 342, 'j': 352, 'frame_i': 22853, 'frame_j': 22916}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:22953:Left+A,run_12,Left+A,22953,"{'i': 349, 'j': 359, 'frame_i': 22897, 'frame_j': 22960}",A,0,False,0.9375915616759449,miss
+v8,run_12:turn:23072:Right+A,run_12,Right+A,23072,"{'i': 368, 'j': 378, 'frame_i': 23016, 'frame_j': 23079}",A,0,False,0.9375915616759449,miss
+v8,run_12:turn:23116:Left+A,run_12,Left+A,23116,"{'i': 375, 'j': 385, 'frame_i': 23060, 'frame_j': 23123}",Right+A,1,False,0.9375915616759449,miss
+v8,run_12:turn:23185:Left+A,run_12,Left+A,23185,,,,,,uncovered
+v8,run_12:turn:23229:Left+A,run_12,Left+A,23229,,,,,,uncovered
+v8,run_12:turn:23298:Right+A,run_12,Right+A,23298,,,,,,uncovered
+v8,run_12:turn:23336:Left+A,run_12,Left+A,23336,"{'i': 409, 'j': 419, 'frame_i': 23273, 'frame_j': 23336}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:23430:Right+A,run_12,Right+A,23430,,,,,,uncovered
+v8,run_12:turn:23493:Right+A,run_12,Right+A,23493,,,,,,uncovered
+v8,run_12:turn:23536:Left+A,run_12,Left+A,23536,"{'i': 442, 'j': 452, 'frame_i': 23480, 'frame_j': 23543}",Right+A,1,False,0.9375915616759449,miss
+v8,run_12:turn:23618:Left+A,run_12,Left+A,23618,"{'i': 454, 'j': 464, 'frame_i': 23555, 'frame_j': 23618}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:23655:Left+A,run_12,Left+A,23655,"{'i': 461, 'j': 471, 'frame_i': 23599, 'frame_j': 23662}",A,0,False,0.9375915616759449,miss
+v8,run_12:turn:23693:Left+A,run_12,Left+A,23693,"{'i': 466, 'j': 476, 'frame_i': 23630, 'frame_j': 23693}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:23724:Left+A,run_12,Left+A,23724,"{'i': 473, 'j': 483, 'frame_i': 23674, 'frame_j': 23737}",A,0,False,0.8371353229249509,miss
+v8,run_12:turn:23800:Left+A,run_12,Left+A,23800,,,,,,uncovered
+v8,run_12:turn:23837:Right+A,run_12,Right+A,23837,,,,,,uncovered
+v8,run_12:turn:23881:Right+A,run_12,Right+A,23881,"{'i': 496, 'j': 506, 'frame_i': 23818, 'frame_j': 23881}",Right+A,1,True,1.054790506885438,hit
+v8,run_12:turn:23938:Right+A,run_12,Right+A,23938,"{'i': 505, 'j': 515, 'frame_i': 23875, 'frame_j': 23938}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:23994:Right+A,run_12,Right+A,23994,"{'i': 514, 'j': 524, 'frame_i': 23931, 'frame_j': 23994}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24088:Left+A,run_12,Left+A,24088,,,,,,uncovered
+v8,run_12:turn:24132:Right+A,run_12,Right+A,24132,"{'i': 536, 'j': 546, 'frame_i': 24069, 'frame_j': 24132}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24176:Left+A,run_12,Left+A,24176,"{'i': 543, 'j': 553, 'frame_i': 24113, 'frame_j': 24176}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24226:Left+A,run_12,Left+A,24226,"{'i': 551, 'j': 561, 'frame_i': 24163, 'frame_j': 24226}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24408:Right+A,run_12,Right+A,24408,"{'i': 580, 'j': 590, 'frame_i': 24345, 'frame_j': 24408}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24439:Right+A,run_12,Right+A,24439,"{'i': 585, 'j': 595, 'frame_i': 24376, 'frame_j': 24439}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24508:Left+A,run_12,Left+A,24508,"{'i': 597, 'j': 607, 'frame_i': 24451, 'frame_j': 24514}",Right+A,1,False,0.954334268134444,miss
+v8,run_12:turn:24571:Right+A,run_12,Right+A,24571,"{'i': 613, 'j': 623, 'frame_i': 24552, 'frame_j': 24615}",A,0,False,0.3181114227114813,miss
+v8,run_12:turn:24640:Left+A,run_12,Left+A,24640,,,,,,uncovered
+v8,run_12:turn:24677:Left+A,run_12,Left+A,24677,"{'i': 625, 'j': 635, 'frame_i': 24627, 'frame_j': 24690}",A,0,False,0.8371353229249509,miss
+v8,run_12:turn:24765:Right+A,run_12,Right+A,24765,,,,,,uncovered
+v8,run_12:turn:24846:Right+A,run_12,Right+A,24846,,,,,,uncovered
+v8,run_12:turn:24884:Left+A,run_12,Left+A,24884,"{'i': 656, 'j': 666, 'frame_i': 24821, 'frame_j': 24884}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:24978:Right+A,run_12,Right+A,24978,,,,,,uncovered
+v8,run_12:turn:24991:Right+A,run_12,Right+A,24991,,,,,,uncovered
+v8,run_12:turn:25022:Right+A,run_12,Right+A,25022,"{'i': 678, 'j': 688, 'frame_i': 24959, 'frame_j': 25022}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:25154:Left+A,run_12,Left+A,25154,"{'i': 699, 'j': 709, 'frame_i': 25091, 'frame_j': 25154}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:25185:Left+A,run_12,Left+A,25185,"{'i': 704, 'j': 714, 'frame_i': 25122, 'frame_j': 25185}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:25254:Left+A,run_12,Left+A,25254,"{'i': 717, 'j': 727, 'frame_i': 25204, 'frame_j': 25267}",A,0,False,0.8371353229249509,miss
+v8,run_12:turn:25298:Left+A,run_12,Left+A,25298,"{'i': 722, 'j': 732, 'frame_i': 25235, 'frame_j': 25298}",Left+A,2,True,1.054790506885438,hit
+v8,run_12:turn:25411:Right+A,run_12,Right+A,25411,,,,,,uncovered
+v8,run_12:turn:25455:Right+A,run_12,Right+A,25455,"{'i': 747, 'j': 757, 'frame_i': 25392, 'frame_j': 25455}",Right+A,1,True,1.054790506885438,hit
+v8,run_12:turn:25524:Right+A,run_12,Right+A,25524,"{'i': 762, 'j': 772, 'frame_i': 25486, 'frame_j': 25549}",A,0,False,0.6362228454229626,miss
+v8,run_12:turn:25624:Left+A,run_12,Left+A,25624,"{'i': 774, 'j': 784, 'frame_i': 25561, 'frame_j': 25624}",Right+A,1,False,1.054790506885438,miss
+v8,run_12:turn:25649:Right+A,run_12,Right+A,25649,"{'i': 778, 'j': 788, 'frame_i': 25586, 'frame_j': 25649}",A,0,False,1.054790506885438,miss
+v8,run_12:turn:25680:Left+A,run_12,Left+A,25680,,,,,,uncovered
+first,run_11:turn:20860:Left+A,run_11,Left+A,20860,"{'i': 22, 'j': 32, 'frame_i': 20797, 'frame_j': 20860}",A,0,False,1.054790506885438,miss
+first,run_11:turn:20922:Left+A,run_11,Left+A,20922,,,,,,uncovered
+first,run_11:turn:20998:Right+A,run_11,Right+A,20998,,,,,,uncovered
+first,run_11:turn:21054:Right+A,run_11,Right+A,21054,,,,,,uncovered
+first,run_11:turn:21136:Left+A,run_11,Left+A,21136,"{'i': 66, 'j': 76, 'frame_i': 21073, 'frame_j': 21136}",A,0,False,1.054790506885438,miss
+first,run_11:turn:21205:Right+A,run_11,Right+A,21205,,,,,,uncovered
+first,run_11:turn:21280:Right+A,run_11,Right+A,21280,,,,,,uncovered
+first,run_11:turn:21301:Left+A,run_11,Left+A,21301,,,,,,uncovered
+first,run_11:turn:21364:Left+A,run_11,Left+A,21364,,,,,,uncovered
+first,run_11:turn:21501:Left+A,run_11,Left+A,21501,"{'i': 125, 'j': 135, 'frame_i': 21445, 'frame_j': 21508}",Left+A,2,True,0.9375915616759449,hit
+first,run_11:turn:21558:Left+A,run_11,Left+A,21558,"{'i': 133, 'j': 143, 'frame_i': 21495, 'frame_j': 21558}",Left+A,2,True,1.054790506885438,hit
+first,run_11:turn:21595:Left+A,run_11,Left+A,21595,"{'i': 140, 'j': 150, 'frame_i': 21539, 'frame_j': 21602}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:21633:Right+A,run_11,Right+A,21633,"{'i': 147, 'j': 157, 'frame_i': 21583, 'frame_j': 21646}",Right+A,1,True,0.8371353229249509,hit
+first,run_11:turn:21689:Left+A,run_11,Left+A,21689,,,,,,uncovered
+first,run_11:turn:21746:Left+A,run_11,Left+A,21746,"{'i': 163, 'j': 173, 'frame_i': 21683, 'frame_j': 21746}",A,0,False,1.054790506885438,miss
+first,run_11:turn:21821:Left+A,run_11,Left+A,21821,"{'i': 177, 'j': 187, 'frame_i': 21771, 'frame_j': 21834}",A,0,False,0.8371353229249509,miss
+first,run_11:turn:21859:Right+A,run_11,Right+A,21859,"{'i': 181, 'j': 191, 'frame_i': 21796, 'frame_j': 21859}",A,0,False,1.054790506885438,miss
+first,run_11:turn:21890:Left+A,run_11,Left+A,21890,"{'i': 188, 'j': 198, 'frame_i': 21840, 'frame_j': 21903}",A,0,False,0.8371353229249509,miss
+first,run_11:turn:21978:Left+A,run_11,Left+A,21978,,,,,,uncovered
+first,run_11:turn:22016:Right+A,run_11,Right+A,22016,"{'i': 208, 'j': 218, 'frame_i': 21965, 'frame_j': 22028}",A,0,False,0.8538780293834498,miss
+first,run_11:turn:22053:Right+A,run_11,Right+A,22053,"{'i': 214, 'j': 224, 'frame_i': 22003, 'frame_j': 22066}",Right+A,1,True,0.8371353229249509,hit
+first,run_11:turn:22141:Right+A,run_11,Right+A,22141,"{'i': 226, 'j': 236, 'frame_i': 22078, 'frame_j': 22141}",Right+A,1,True,1.054790506885438,hit
+first,run_11:turn:22335:Right+A,run_11,Right+A,22335,"{'i': 257, 'j': 267, 'frame_i': 22272, 'frame_j': 22335}",A,0,False,1.054790506885438,miss
+first,run_11:turn:22360:Left+A,run_11,Left+A,22360,"{'i': 262, 'j': 272, 'frame_i': 22304, 'frame_j': 22367}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:22411:Right+A,run_11,Right+A,22411,"{'i': 269, 'j': 279, 'frame_i': 22348, 'frame_j': 22411}",A,0,False,1.054790506885438,miss
+first,run_11:turn:22442:Left+A,run_11,Left+A,22442,"{'i': 275, 'j': 285, 'frame_i': 22385, 'frame_j': 22448}",Left+A,2,True,0.954334268134444,hit
+first,run_11:turn:22548:Right+A,run_11,Right+A,22548,,,,,,uncovered
+first,run_11:turn:22611:Left+A,run_11,Left+A,22611,,,,,,uncovered
+first,run_11:turn:22693:Left+A,run_11,Left+A,22693,"{'i': 314, 'j': 324, 'frame_i': 22630, 'frame_j': 22693}",A,0,False,1.054790506885438,miss
+first,run_11:turn:22730:Left+A,run_11,Left+A,22730,"{'i': 321, 'j': 331, 'frame_i': 22674, 'frame_j': 22737}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:22793:Right+A,run_11,Right+A,22793,"{'i': 334, 'j': 344, 'frame_i': 22755, 'frame_j': 22818}",A,0,False,0.6362228454229626,miss
+first,run_11:turn:22868:Left+A,run_11,Left+A,22868,"{'i': 347, 'j': 357, 'frame_i': 22837, 'frame_j': 22900}",Left+A,2,True,0.5190239002134696,hit
+first,run_11:turn:22937:Left+A,run_11,Left+A,22937,,,,,,uncovered
+first,run_11:turn:22981:Left+A,run_11,Left+A,22981,"{'i': 360, 'j': 370, 'frame_i': 22918, 'frame_j': 22981}",A,0,False,1.054790506885438,miss
+first,run_11:turn:23025:Right+A,run_11,Right+A,23025,"{'i': 367, 'j': 377, 'frame_i': 22962, 'frame_j': 23025}",A,0,False,1.054790506885438,miss
+first,run_11:turn:23088:Left+A,run_11,Left+A,23088,"{'i': 381, 'j': 391, 'frame_i': 23050, 'frame_j': 23113}",A,0,False,0.6362228454229626,miss
+first,run_11:turn:23146:Left+A,run_11,Left+A,23146,,,,,,uncovered
+first,run_11:turn:23209:Right+A,run_11,Right+A,23209,,,,,,uncovered
+first,run_11:turn:23278:Right+A,run_11,Right+A,23278,,,,,,uncovered
+first,run_11:turn:23328:Left+A,run_11,Left+A,23328,"{'i': 415, 'j': 425, 'frame_i': 23265, 'frame_j': 23328}",A,0,False,1.054790506885438,miss
+first,run_11:turn:23409:Left+A,run_11,Left+A,23409,"{'i': 429, 'j': 439, 'frame_i': 23353, 'frame_j': 23416}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:23478:Right+A,run_11,Right+A,23478,,,,,,uncovered
+first,run_11:turn:23516:Left+A,run_11,Left+A,23516,"{'i': 445, 'j': 455, 'frame_i': 23453, 'frame_j': 23516}",A,0,False,1.054790506885438,miss
+first,run_11:turn:23566:Left+A,run_11,Left+A,23566,"{'i': 453, 'j': 463, 'frame_i': 23503, 'frame_j': 23566}",Left+A,2,True,1.054790506885438,hit
+first,run_11:turn:23685:Right+A,run_11,Right+A,23685,"{'i': 474, 'j': 484, 'frame_i': 23635, 'frame_j': 23698}",Right+A,1,True,0.8371353229249509,hit
+first,run_11:turn:23754:Left+A,run_11,Left+A,23754,,,,,,uncovered
+first,run_11:turn:23792:Right+A,run_11,Right+A,23792,"{'i': 489, 'j': 499, 'frame_i': 23729, 'frame_j': 23792}",Right+A,1,True,1.054790506885438,hit
+first,run_11:turn:23829:Right+A,run_11,Right+A,23829,,,,,,uncovered
+first,run_11:turn:23855:Right+A,run_11,Right+A,23855,,,,,,uncovered
+first,run_11:turn:23867:Right+A,run_11,Right+A,23867,"{'i': 503, 'j': 513, 'frame_i': 23817, 'frame_j': 23880}",Right+A,1,True,0.8371353229249509,hit
+first,run_11:turn:23892:Right+A,run_11,Right+A,23892,"{'i': 507, 'j': 517, 'frame_i': 23842, 'frame_j': 23905}",Right+A,1,True,0.8371353229249509,hit
+first,run_11:turn:23936:Left+A,run_11,Left+A,23936,"{'i': 514, 'j': 524, 'frame_i': 23886, 'frame_j': 23949}",Right+A,1,False,0.8371353229249509,miss
+first,run_11:turn:24045:Right+A,run_11,Right+A,24045,"{'i': 529, 'j': 539, 'frame_i': 23982, 'frame_j': 24045}",A,0,False,1.054790506885438,miss
+first,run_11:turn:24089:Right+A,run_11,Right+A,24089,"{'i': 536, 'j': 546, 'frame_i': 24026, 'frame_j': 24089}",A,0,False,1.054790506885438,miss
+first,run_11:turn:24114:Left+A,run_11,Left+A,24114,"{'i': 540, 'j': 550, 'frame_i': 24051, 'frame_j': 24114}",A,0,False,1.054790506885438,miss
+first,run_11:turn:24241:Right+A,run_11,Right+A,24241,,,,,,uncovered
+first,run_11:turn:24367:Left+A,run_11,Left+A,24367,"{'i': 580, 'j': 590, 'frame_i': 24304, 'frame_j': 24367}",Left+A,2,True,1.054790506885438,hit
+first,run_11:turn:24398:Left+A,run_11,Left+A,24398,"{'i': 585, 'j': 595, 'frame_i': 24335, 'frame_j': 24398}",Left+A,2,True,1.054790506885438,hit
+first,run_11:turn:24448:Right+A,run_11,Right+A,24448,"{'i': 593, 'j': 603, 'frame_i': 24385, 'frame_j': 24448}",A,0,False,1.054790506885438,miss
+first,run_11:turn:24530:Right+A,run_11,Right+A,24530,,,,,,uncovered
+first,run_11:turn:24548:Left+A,run_11,Left+A,24548,"{'i': 610, 'j': 620, 'frame_i': 24492, 'frame_j': 24555}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:24624:Right+A,run_11,Right+A,24624,,,,,,uncovered
+first,run_11:turn:24667:Left+A,run_11,Left+A,24667,"{'i': 629, 'j': 639, 'frame_i': 24611, 'frame_j': 24674}",A,0,False,0.9375915616759449,miss
+first,run_11:turn:24736:Right+A,run_11,Right+A,24736,,,,,,uncovered
+first,run_11:turn:24881:Left+A,run_11,Left+A,24881,"{'i': 662, 'j': 672, 'frame_i': 24818, 'frame_j': 24881}",Left+A,2,True,1.054790506885438,hit
+first,run_11:turn:24914:Left+A,run_11,Left+A,24914,,,,,,uncovered
+first,run_11:turn:24964:Right+A,run_11,Right+A,24964,"{'i': 676, 'j': 686, 'frame_i': 24908, 'frame_j': 24971}",Right+A,1,True,0.9375915616759449,hit
+first,run_11:turn:25008:Right+A,run_11,Right+A,25008,"{'i': 684, 'j': 694, 'frame_i': 24958, 'frame_j': 25021}",A,0,False,0.8371353229249509,miss
+first,run_11:turn:25077:Left+A,run_11,Left+A,25077,,,,,,uncovered
+first,run_11:turn:25121:Left+A,run_11,Left+A,25121,"{'i': 700, 'j': 710, 'frame_i': 25058, 'frame_j': 25121}",A,0,False,1.054790506885438,miss
+first,run_11:turn:25146:Left+A,run_11,Left+A,25146,"{'i': 704, 'j': 714, 'frame_i': 25083, 'frame_j': 25146}",A,0,False,1.054790506885438,miss
+first,run_11:turn:25177:Left+A,run_11,Left+A,25177,"{'i': 711, 'j': 721, 'frame_i': 25127, 'frame_j': 25190}",Left+A,2,True,0.8371353229249509,hit
+first,run_11:turn:25221:Right+A,run_11,Right+A,25221,,,,,,uncovered
+first,run_11:turn:25265:Left+A,run_11,Left+A,25265,"{'i': 725, 'j': 735, 'frame_i': 25215, 'frame_j': 25278}",Left+A,2,True,0.8371353229249509,hit
+first,run_11:turn:25372:Right+A,run_11,Right+A,25372,,,,,,uncovered
+first,run_11:turn:25485:Right+A,run_11,Right+A,25485,"{'i': 758, 'j': 768, 'frame_i': 25422, 'frame_j': 25485}",Right+A,1,True,1.054790506885438,hit
+first,run_11:turn:25554:Right+A,run_11,Right+A,25554,,,,,,uncovered
+first,run_11:turn:25616:Right+A,run_11,Right+A,25616,,,,,,uncovered
+first,run_12:turn:20895:Left+A,run_12,Left+A,20895,"{'i': 20, 'j': 30, 'frame_i': 20832, 'frame_j': 20895}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:21027:Right+A,run_12,Right+A,21027,,,,,,uncovered
+first,run_12:turn:21077:Left+A,run_12,Left+A,21077,"{'i': 49, 'j': 59, 'frame_i': 21014, 'frame_j': 21077}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21171:Left+A,run_12,Left+A,21171,"{'i': 64, 'j': 74, 'frame_i': 21108, 'frame_j': 21171}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21221:Left+A,run_12,Left+A,21221,"{'i': 72, 'j': 82, 'frame_i': 21158, 'frame_j': 21221}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21259:Left+A,run_12,Left+A,21259,"{'i': 78, 'j': 88, 'frame_i': 21196, 'frame_j': 21259}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21277:Right+A,run_12,Right+A,21277,"{'i': 83, 'j': 93, 'frame_i': 21227, 'frame_j': 21290}",A,0,False,0.8371353229249509,miss
+first,run_12:turn:21353:Left+A,run_12,Left+A,21353,"{'i': 97, 'j': 107, 'frame_i': 21315, 'frame_j': 21378}",A,0,False,0.6362228454229626,miss
+first,run_12:turn:21422:Left+A,run_12,Left+A,21422,,,,,,uncovered
+first,run_12:turn:21466:Right+A,run_12,Right+A,21466,"{'i': 111, 'j': 121, 'frame_i': 21403, 'frame_j': 21466}",Left+A,2,False,1.054790506885438,miss
+first,run_12:turn:21541:Right+A,run_12,Right+A,21541,"{'i': 123, 'j': 133, 'frame_i': 21478, 'frame_j': 21541}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21603:Left+A,run_12,Left+A,21603,"{'i': 135, 'j': 145, 'frame_i': 21553, 'frame_j': 21616}",A,0,False,0.8371353229249509,miss
+first,run_12:turn:21760:Right+A,run_12,Right+A,21760,"{'i': 158, 'j': 168, 'frame_i': 21697, 'frame_j': 21760}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:21791:Right+A,run_12,Right+A,21791,"{'i': 164, 'j': 174, 'frame_i': 21735, 'frame_j': 21798}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:21841:Left+A,run_12,Left+A,21841,"{'i': 172, 'j': 182, 'frame_i': 21785, 'frame_j': 21848}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:21911:Left+A,run_12,Left+A,21911,,,,,,uncovered
+first,run_12:turn:21967:Left+A,run_12,Left+A,21967,"{'i': 191, 'j': 201, 'frame_i': 21904, 'frame_j': 21967}",A,0,False,1.054790506885438,miss
+first,run_12:turn:21998:Left+A,run_12,Left+A,21998,,,,,,uncovered
+first,run_12:turn:22036:Left+A,run_12,Left+A,22036,,,,,,uncovered
+first,run_12:turn:22073:Left+A,run_12,Left+A,22073,"{'i': 209, 'j': 219, 'frame_i': 22017, 'frame_j': 22080}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:22130:Left+A,run_12,Left+A,22130,"{'i': 217, 'j': 227, 'frame_i': 22067, 'frame_j': 22130}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:22211:Left+A,run_12,Left+A,22211,,,,,,uncovered
+first,run_12:turn:22236:Right+A,run_12,Right+A,22236,"{'i': 235, 'j': 245, 'frame_i': 22180, 'frame_j': 22243}",Right+A,1,True,0.9375915616759449,hit
+first,run_12:turn:22274:Left+A,run_12,Left+A,22274,,,,,,uncovered
+first,run_12:turn:22299:Right+A,run_12,Right+A,22299,"{'i': 247, 'j': 257, 'frame_i': 22255, 'frame_j': 22318}",Right+A,1,True,0.7366790841739568,hit
+first,run_12:turn:22368:Right+A,run_12,Right+A,22368,"{'i': 258, 'j': 268, 'frame_i': 22324, 'frame_j': 22387}",Right+A,1,True,0.7366790841739568,hit
+first,run_12:turn:22425:Left+A,run_12,Left+A,22425,"{'i': 264, 'j': 274, 'frame_i': 22362, 'frame_j': 22425}",A,0,False,1.054790506885438,miss
+first,run_12:turn:22483:Right+A,run_12,Right+A,22483,,,,,,uncovered
+first,run_12:turn:22527:Right+A,run_12,Right+A,22527,"{'i': 280, 'j': 290, 'frame_i': 22464, 'frame_j': 22527}",A,0,False,1.054790506885438,miss
+first,run_12:turn:22565:Left+A,run_12,Left+A,22565,"{'i': 286, 'j': 296, 'frame_i': 22502, 'frame_j': 22565}",A,0,False,1.054790506885438,miss
+first,run_12:turn:22627:Left+A,run_12,Left+A,22627,,,,,,uncovered
+first,run_12:turn:22678:Left+A,run_12,Left+A,22678,"{'i': 304, 'j': 314, 'frame_i': 22615, 'frame_j': 22678}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:22803:Right+A,run_12,Right+A,22803,,,,,,uncovered
+first,run_12:turn:22916:Left+A,run_12,Left+A,22916,"{'i': 342, 'j': 352, 'frame_i': 22853, 'frame_j': 22916}",A,0,False,1.054790506885438,miss
+first,run_12:turn:22953:Left+A,run_12,Left+A,22953,"{'i': 349, 'j': 359, 'frame_i': 22897, 'frame_j': 22960}",Left+A,2,True,0.9375915616759449,hit
+first,run_12:turn:23072:Right+A,run_12,Right+A,23072,"{'i': 368, 'j': 378, 'frame_i': 23016, 'frame_j': 23079}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:23116:Left+A,run_12,Left+A,23116,"{'i': 375, 'j': 385, 'frame_i': 23060, 'frame_j': 23123}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:23185:Left+A,run_12,Left+A,23185,,,,,,uncovered
+first,run_12:turn:23229:Left+A,run_12,Left+A,23229,,,,,,uncovered
+first,run_12:turn:23298:Right+A,run_12,Right+A,23298,,,,,,uncovered
+first,run_12:turn:23336:Left+A,run_12,Left+A,23336,"{'i': 409, 'j': 419, 'frame_i': 23273, 'frame_j': 23336}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:23430:Right+A,run_12,Right+A,23430,,,,,,uncovered
+first,run_12:turn:23493:Right+A,run_12,Right+A,23493,,,,,,uncovered
+first,run_12:turn:23536:Left+A,run_12,Left+A,23536,"{'i': 442, 'j': 452, 'frame_i': 23480, 'frame_j': 23543}",A,0,False,0.9375915616759449,miss
+first,run_12:turn:23618:Left+A,run_12,Left+A,23618,"{'i': 454, 'j': 464, 'frame_i': 23555, 'frame_j': 23618}",A,0,False,1.054790506885438,miss
+first,run_12:turn:23655:Left+A,run_12,Left+A,23655,"{'i': 461, 'j': 471, 'frame_i': 23599, 'frame_j': 23662}",Right+A,1,False,0.9375915616759449,miss
+first,run_12:turn:23693:Left+A,run_12,Left+A,23693,"{'i': 466, 'j': 476, 'frame_i': 23630, 'frame_j': 23693}",Right+A,1,False,1.054790506885438,miss
+first,run_12:turn:23724:Left+A,run_12,Left+A,23724,"{'i': 473, 'j': 483, 'frame_i': 23674, 'frame_j': 23737}",A,0,False,0.8371353229249509,miss
+first,run_12:turn:23800:Left+A,run_12,Left+A,23800,,,,,,uncovered
+first,run_12:turn:23837:Right+A,run_12,Right+A,23837,,,,,,uncovered
+first,run_12:turn:23881:Right+A,run_12,Right+A,23881,"{'i': 496, 'j': 506, 'frame_i': 23818, 'frame_j': 23881}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:23938:Right+A,run_12,Right+A,23938,"{'i': 505, 'j': 515, 'frame_i': 23875, 'frame_j': 23938}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:23994:Right+A,run_12,Right+A,23994,"{'i': 514, 'j': 524, 'frame_i': 23931, 'frame_j': 23994}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:24088:Left+A,run_12,Left+A,24088,,,,,,uncovered
+first,run_12:turn:24132:Right+A,run_12,Right+A,24132,"{'i': 536, 'j': 546, 'frame_i': 24069, 'frame_j': 24132}",A,0,False,1.054790506885438,miss
+first,run_12:turn:24176:Left+A,run_12,Left+A,24176,"{'i': 543, 'j': 553, 'frame_i': 24113, 'frame_j': 24176}",A,0,False,1.054790506885438,miss
+first,run_12:turn:24226:Left+A,run_12,Left+A,24226,"{'i': 551, 'j': 561, 'frame_i': 24163, 'frame_j': 24226}",A,0,False,1.054790506885438,miss
+first,run_12:turn:24408:Right+A,run_12,Right+A,24408,"{'i': 580, 'j': 590, 'frame_i': 24345, 'frame_j': 24408}",A,0,False,1.054790506885438,miss
+first,run_12:turn:24439:Right+A,run_12,Right+A,24439,"{'i': 585, 'j': 595, 'frame_i': 24376, 'frame_j': 24439}",A,0,False,1.054790506885438,miss
+first,run_12:turn:24508:Left+A,run_12,Left+A,24508,"{'i': 597, 'j': 607, 'frame_i': 24451, 'frame_j': 24514}",Left+A,2,True,0.954334268134444,hit
+first,run_12:turn:24571:Right+A,run_12,Right+A,24571,"{'i': 613, 'j': 623, 'frame_i': 24552, 'frame_j': 24615}",A,0,False,0.3181114227114813,miss
+first,run_12:turn:24640:Left+A,run_12,Left+A,24640,,,,,,uncovered
+first,run_12:turn:24677:Left+A,run_12,Left+A,24677,"{'i': 625, 'j': 635, 'frame_i': 24627, 'frame_j': 24690}",A,0,False,0.8371353229249509,miss
+first,run_12:turn:24765:Right+A,run_12,Right+A,24765,,,,,,uncovered
+first,run_12:turn:24846:Right+A,run_12,Right+A,24846,,,,,,uncovered
+first,run_12:turn:24884:Left+A,run_12,Left+A,24884,"{'i': 656, 'j': 666, 'frame_i': 24821, 'frame_j': 24884}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:24978:Right+A,run_12,Right+A,24978,,,,,,uncovered
+first,run_12:turn:24991:Right+A,run_12,Right+A,24991,,,,,,uncovered
+first,run_12:turn:25022:Right+A,run_12,Right+A,25022,"{'i': 678, 'j': 688, 'frame_i': 24959, 'frame_j': 25022}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:25154:Left+A,run_12,Left+A,25154,"{'i': 699, 'j': 709, 'frame_i': 25091, 'frame_j': 25154}",A,0,False,1.054790506885438,miss
+first,run_12:turn:25185:Left+A,run_12,Left+A,25185,"{'i': 704, 'j': 714, 'frame_i': 25122, 'frame_j': 25185}",A,0,False,1.054790506885438,miss
+first,run_12:turn:25254:Left+A,run_12,Left+A,25254,"{'i': 717, 'j': 727, 'frame_i': 25204, 'frame_j': 25267}",Right+A,1,False,0.8371353229249509,miss
+first,run_12:turn:25298:Left+A,run_12,Left+A,25298,"{'i': 722, 'j': 732, 'frame_i': 25235, 'frame_j': 25298}",Left+A,2,True,1.054790506885438,hit
+first,run_12:turn:25411:Right+A,run_12,Right+A,25411,,,,,,uncovered
+first,run_12:turn:25455:Right+A,run_12,Right+A,25455,"{'i': 747, 'j': 757, 'frame_i': 25392, 'frame_j': 25455}",Right+A,1,True,1.054790506885438,hit
+first,run_12:turn:25524:Right+A,run_12,Right+A,25524,"{'i': 762, 'j': 772, 'frame_i': 25486, 'frame_j': 25549}",Right+A,1,True,0.6362228454229626,hit
+first,run_12:turn:25624:Left+A,run_12,Left+A,25624,"{'i': 774, 'j': 784, 'frame_i': 25561, 'frame_j': 25624}",A,0,False,1.054790506885438,miss
+first,run_12:turn:25649:Right+A,run_12,Right+A,25649,"{'i': 778, 'j': 788, 'frame_i': 25586, 'frame_j': 25649}",A,0,False,1.054790506885438,miss
+first,run_12:turn:25680:Left+A,run_12,Left+A,25680,,,,,,uncovered
+normal,run_11:turn:20860:Left+A,run_11,Left+A,20860,"{'i': 22, 'j': 32, 'frame_i': 20797, 'frame_j': 20860}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:20922:Left+A,run_11,Left+A,20922,,,,,,uncovered
+normal,run_11:turn:20998:Right+A,run_11,Right+A,20998,,,,,,uncovered
+normal,run_11:turn:21054:Right+A,run_11,Right+A,21054,,,,,,uncovered
+normal,run_11:turn:21136:Left+A,run_11,Left+A,21136,"{'i': 66, 'j': 76, 'frame_i': 21073, 'frame_j': 21136}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:21205:Right+A,run_11,Right+A,21205,,,,,,uncovered
+normal,run_11:turn:21280:Right+A,run_11,Right+A,21280,,,,,,uncovered
+normal,run_11:turn:21301:Left+A,run_11,Left+A,21301,,,,,,uncovered
+normal,run_11:turn:21364:Left+A,run_11,Left+A,21364,,,,,,uncovered
+normal,run_11:turn:21501:Left+A,run_11,Left+A,21501,"{'i': 125, 'j': 135, 'frame_i': 21445, 'frame_j': 21508}",Left+A,2,True,0.9375915616759449,hit
+normal,run_11:turn:21558:Left+A,run_11,Left+A,21558,"{'i': 133, 'j': 143, 'frame_i': 21495, 'frame_j': 21558}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:21595:Left+A,run_11,Left+A,21595,"{'i': 140, 'j': 150, 'frame_i': 21539, 'frame_j': 21602}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:21633:Right+A,run_11,Right+A,21633,"{'i': 147, 'j': 157, 'frame_i': 21583, 'frame_j': 21646}",Right+A,1,True,0.8371353229249509,hit
+normal,run_11:turn:21689:Left+A,run_11,Left+A,21689,,,,,,uncovered
+normal,run_11:turn:21746:Left+A,run_11,Left+A,21746,"{'i': 163, 'j': 173, 'frame_i': 21683, 'frame_j': 21746}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:21821:Left+A,run_11,Left+A,21821,"{'i': 177, 'j': 187, 'frame_i': 21771, 'frame_j': 21834}",Left+A,2,True,0.8371353229249509,hit
+normal,run_11:turn:21859:Right+A,run_11,Right+A,21859,"{'i': 181, 'j': 191, 'frame_i': 21796, 'frame_j': 21859}",Right+A,1,True,1.054790506885438,hit
+normal,run_11:turn:21890:Left+A,run_11,Left+A,21890,"{'i': 188, 'j': 198, 'frame_i': 21840, 'frame_j': 21903}",Right+A,1,False,0.8371353229249509,miss
+normal,run_11:turn:21978:Left+A,run_11,Left+A,21978,,,,,,uncovered
+normal,run_11:turn:22016:Right+A,run_11,Right+A,22016,"{'i': 208, 'j': 218, 'frame_i': 21965, 'frame_j': 22028}",A,0,False,0.8538780293834498,miss
+normal,run_11:turn:22053:Right+A,run_11,Right+A,22053,"{'i': 214, 'j': 224, 'frame_i': 22003, 'frame_j': 22066}",Right+A,1,True,0.8371353229249509,hit
+normal,run_11:turn:22141:Right+A,run_11,Right+A,22141,"{'i': 226, 'j': 236, 'frame_i': 22078, 'frame_j': 22141}",Right+A,1,True,1.054790506885438,hit
+normal,run_11:turn:22335:Right+A,run_11,Right+A,22335,"{'i': 257, 'j': 267, 'frame_i': 22272, 'frame_j': 22335}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:22360:Left+A,run_11,Left+A,22360,"{'i': 262, 'j': 272, 'frame_i': 22304, 'frame_j': 22367}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:22411:Right+A,run_11,Right+A,22411,"{'i': 269, 'j': 279, 'frame_i': 22348, 'frame_j': 22411}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:22442:Left+A,run_11,Left+A,22442,"{'i': 275, 'j': 285, 'frame_i': 22385, 'frame_j': 22448}",Left+A,2,True,0.954334268134444,hit
+normal,run_11:turn:22548:Right+A,run_11,Right+A,22548,,,,,,uncovered
+normal,run_11:turn:22611:Left+A,run_11,Left+A,22611,,,,,,uncovered
+normal,run_11:turn:22693:Left+A,run_11,Left+A,22693,"{'i': 314, 'j': 324, 'frame_i': 22630, 'frame_j': 22693}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:22730:Left+A,run_11,Left+A,22730,"{'i': 321, 'j': 331, 'frame_i': 22674, 'frame_j': 22737}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:22793:Right+A,run_11,Right+A,22793,"{'i': 334, 'j': 344, 'frame_i': 22755, 'frame_j': 22818}",A,0,False,0.6362228454229626,miss
+normal,run_11:turn:22868:Left+A,run_11,Left+A,22868,"{'i': 347, 'j': 357, 'frame_i': 22837, 'frame_j': 22900}",Left+A,2,True,0.5190239002134696,hit
+normal,run_11:turn:22937:Left+A,run_11,Left+A,22937,,,,,,uncovered
+normal,run_11:turn:22981:Left+A,run_11,Left+A,22981,"{'i': 360, 'j': 370, 'frame_i': 22918, 'frame_j': 22981}",Right+A,1,False,1.054790506885438,miss
+normal,run_11:turn:23025:Right+A,run_11,Right+A,23025,"{'i': 367, 'j': 377, 'frame_i': 22962, 'frame_j': 23025}",Left+A,2,False,1.054790506885438,miss
+normal,run_11:turn:23088:Left+A,run_11,Left+A,23088,"{'i': 381, 'j': 391, 'frame_i': 23050, 'frame_j': 23113}",Right+A,1,False,0.6362228454229626,miss
+normal,run_11:turn:23146:Left+A,run_11,Left+A,23146,,,,,,uncovered
+normal,run_11:turn:23209:Right+A,run_11,Right+A,23209,,,,,,uncovered
+normal,run_11:turn:23278:Right+A,run_11,Right+A,23278,,,,,,uncovered
+normal,run_11:turn:23328:Left+A,run_11,Left+A,23328,"{'i': 415, 'j': 425, 'frame_i': 23265, 'frame_j': 23328}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:23409:Left+A,run_11,Left+A,23409,"{'i': 429, 'j': 439, 'frame_i': 23353, 'frame_j': 23416}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:23478:Right+A,run_11,Right+A,23478,,,,,,uncovered
+normal,run_11:turn:23516:Left+A,run_11,Left+A,23516,"{'i': 445, 'j': 455, 'frame_i': 23453, 'frame_j': 23516}",Right+A,1,False,1.054790506885438,miss
+normal,run_11:turn:23566:Left+A,run_11,Left+A,23566,"{'i': 453, 'j': 463, 'frame_i': 23503, 'frame_j': 23566}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:23685:Right+A,run_11,Right+A,23685,"{'i': 474, 'j': 484, 'frame_i': 23635, 'frame_j': 23698}",Right+A,1,True,0.8371353229249509,hit
+normal,run_11:turn:23754:Left+A,run_11,Left+A,23754,,,,,,uncovered
+normal,run_11:turn:23792:Right+A,run_11,Right+A,23792,"{'i': 489, 'j': 499, 'frame_i': 23729, 'frame_j': 23792}",Right+A,1,True,1.054790506885438,hit
+normal,run_11:turn:23829:Right+A,run_11,Right+A,23829,,,,,,uncovered
+normal,run_11:turn:23855:Right+A,run_11,Right+A,23855,,,,,,uncovered
+normal,run_11:turn:23867:Right+A,run_11,Right+A,23867,"{'i': 503, 'j': 513, 'frame_i': 23817, 'frame_j': 23880}",Right+A,1,True,0.8371353229249509,hit
+normal,run_11:turn:23892:Right+A,run_11,Right+A,23892,"{'i': 507, 'j': 517, 'frame_i': 23842, 'frame_j': 23905}",Right+A,1,True,0.8371353229249509,hit
+normal,run_11:turn:23936:Left+A,run_11,Left+A,23936,"{'i': 514, 'j': 524, 'frame_i': 23886, 'frame_j': 23949}",Right+A,1,False,0.8371353229249509,miss
+normal,run_11:turn:24045:Right+A,run_11,Right+A,24045,"{'i': 529, 'j': 539, 'frame_i': 23982, 'frame_j': 24045}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:24089:Right+A,run_11,Right+A,24089,"{'i': 536, 'j': 546, 'frame_i': 24026, 'frame_j': 24089}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:24114:Left+A,run_11,Left+A,24114,"{'i': 540, 'j': 550, 'frame_i': 24051, 'frame_j': 24114}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:24241:Right+A,run_11,Right+A,24241,,,,,,uncovered
+normal,run_11:turn:24367:Left+A,run_11,Left+A,24367,"{'i': 580, 'j': 590, 'frame_i': 24304, 'frame_j': 24367}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:24398:Left+A,run_11,Left+A,24398,"{'i': 585, 'j': 595, 'frame_i': 24335, 'frame_j': 24398}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:24448:Right+A,run_11,Right+A,24448,"{'i': 593, 'j': 603, 'frame_i': 24385, 'frame_j': 24448}",Right+A,1,True,1.054790506885438,hit
+normal,run_11:turn:24530:Right+A,run_11,Right+A,24530,,,,,,uncovered
+normal,run_11:turn:24548:Left+A,run_11,Left+A,24548,"{'i': 610, 'j': 620, 'frame_i': 24492, 'frame_j': 24555}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:24624:Right+A,run_11,Right+A,24624,,,,,,uncovered
+normal,run_11:turn:24667:Left+A,run_11,Left+A,24667,"{'i': 629, 'j': 639, 'frame_i': 24611, 'frame_j': 24674}",A,0,False,0.9375915616759449,miss
+normal,run_11:turn:24736:Right+A,run_11,Right+A,24736,,,,,,uncovered
+normal,run_11:turn:24881:Left+A,run_11,Left+A,24881,"{'i': 662, 'j': 672, 'frame_i': 24818, 'frame_j': 24881}",Left+A,2,True,1.054790506885438,hit
+normal,run_11:turn:24914:Left+A,run_11,Left+A,24914,,,,,,uncovered
+normal,run_11:turn:24964:Right+A,run_11,Right+A,24964,"{'i': 676, 'j': 686, 'frame_i': 24908, 'frame_j': 24971}",Right+A,1,True,0.9375915616759449,hit
+normal,run_11:turn:25008:Right+A,run_11,Right+A,25008,"{'i': 684, 'j': 694, 'frame_i': 24958, 'frame_j': 25021}",A,0,False,0.8371353229249509,miss
+normal,run_11:turn:25077:Left+A,run_11,Left+A,25077,,,,,,uncovered
+normal,run_11:turn:25121:Left+A,run_11,Left+A,25121,"{'i': 700, 'j': 710, 'frame_i': 25058, 'frame_j': 25121}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:25146:Left+A,run_11,Left+A,25146,"{'i': 704, 'j': 714, 'frame_i': 25083, 'frame_j': 25146}",A,0,False,1.054790506885438,miss
+normal,run_11:turn:25177:Left+A,run_11,Left+A,25177,"{'i': 711, 'j': 721, 'frame_i': 25127, 'frame_j': 25190}",Left+A,2,True,0.8371353229249509,hit
+normal,run_11:turn:25221:Right+A,run_11,Right+A,25221,,,,,,uncovered
+normal,run_11:turn:25265:Left+A,run_11,Left+A,25265,"{'i': 725, 'j': 735, 'frame_i': 25215, 'frame_j': 25278}",Left+A,2,True,0.8371353229249509,hit
+normal,run_11:turn:25372:Right+A,run_11,Right+A,25372,,,,,,uncovered
+normal,run_11:turn:25485:Right+A,run_11,Right+A,25485,"{'i': 758, 'j': 768, 'frame_i': 25422, 'frame_j': 25485}",Right+A,1,True,1.054790506885438,hit
+normal,run_11:turn:25554:Right+A,run_11,Right+A,25554,,,,,,uncovered
+normal,run_11:turn:25616:Right+A,run_11,Right+A,25616,,,,,,uncovered
+normal,run_12:turn:20895:Left+A,run_12,Left+A,20895,"{'i': 20, 'j': 30, 'frame_i': 20832, 'frame_j': 20895}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:21027:Right+A,run_12,Right+A,21027,,,,,,uncovered
+normal,run_12:turn:21077:Left+A,run_12,Left+A,21077,"{'i': 49, 'j': 59, 'frame_i': 21014, 'frame_j': 21077}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:21171:Left+A,run_12,Left+A,21171,"{'i': 64, 'j': 74, 'frame_i': 21108, 'frame_j': 21171}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:21221:Left+A,run_12,Left+A,21221,"{'i': 72, 'j': 82, 'frame_i': 21158, 'frame_j': 21221}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:21259:Left+A,run_12,Left+A,21259,"{'i': 78, 'j': 88, 'frame_i': 21196, 'frame_j': 21259}",Right+A,1,False,1.054790506885438,miss
+normal,run_12:turn:21277:Right+A,run_12,Right+A,21277,"{'i': 83, 'j': 93, 'frame_i': 21227, 'frame_j': 21290}",A,0,False,0.8371353229249509,miss
+normal,run_12:turn:21353:Left+A,run_12,Left+A,21353,"{'i': 97, 'j': 107, 'frame_i': 21315, 'frame_j': 21378}",A,0,False,0.6362228454229626,miss
+normal,run_12:turn:21422:Left+A,run_12,Left+A,21422,,,,,,uncovered
+normal,run_12:turn:21466:Right+A,run_12,Right+A,21466,"{'i': 111, 'j': 121, 'frame_i': 21403, 'frame_j': 21466}",Left+A,2,False,1.054790506885438,miss
+normal,run_12:turn:21541:Right+A,run_12,Right+A,21541,"{'i': 123, 'j': 133, 'frame_i': 21478, 'frame_j': 21541}",Left+A,2,False,1.054790506885438,miss
+normal,run_12:turn:21603:Left+A,run_12,Left+A,21603,"{'i': 135, 'j': 145, 'frame_i': 21553, 'frame_j': 21616}",Left+A,2,True,0.8371353229249509,hit
+normal,run_12:turn:21760:Right+A,run_12,Right+A,21760,"{'i': 158, 'j': 168, 'frame_i': 21697, 'frame_j': 21760}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:21791:Right+A,run_12,Right+A,21791,"{'i': 164, 'j': 174, 'frame_i': 21735, 'frame_j': 21798}",A,0,False,0.9375915616759449,miss
+normal,run_12:turn:21841:Left+A,run_12,Left+A,21841,"{'i': 172, 'j': 182, 'frame_i': 21785, 'frame_j': 21848}",A,0,False,0.9375915616759449,miss
+normal,run_12:turn:21911:Left+A,run_12,Left+A,21911,,,,,,uncovered
+normal,run_12:turn:21967:Left+A,run_12,Left+A,21967,"{'i': 191, 'j': 201, 'frame_i': 21904, 'frame_j': 21967}",Right+A,1,False,1.054790506885438,miss
+normal,run_12:turn:21998:Left+A,run_12,Left+A,21998,,,,,,uncovered
+normal,run_12:turn:22036:Left+A,run_12,Left+A,22036,,,,,,uncovered
+normal,run_12:turn:22073:Left+A,run_12,Left+A,22073,"{'i': 209, 'j': 219, 'frame_i': 22017, 'frame_j': 22080}",Left+A,2,True,0.9375915616759449,hit
+normal,run_12:turn:22130:Left+A,run_12,Left+A,22130,"{'i': 217, 'j': 227, 'frame_i': 22067, 'frame_j': 22130}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:22211:Left+A,run_12,Left+A,22211,,,,,,uncovered
+normal,run_12:turn:22236:Right+A,run_12,Right+A,22236,"{'i': 235, 'j': 245, 'frame_i': 22180, 'frame_j': 22243}",Right+A,1,True,0.9375915616759449,hit
+normal,run_12:turn:22274:Left+A,run_12,Left+A,22274,,,,,,uncovered
+normal,run_12:turn:22299:Right+A,run_12,Right+A,22299,"{'i': 247, 'j': 257, 'frame_i': 22255, 'frame_j': 22318}",Right+A,1,True,0.7366790841739568,hit
+normal,run_12:turn:22368:Right+A,run_12,Right+A,22368,"{'i': 258, 'j': 268, 'frame_i': 22324, 'frame_j': 22387}",Right+A,1,True,0.7366790841739568,hit
+normal,run_12:turn:22425:Left+A,run_12,Left+A,22425,"{'i': 264, 'j': 274, 'frame_i': 22362, 'frame_j': 22425}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:22483:Right+A,run_12,Right+A,22483,,,,,,uncovered
+normal,run_12:turn:22527:Right+A,run_12,Right+A,22527,"{'i': 280, 'j': 290, 'frame_i': 22464, 'frame_j': 22527}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:22565:Left+A,run_12,Left+A,22565,"{'i': 286, 'j': 296, 'frame_i': 22502, 'frame_j': 22565}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:22627:Left+A,run_12,Left+A,22627,,,,,,uncovered
+normal,run_12:turn:22678:Left+A,run_12,Left+A,22678,"{'i': 304, 'j': 314, 'frame_i': 22615, 'frame_j': 22678}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:22803:Right+A,run_12,Right+A,22803,,,,,,uncovered
+normal,run_12:turn:22916:Left+A,run_12,Left+A,22916,"{'i': 342, 'j': 352, 'frame_i': 22853, 'frame_j': 22916}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:22953:Left+A,run_12,Left+A,22953,"{'i': 349, 'j': 359, 'frame_i': 22897, 'frame_j': 22960}",Left+A,2,True,0.9375915616759449,hit
+normal,run_12:turn:23072:Right+A,run_12,Right+A,23072,"{'i': 368, 'j': 378, 'frame_i': 23016, 'frame_j': 23079}",A,0,False,0.9375915616759449,miss
+normal,run_12:turn:23116:Left+A,run_12,Left+A,23116,"{'i': 375, 'j': 385, 'frame_i': 23060, 'frame_j': 23123}",Right+A,1,False,0.9375915616759449,miss
+normal,run_12:turn:23185:Left+A,run_12,Left+A,23185,,,,,,uncovered
+normal,run_12:turn:23229:Left+A,run_12,Left+A,23229,,,,,,uncovered
+normal,run_12:turn:23298:Right+A,run_12,Right+A,23298,,,,,,uncovered
+normal,run_12:turn:23336:Left+A,run_12,Left+A,23336,"{'i': 409, 'j': 419, 'frame_i': 23273, 'frame_j': 23336}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:23430:Right+A,run_12,Right+A,23430,,,,,,uncovered
+normal,run_12:turn:23493:Right+A,run_12,Right+A,23493,,,,,,uncovered
+normal,run_12:turn:23536:Left+A,run_12,Left+A,23536,"{'i': 442, 'j': 452, 'frame_i': 23480, 'frame_j': 23543}",A,0,False,0.9375915616759449,miss
+normal,run_12:turn:23618:Left+A,run_12,Left+A,23618,"{'i': 454, 'j': 464, 'frame_i': 23555, 'frame_j': 23618}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:23655:Left+A,run_12,Left+A,23655,"{'i': 461, 'j': 471, 'frame_i': 23599, 'frame_j': 23662}",Right+A,1,False,0.9375915616759449,miss
+normal,run_12:turn:23693:Left+A,run_12,Left+A,23693,"{'i': 466, 'j': 476, 'frame_i': 23630, 'frame_j': 23693}",Right+A,1,False,1.054790506885438,miss
+normal,run_12:turn:23724:Left+A,run_12,Left+A,23724,"{'i': 473, 'j': 483, 'frame_i': 23674, 'frame_j': 23737}",A,0,False,0.8371353229249509,miss
+normal,run_12:turn:23800:Left+A,run_12,Left+A,23800,,,,,,uncovered
+normal,run_12:turn:23837:Right+A,run_12,Right+A,23837,,,,,,uncovered
+normal,run_12:turn:23881:Right+A,run_12,Right+A,23881,"{'i': 496, 'j': 506, 'frame_i': 23818, 'frame_j': 23881}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:23938:Right+A,run_12,Right+A,23938,"{'i': 505, 'j': 515, 'frame_i': 23875, 'frame_j': 23938}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:23994:Right+A,run_12,Right+A,23994,"{'i': 514, 'j': 524, 'frame_i': 23931, 'frame_j': 23994}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:24088:Left+A,run_12,Left+A,24088,,,,,,uncovered
+normal,run_12:turn:24132:Right+A,run_12,Right+A,24132,"{'i': 536, 'j': 546, 'frame_i': 24069, 'frame_j': 24132}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:24176:Left+A,run_12,Left+A,24176,"{'i': 543, 'j': 553, 'frame_i': 24113, 'frame_j': 24176}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:24226:Left+A,run_12,Left+A,24226,"{'i': 551, 'j': 561, 'frame_i': 24163, 'frame_j': 24226}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:24408:Right+A,run_12,Right+A,24408,"{'i': 580, 'j': 590, 'frame_i': 24345, 'frame_j': 24408}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:24439:Right+A,run_12,Right+A,24439,"{'i': 585, 'j': 595, 'frame_i': 24376, 'frame_j': 24439}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:24508:Left+A,run_12,Left+A,24508,"{'i': 597, 'j': 607, 'frame_i': 24451, 'frame_j': 24514}",Left+A,2,True,0.954334268134444,hit
+normal,run_12:turn:24571:Right+A,run_12,Right+A,24571,"{'i': 613, 'j': 623, 'frame_i': 24552, 'frame_j': 24615}",A,0,False,0.3181114227114813,miss
+normal,run_12:turn:24640:Left+A,run_12,Left+A,24640,,,,,,uncovered
+normal,run_12:turn:24677:Left+A,run_12,Left+A,24677,"{'i': 625, 'j': 635, 'frame_i': 24627, 'frame_j': 24690}",A,0,False,0.8371353229249509,miss
+normal,run_12:turn:24765:Right+A,run_12,Right+A,24765,,,,,,uncovered
+normal,run_12:turn:24846:Right+A,run_12,Right+A,24846,,,,,,uncovered
+normal,run_12:turn:24884:Left+A,run_12,Left+A,24884,"{'i': 656, 'j': 666, 'frame_i': 24821, 'frame_j': 24884}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:24978:Right+A,run_12,Right+A,24978,,,,,,uncovered
+normal,run_12:turn:24991:Right+A,run_12,Right+A,24991,,,,,,uncovered
+normal,run_12:turn:25022:Right+A,run_12,Right+A,25022,"{'i': 678, 'j': 688, 'frame_i': 24959, 'frame_j': 25022}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:25154:Left+A,run_12,Left+A,25154,"{'i': 699, 'j': 709, 'frame_i': 25091, 'frame_j': 25154}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:25185:Left+A,run_12,Left+A,25185,"{'i': 704, 'j': 714, 'frame_i': 25122, 'frame_j': 25185}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:25254:Left+A,run_12,Left+A,25254,"{'i': 717, 'j': 727, 'frame_i': 25204, 'frame_j': 25267}",Right+A,1,False,0.8371353229249509,miss
+normal,run_12:turn:25298:Left+A,run_12,Left+A,25298,"{'i': 722, 'j': 732, 'frame_i': 25235, 'frame_j': 25298}",Left+A,2,True,1.054790506885438,hit
+normal,run_12:turn:25411:Right+A,run_12,Right+A,25411,,,,,,uncovered
+normal,run_12:turn:25455:Right+A,run_12,Right+A,25455,"{'i': 747, 'j': 757, 'frame_i': 25392, 'frame_j': 25455}",Right+A,1,True,1.054790506885438,hit
+normal,run_12:turn:25524:Right+A,run_12,Right+A,25524,"{'i': 762, 'j': 772, 'frame_i': 25486, 'frame_j': 25549}",Right+A,1,True,0.6362228454229626,hit
+normal,run_12:turn:25624:Left+A,run_12,Left+A,25624,"{'i': 774, 'j': 784, 'frame_i': 25561, 'frame_j': 25624}",A,0,False,1.054790506885438,miss
+normal,run_12:turn:25649:Right+A,run_12,Right+A,25649,"{'i': 778, 'j': 788, 'frame_i': 25586, 'frame_j': 25649}",Left+A,2,False,1.054790506885438,miss
+normal,run_12:turn:25680:Left+A,run_12,Left+A,25680,,,,,,uncovered
+hard,run_11:turn:20860:Left+A,run_11,Left+A,20860,"{'i': 22, 'j': 32, 'frame_i': 20797, 'frame_j': 20860}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:20922:Left+A,run_11,Left+A,20922,,,,,,uncovered
+hard,run_11:turn:20998:Right+A,run_11,Right+A,20998,,,,,,uncovered
+hard,run_11:turn:21054:Right+A,run_11,Right+A,21054,,,,,,uncovered
+hard,run_11:turn:21136:Left+A,run_11,Left+A,21136,"{'i': 66, 'j': 76, 'frame_i': 21073, 'frame_j': 21136}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:21205:Right+A,run_11,Right+A,21205,,,,,,uncovered
+hard,run_11:turn:21280:Right+A,run_11,Right+A,21280,,,,,,uncovered
+hard,run_11:turn:21301:Left+A,run_11,Left+A,21301,,,,,,uncovered
+hard,run_11:turn:21364:Left+A,run_11,Left+A,21364,,,,,,uncovered
+hard,run_11:turn:21501:Left+A,run_11,Left+A,21501,"{'i': 125, 'j': 135, 'frame_i': 21445, 'frame_j': 21508}",Left+A,2,True,0.9375915616759449,hit
+hard,run_11:turn:21558:Left+A,run_11,Left+A,21558,"{'i': 133, 'j': 143, 'frame_i': 21495, 'frame_j': 21558}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:21595:Left+A,run_11,Left+A,21595,"{'i': 140, 'j': 150, 'frame_i': 21539, 'frame_j': 21602}",Right+A,1,False,0.9375915616759449,miss
+hard,run_11:turn:21633:Right+A,run_11,Right+A,21633,"{'i': 147, 'j': 157, 'frame_i': 21583, 'frame_j': 21646}",Right+A,1,True,0.8371353229249509,hit
+hard,run_11:turn:21689:Left+A,run_11,Left+A,21689,,,,,,uncovered
+hard,run_11:turn:21746:Left+A,run_11,Left+A,21746,"{'i': 163, 'j': 173, 'frame_i': 21683, 'frame_j': 21746}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:21821:Left+A,run_11,Left+A,21821,"{'i': 177, 'j': 187, 'frame_i': 21771, 'frame_j': 21834}",Right+A,1,False,0.8371353229249509,miss
+hard,run_11:turn:21859:Right+A,run_11,Right+A,21859,"{'i': 181, 'j': 191, 'frame_i': 21796, 'frame_j': 21859}",Right+A,1,True,1.054790506885438,hit
+hard,run_11:turn:21890:Left+A,run_11,Left+A,21890,"{'i': 188, 'j': 198, 'frame_i': 21840, 'frame_j': 21903}",Right+A,1,False,0.8371353229249509,miss
+hard,run_11:turn:21978:Left+A,run_11,Left+A,21978,,,,,,uncovered
+hard,run_11:turn:22016:Right+A,run_11,Right+A,22016,"{'i': 208, 'j': 218, 'frame_i': 21965, 'frame_j': 22028}",A,0,False,0.8538780293834498,miss
+hard,run_11:turn:22053:Right+A,run_11,Right+A,22053,"{'i': 214, 'j': 224, 'frame_i': 22003, 'frame_j': 22066}",Right+A,1,True,0.8371353229249509,hit
+hard,run_11:turn:22141:Right+A,run_11,Right+A,22141,"{'i': 226, 'j': 236, 'frame_i': 22078, 'frame_j': 22141}",Right+A,1,True,1.054790506885438,hit
+hard,run_11:turn:22335:Right+A,run_11,Right+A,22335,"{'i': 257, 'j': 267, 'frame_i': 22272, 'frame_j': 22335}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:22360:Left+A,run_11,Left+A,22360,"{'i': 262, 'j': 272, 'frame_i': 22304, 'frame_j': 22367}",A,0,False,0.9375915616759449,miss
+hard,run_11:turn:22411:Right+A,run_11,Right+A,22411,"{'i': 269, 'j': 279, 'frame_i': 22348, 'frame_j': 22411}",Left+A,2,False,1.054790506885438,miss
+hard,run_11:turn:22442:Left+A,run_11,Left+A,22442,"{'i': 275, 'j': 285, 'frame_i': 22385, 'frame_j': 22448}",Left+A,2,True,0.954334268134444,hit
+hard,run_11:turn:22548:Right+A,run_11,Right+A,22548,,,,,,uncovered
+hard,run_11:turn:22611:Left+A,run_11,Left+A,22611,,,,,,uncovered
+hard,run_11:turn:22693:Left+A,run_11,Left+A,22693,"{'i': 314, 'j': 324, 'frame_i': 22630, 'frame_j': 22693}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:22730:Left+A,run_11,Left+A,22730,"{'i': 321, 'j': 331, 'frame_i': 22674, 'frame_j': 22737}",A,0,False,0.9375915616759449,miss
+hard,run_11:turn:22793:Right+A,run_11,Right+A,22793,"{'i': 334, 'j': 344, 'frame_i': 22755, 'frame_j': 22818}",A,0,False,0.6362228454229626,miss
+hard,run_11:turn:22868:Left+A,run_11,Left+A,22868,"{'i': 347, 'j': 357, 'frame_i': 22837, 'frame_j': 22900}",Left+A,2,True,0.5190239002134696,hit
+hard,run_11:turn:22937:Left+A,run_11,Left+A,22937,,,,,,uncovered
+hard,run_11:turn:22981:Left+A,run_11,Left+A,22981,"{'i': 360, 'j': 370, 'frame_i': 22918, 'frame_j': 22981}",Right+A,1,False,1.054790506885438,miss
+hard,run_11:turn:23025:Right+A,run_11,Right+A,23025,"{'i': 367, 'j': 377, 'frame_i': 22962, 'frame_j': 23025}",Left+A,2,False,1.054790506885438,miss
+hard,run_11:turn:23088:Left+A,run_11,Left+A,23088,"{'i': 381, 'j': 391, 'frame_i': 23050, 'frame_j': 23113}",Left+A,2,True,0.6362228454229626,hit
+hard,run_11:turn:23146:Left+A,run_11,Left+A,23146,,,,,,uncovered
+hard,run_11:turn:23209:Right+A,run_11,Right+A,23209,,,,,,uncovered
+hard,run_11:turn:23278:Right+A,run_11,Right+A,23278,,,,,,uncovered
+hard,run_11:turn:23328:Left+A,run_11,Left+A,23328,"{'i': 415, 'j': 425, 'frame_i': 23265, 'frame_j': 23328}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:23409:Left+A,run_11,Left+A,23409,"{'i': 429, 'j': 439, 'frame_i': 23353, 'frame_j': 23416}",Left+A,2,True,0.9375915616759449,hit
+hard,run_11:turn:23478:Right+A,run_11,Right+A,23478,,,,,,uncovered
+hard,run_11:turn:23516:Left+A,run_11,Left+A,23516,"{'i': 445, 'j': 455, 'frame_i': 23453, 'frame_j': 23516}",Right+A,1,False,1.054790506885438,miss
+hard,run_11:turn:23566:Left+A,run_11,Left+A,23566,"{'i': 453, 'j': 463, 'frame_i': 23503, 'frame_j': 23566}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:23685:Right+A,run_11,Right+A,23685,"{'i': 474, 'j': 484, 'frame_i': 23635, 'frame_j': 23698}",Right+A,1,True,0.8371353229249509,hit
+hard,run_11:turn:23754:Left+A,run_11,Left+A,23754,,,,,,uncovered
+hard,run_11:turn:23792:Right+A,run_11,Right+A,23792,"{'i': 489, 'j': 499, 'frame_i': 23729, 'frame_j': 23792}",Right+A,1,True,1.054790506885438,hit
+hard,run_11:turn:23829:Right+A,run_11,Right+A,23829,,,,,,uncovered
+hard,run_11:turn:23855:Right+A,run_11,Right+A,23855,,,,,,uncovered
+hard,run_11:turn:23867:Right+A,run_11,Right+A,23867,"{'i': 503, 'j': 513, 'frame_i': 23817, 'frame_j': 23880}",Right+A,1,True,0.8371353229249509,hit
+hard,run_11:turn:23892:Right+A,run_11,Right+A,23892,"{'i': 507, 'j': 517, 'frame_i': 23842, 'frame_j': 23905}",Right+A,1,True,0.8371353229249509,hit
+hard,run_11:turn:23936:Left+A,run_11,Left+A,23936,"{'i': 514, 'j': 524, 'frame_i': 23886, 'frame_j': 23949}",Right+A,1,False,0.8371353229249509,miss
+hard,run_11:turn:24045:Right+A,run_11,Right+A,24045,"{'i': 529, 'j': 539, 'frame_i': 23982, 'frame_j': 24045}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:24089:Right+A,run_11,Right+A,24089,"{'i': 536, 'j': 546, 'frame_i': 24026, 'frame_j': 24089}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:24114:Left+A,run_11,Left+A,24114,"{'i': 540, 'j': 550, 'frame_i': 24051, 'frame_j': 24114}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:24241:Right+A,run_11,Right+A,24241,,,,,,uncovered
+hard,run_11:turn:24367:Left+A,run_11,Left+A,24367,"{'i': 580, 'j': 590, 'frame_i': 24304, 'frame_j': 24367}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:24398:Left+A,run_11,Left+A,24398,"{'i': 585, 'j': 595, 'frame_i': 24335, 'frame_j': 24398}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:24448:Right+A,run_11,Right+A,24448,"{'i': 593, 'j': 603, 'frame_i': 24385, 'frame_j': 24448}",Right+A,1,True,1.054790506885438,hit
+hard,run_11:turn:24530:Right+A,run_11,Right+A,24530,,,,,,uncovered
+hard,run_11:turn:24548:Left+A,run_11,Left+A,24548,"{'i': 610, 'j': 620, 'frame_i': 24492, 'frame_j': 24555}",A,0,False,0.9375915616759449,miss
+hard,run_11:turn:24624:Right+A,run_11,Right+A,24624,,,,,,uncovered
+hard,run_11:turn:24667:Left+A,run_11,Left+A,24667,"{'i': 629, 'j': 639, 'frame_i': 24611, 'frame_j': 24674}",A,0,False,0.9375915616759449,miss
+hard,run_11:turn:24736:Right+A,run_11,Right+A,24736,,,,,,uncovered
+hard,run_11:turn:24881:Left+A,run_11,Left+A,24881,"{'i': 662, 'j': 672, 'frame_i': 24818, 'frame_j': 24881}",Left+A,2,True,1.054790506885438,hit
+hard,run_11:turn:24914:Left+A,run_11,Left+A,24914,,,,,,uncovered
+hard,run_11:turn:24964:Right+A,run_11,Right+A,24964,"{'i': 676, 'j': 686, 'frame_i': 24908, 'frame_j': 24971}",Right+A,1,True,0.9375915616759449,hit
+hard,run_11:turn:25008:Right+A,run_11,Right+A,25008,"{'i': 684, 'j': 694, 'frame_i': 24958, 'frame_j': 25021}",Left+A,2,False,0.8371353229249509,miss
+hard,run_11:turn:25077:Left+A,run_11,Left+A,25077,,,,,,uncovered
+hard,run_11:turn:25121:Left+A,run_11,Left+A,25121,"{'i': 700, 'j': 710, 'frame_i': 25058, 'frame_j': 25121}",A,0,False,1.054790506885438,miss
+hard,run_11:turn:25146:Left+A,run_11,Left+A,25146,"{'i': 704, 'j': 714, 'frame_i': 25083, 'frame_j': 25146}",Right+A,1,False,1.054790506885438,miss
+hard,run_11:turn:25177:Left+A,run_11,Left+A,25177,"{'i': 711, 'j': 721, 'frame_i': 25127, 'frame_j': 25190}",Left+A,2,True,0.8371353229249509,hit
+hard,run_11:turn:25221:Right+A,run_11,Right+A,25221,,,,,,uncovered
+hard,run_11:turn:25265:Left+A,run_11,Left+A,25265,"{'i': 725, 'j': 735, 'frame_i': 25215, 'frame_j': 25278}",Left+A,2,True,0.8371353229249509,hit
+hard,run_11:turn:25372:Right+A,run_11,Right+A,25372,,,,,,uncovered
+hard,run_11:turn:25485:Right+A,run_11,Right+A,25485,"{'i': 758, 'j': 768, 'frame_i': 25422, 'frame_j': 25485}",Right+A,1,True,1.054790506885438,hit
+hard,run_11:turn:25554:Right+A,run_11,Right+A,25554,,,,,,uncovered
+hard,run_11:turn:25616:Right+A,run_11,Right+A,25616,,,,,,uncovered
+hard,run_12:turn:20895:Left+A,run_12,Left+A,20895,"{'i': 20, 'j': 30, 'frame_i': 20832, 'frame_j': 20895}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:21027:Right+A,run_12,Right+A,21027,,,,,,uncovered
+hard,run_12:turn:21077:Left+A,run_12,Left+A,21077,"{'i': 49, 'j': 59, 'frame_i': 21014, 'frame_j': 21077}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:21171:Left+A,run_12,Left+A,21171,"{'i': 64, 'j': 74, 'frame_i': 21108, 'frame_j': 21171}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:21221:Left+A,run_12,Left+A,21221,"{'i': 72, 'j': 82, 'frame_i': 21158, 'frame_j': 21221}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:21259:Left+A,run_12,Left+A,21259,"{'i': 78, 'j': 88, 'frame_i': 21196, 'frame_j': 21259}",Right+A,1,False,1.054790506885438,miss
+hard,run_12:turn:21277:Right+A,run_12,Right+A,21277,"{'i': 83, 'j': 93, 'frame_i': 21227, 'frame_j': 21290}",Right+A,1,True,0.8371353229249509,hit
+hard,run_12:turn:21353:Left+A,run_12,Left+A,21353,"{'i': 97, 'j': 107, 'frame_i': 21315, 'frame_j': 21378}",Left+A,2,True,0.6362228454229626,hit
+hard,run_12:turn:21422:Left+A,run_12,Left+A,21422,,,,,,uncovered
+hard,run_12:turn:21466:Right+A,run_12,Right+A,21466,"{'i': 111, 'j': 121, 'frame_i': 21403, 'frame_j': 21466}",Left+A,2,False,1.054790506885438,miss
+hard,run_12:turn:21541:Right+A,run_12,Right+A,21541,"{'i': 123, 'j': 133, 'frame_i': 21478, 'frame_j': 21541}",Left+A,2,False,1.054790506885438,miss
+hard,run_12:turn:21603:Left+A,run_12,Left+A,21603,"{'i': 135, 'j': 145, 'frame_i': 21553, 'frame_j': 21616}",Left+A,2,True,0.8371353229249509,hit
+hard,run_12:turn:21760:Right+A,run_12,Right+A,21760,"{'i': 158, 'j': 168, 'frame_i': 21697, 'frame_j': 21760}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:21791:Right+A,run_12,Right+A,21791,"{'i': 164, 'j': 174, 'frame_i': 21735, 'frame_j': 21798}",Right+A,1,True,0.9375915616759449,hit
+hard,run_12:turn:21841:Left+A,run_12,Left+A,21841,"{'i': 172, 'j': 182, 'frame_i': 21785, 'frame_j': 21848}",Right+A,1,False,0.9375915616759449,miss
+hard,run_12:turn:21911:Left+A,run_12,Left+A,21911,,,,,,uncovered
+hard,run_12:turn:21967:Left+A,run_12,Left+A,21967,"{'i': 191, 'j': 201, 'frame_i': 21904, 'frame_j': 21967}",Right+A,1,False,1.054790506885438,miss
+hard,run_12:turn:21998:Left+A,run_12,Left+A,21998,,,,,,uncovered
+hard,run_12:turn:22036:Left+A,run_12,Left+A,22036,,,,,,uncovered
+hard,run_12:turn:22073:Left+A,run_12,Left+A,22073,"{'i': 209, 'j': 219, 'frame_i': 22017, 'frame_j': 22080}",Left+A,2,True,0.9375915616759449,hit
+hard,run_12:turn:22130:Left+A,run_12,Left+A,22130,"{'i': 217, 'j': 227, 'frame_i': 22067, 'frame_j': 22130}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:22211:Left+A,run_12,Left+A,22211,,,,,,uncovered
+hard,run_12:turn:22236:Right+A,run_12,Right+A,22236,"{'i': 235, 'j': 245, 'frame_i': 22180, 'frame_j': 22243}",Right+A,1,True,0.9375915616759449,hit
+hard,run_12:turn:22274:Left+A,run_12,Left+A,22274,,,,,,uncovered
+hard,run_12:turn:22299:Right+A,run_12,Right+A,22299,"{'i': 247, 'j': 257, 'frame_i': 22255, 'frame_j': 22318}",Right+A,1,True,0.7366790841739568,hit
+hard,run_12:turn:22368:Right+A,run_12,Right+A,22368,"{'i': 258, 'j': 268, 'frame_i': 22324, 'frame_j': 22387}",Right+A,1,True,0.7366790841739568,hit
+hard,run_12:turn:22425:Left+A,run_12,Left+A,22425,"{'i': 264, 'j': 274, 'frame_i': 22362, 'frame_j': 22425}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:22483:Right+A,run_12,Right+A,22483,,,,,,uncovered
+hard,run_12:turn:22527:Right+A,run_12,Right+A,22527,"{'i': 280, 'j': 290, 'frame_i': 22464, 'frame_j': 22527}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:22565:Left+A,run_12,Left+A,22565,"{'i': 286, 'j': 296, 'frame_i': 22502, 'frame_j': 22565}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:22627:Left+A,run_12,Left+A,22627,,,,,,uncovered
+hard,run_12:turn:22678:Left+A,run_12,Left+A,22678,"{'i': 304, 'j': 314, 'frame_i': 22615, 'frame_j': 22678}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:22803:Right+A,run_12,Right+A,22803,,,,,,uncovered
+hard,run_12:turn:22916:Left+A,run_12,Left+A,22916,"{'i': 342, 'j': 352, 'frame_i': 22853, 'frame_j': 22916}",Right+A,1,False,1.054790506885438,miss
+hard,run_12:turn:22953:Left+A,run_12,Left+A,22953,"{'i': 349, 'j': 359, 'frame_i': 22897, 'frame_j': 22960}",Left+A,2,True,0.9375915616759449,hit
+hard,run_12:turn:23072:Right+A,run_12,Right+A,23072,"{'i': 368, 'j': 378, 'frame_i': 23016, 'frame_j': 23079}",Right+A,1,True,0.9375915616759449,hit
+hard,run_12:turn:23116:Left+A,run_12,Left+A,23116,"{'i': 375, 'j': 385, 'frame_i': 23060, 'frame_j': 23123}",Left+A,2,True,0.9375915616759449,hit
+hard,run_12:turn:23185:Left+A,run_12,Left+A,23185,,,,,,uncovered
+hard,run_12:turn:23229:Left+A,run_12,Left+A,23229,,,,,,uncovered
+hard,run_12:turn:23298:Right+A,run_12,Right+A,23298,,,,,,uncovered
+hard,run_12:turn:23336:Left+A,run_12,Left+A,23336,"{'i': 409, 'j': 419, 'frame_i': 23273, 'frame_j': 23336}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:23430:Right+A,run_12,Right+A,23430,,,,,,uncovered
+hard,run_12:turn:23493:Right+A,run_12,Right+A,23493,,,,,,uncovered
+hard,run_12:turn:23536:Left+A,run_12,Left+A,23536,"{'i': 442, 'j': 452, 'frame_i': 23480, 'frame_j': 23543}",Left+A,2,True,0.9375915616759449,hit
+hard,run_12:turn:23618:Left+A,run_12,Left+A,23618,"{'i': 454, 'j': 464, 'frame_i': 23555, 'frame_j': 23618}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:23655:Left+A,run_12,Left+A,23655,"{'i': 461, 'j': 471, 'frame_i': 23599, 'frame_j': 23662}",Right+A,1,False,0.9375915616759449,miss
+hard,run_12:turn:23693:Left+A,run_12,Left+A,23693,"{'i': 466, 'j': 476, 'frame_i': 23630, 'frame_j': 23693}",Right+A,1,False,1.054790506885438,miss
+hard,run_12:turn:23724:Left+A,run_12,Left+A,23724,"{'i': 473, 'j': 483, 'frame_i': 23674, 'frame_j': 23737}",Right+A,1,False,0.8371353229249509,miss
+hard,run_12:turn:23800:Left+A,run_12,Left+A,23800,,,,,,uncovered
+hard,run_12:turn:23837:Right+A,run_12,Right+A,23837,,,,,,uncovered
+hard,run_12:turn:23881:Right+A,run_12,Right+A,23881,"{'i': 496, 'j': 506, 'frame_i': 23818, 'frame_j': 23881}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:23938:Right+A,run_12,Right+A,23938,"{'i': 505, 'j': 515, 'frame_i': 23875, 'frame_j': 23938}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:23994:Right+A,run_12,Right+A,23994,"{'i': 514, 'j': 524, 'frame_i': 23931, 'frame_j': 23994}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:24088:Left+A,run_12,Left+A,24088,,,,,,uncovered
+hard,run_12:turn:24132:Right+A,run_12,Right+A,24132,"{'i': 536, 'j': 546, 'frame_i': 24069, 'frame_j': 24132}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:24176:Left+A,run_12,Left+A,24176,"{'i': 543, 'j': 553, 'frame_i': 24113, 'frame_j': 24176}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:24226:Left+A,run_12,Left+A,24226,"{'i': 551, 'j': 561, 'frame_i': 24163, 'frame_j': 24226}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:24408:Right+A,run_12,Right+A,24408,"{'i': 580, 'j': 590, 'frame_i': 24345, 'frame_j': 24408}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:24439:Right+A,run_12,Right+A,24439,"{'i': 585, 'j': 595, 'frame_i': 24376, 'frame_j': 24439}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:24508:Left+A,run_12,Left+A,24508,"{'i': 597, 'j': 607, 'frame_i': 24451, 'frame_j': 24514}",Left+A,2,True,0.954334268134444,hit
+hard,run_12:turn:24571:Right+A,run_12,Right+A,24571,"{'i': 613, 'j': 623, 'frame_i': 24552, 'frame_j': 24615}",A,0,False,0.3181114227114813,miss
+hard,run_12:turn:24640:Left+A,run_12,Left+A,24640,,,,,,uncovered
+hard,run_12:turn:24677:Left+A,run_12,Left+A,24677,"{'i': 625, 'j': 635, 'frame_i': 24627, 'frame_j': 24690}",A,0,False,0.8371353229249509,miss
+hard,run_12:turn:24765:Right+A,run_12,Right+A,24765,,,,,,uncovered
+hard,run_12:turn:24846:Right+A,run_12,Right+A,24846,,,,,,uncovered
+hard,run_12:turn:24884:Left+A,run_12,Left+A,24884,"{'i': 656, 'j': 666, 'frame_i': 24821, 'frame_j': 24884}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:24978:Right+A,run_12,Right+A,24978,,,,,,uncovered
+hard,run_12:turn:24991:Right+A,run_12,Right+A,24991,,,,,,uncovered
+hard,run_12:turn:25022:Right+A,run_12,Right+A,25022,"{'i': 678, 'j': 688, 'frame_i': 24959, 'frame_j': 25022}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:25154:Left+A,run_12,Left+A,25154,"{'i': 699, 'j': 709, 'frame_i': 25091, 'frame_j': 25154}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:25185:Left+A,run_12,Left+A,25185,"{'i': 704, 'j': 714, 'frame_i': 25122, 'frame_j': 25185}",Right+A,1,False,1.054790506885438,miss
+hard,run_12:turn:25254:Left+A,run_12,Left+A,25254,"{'i': 717, 'j': 727, 'frame_i': 25204, 'frame_j': 25267}",Right+A,1,False,0.8371353229249509,miss
+hard,run_12:turn:25298:Left+A,run_12,Left+A,25298,"{'i': 722, 'j': 732, 'frame_i': 25235, 'frame_j': 25298}",Left+A,2,True,1.054790506885438,hit
+hard,run_12:turn:25411:Right+A,run_12,Right+A,25411,,,,,,uncovered
+hard,run_12:turn:25455:Right+A,run_12,Right+A,25455,"{'i': 747, 'j': 757, 'frame_i': 25392, 'frame_j': 25455}",Right+A,1,True,1.054790506885438,hit
+hard,run_12:turn:25524:Right+A,run_12,Right+A,25524,"{'i': 762, 'j': 772, 'frame_i': 25486, 'frame_j': 25549}",Right+A,1,True,0.6362228454229626,hit
+hard,run_12:turn:25624:Left+A,run_12,Left+A,25624,"{'i': 774, 'j': 784, 'frame_i': 25561, 'frame_j': 25624}",A,0,False,1.054790506885438,miss
+hard,run_12:turn:25649:Right+A,run_12,Right+A,25649,"{'i': 778, 'j': 788, 'frame_i': 25586, 'frame_j': 25649}",Left+A,2,False,1.054790506885438,miss
+hard,run_12:turn:25680:Left+A,run_12,Left+A,25680,,,,,,uncovered

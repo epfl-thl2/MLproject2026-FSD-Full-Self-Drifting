@@ -10,7 +10,7 @@ import numpy as np
 import torch
 
 SUPERVISED_DIR = Path(__file__).resolve().parent
-AUDIO_REPO = Path(r"E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test")
+AUDIO_REPO = SUPERVISED_DIR.parent
 for path in (SUPERVISED_DIR, AUDIO_REPO):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))

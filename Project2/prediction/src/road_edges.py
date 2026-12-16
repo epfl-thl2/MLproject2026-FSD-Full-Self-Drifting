@@ -20,7 +20,8 @@ from __future__ import annotations
 import numpy as np
 
 from .boundary_supervision import gameplay_mask
-from .image_quality import CURB_SCANLINES
+# Same three validation rows as prediction/src/image_quality.py in bab1c9d.
+CURB_SCANLINES = (88, 104, 120)
 
 KART_BOX = (105, 150, 102, 139)  # y0, y1, x0, x1 of the player's kart sprite (fixed screen position)
 KART_X = 120.0                   # kart centre column

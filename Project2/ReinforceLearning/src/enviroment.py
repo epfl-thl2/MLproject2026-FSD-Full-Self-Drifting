@@ -3,6 +3,8 @@
 import json
 import time
 
+import numpy as np
+
 import automatic
 import config
 from observation import ObservationReader, max_frames, write_lua_bridge

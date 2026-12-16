@@ -135,5 +135,26 @@
       "state_file": null
     }
   ],
-  "exp1_tt": []
+  "exp1_tt": [
+    {
+      "run": "pure_bc\\r1",
+      "finished": false,
+      "reason": null,
+      "wall_s": 69.23,
+      "crossline_s": null,
+      "decisions": 629,
+      "max_lap": 0,
+      "last_cp": 16,
+      "last_place_zero_based": 0,
+      "terrain4": 377,
+      "terrain4_pct": 59.9,
+      "steer_overrides": 85,
+      "sources": {
+        "v8": 629
+      },
+      "transitions": {},
+      "pd_use_terrain": true,
+      "state_file": null
+    }
+  ]
 }

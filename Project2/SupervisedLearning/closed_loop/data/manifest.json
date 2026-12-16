@@ -1,0 +1,377 @@
+{
+  "created_at": "2026-12-12T13:42:11.677839",
+  "k": 63,
+  "tolerance": 7,
+  "fps": 59.7275,
+  "horizon_seconds": 1.054790506885438,
+  "source": "V8 drive_* logs; label = V8 predicted_mask near frame_i + k",
+  "pair_file": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\closed_loop\\data\\closed_loop_pairs_k63.npz",
+  "pair_sha256": "93e81282ec4a4ab0a732cdfc276b68f3926bab075b757e7d05913160b11112dc",
+  "pairs": 915,
+  "splits": {
+    "train": 784,
+    "val": 59,
+    "test": 72
+  },
+  "label_counts": {
+    "A": 349,
+    "Right+A": 205,
+    "Left+A": 361
+  },
+  "drives": [
+    {
+      "drive": "drive_20261129_205000",
+      "bmp_files": 0,
+      "kept": 0,
+      "first_frame": 20910,
+      "last_frame": 20910,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205018",
+      "bmp_files": 0,
+      "kept": 0,
+      "first_frame": 20694,
+      "last_frame": 20694,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205318",
+      "bmp_files": 17,
+      "kept": 16,
+      "first_frame": 20772,
+      "last_frame": 22473,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205355",
+      "bmp_files": 11,
+      "kept": 11,
+      "first_frame": 20767,
+      "last_frame": 21891,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205422",
+      "bmp_files": 8,
+      "kept": 8,
+      "first_frame": 20729,
+      "last_frame": 21584,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205529",
+      "bmp_files": 11,
+      "kept": 10,
+      "first_frame": 20730,
+      "last_frame": 21867,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_205601",
+      "bmp_files": 19,
+      "kept": 17,
+      "first_frame": 20678,
+      "last_frame": 22536,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_210446",
+      "bmp_files": 27,
+      "kept": 18,
+      "first_frame": 20599,
+      "last_frame": 23215,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_211038",
+      "bmp_files": 26,
+      "kept": 12,
+      "first_frame": 20599,
+      "last_frame": 23125,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_211604",
+      "bmp_files": 69,
+      "kept": 68,
+      "first_frame": 20599,
+      "last_frame": 27250,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_211833",
+      "bmp_files": 79,
+      "kept": 78,
+      "first_frame": 20599,
+      "last_frame": 28195,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_213110",
+      "bmp_files": 58,
+      "kept": 57,
+      "first_frame": 20598,
+      "last_frame": 26199,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_213335",
+      "bmp_files": 37,
+      "kept": 36,
+      "first_frame": 20599,
+      "last_frame": 25211,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_213503",
+      "bmp_files": 0,
+      "kept": 0,
+      "first_frame": 20599,
+      "last_frame": 20690,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_213532",
+      "bmp_files": 46,
+      "kept": 46,
+      "first_frame": 20601,
+      "last_frame": 25246,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_213730",
+      "bmp_files": 53,
+      "kept": 53,
+      "first_frame": 20598,
+      "last_frame": 26543,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_214000",
+      "bmp_files": 41,
+      "kept": 41,
+      "first_frame": 20599,
+      "last_frame": 24596,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_214442",
+      "bmp_files": 34,
+      "kept": 33,
+      "first_frame": 20600,
+      "last_frame": 23925,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_214749",
+      "bmp_files": 103,
+      "kept": 103,
+      "first_frame": 20600,
+      "last_frame": 30584,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_215231",
+      "bmp_files": 10,
+      "kept": 9,
+      "first_frame": 20600,
+      "last_frame": 21561,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_215301",
+      "bmp_files": 73,
+      "kept": 72,
+      "first_frame": 20598,
+      "last_frame": 27655,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_215730",
+      "bmp_files": 61,
+      "kept": 61,
+      "first_frame": 20598,
+      "last_frame": 26512,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261129_215925",
+      "bmp_files": 59,
+      "kept": 59,
+      "first_frame": 20598,
+      "last_frame": 26318,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261203_115321",
+      "bmp_files": 35,
+      "kept": 35,
+      "first_frame": 20607,
+      "last_frame": 24055,
+      "checkpoint": null
+    },
+    {
+      "drive": "drive_20261204_122356",
+      "bmp_files": 73,
+      "kept": 72,
+      "first_frame": 20620,
+      "last_frame": 28680,
+      "checkpoint": null
+    }
+  ],
+  "excluded": {
+    "drive_20261129_205000": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 0
+    },
+    "drive_20261129_205018": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 0
+    },
+    "drive_20261129_205318": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 1,
+      "kept": 16
+    },
+    "drive_20261129_205355": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 11
+    },
+    "drive_20261129_205422": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 8
+    },
+    "drive_20261129_205529": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 1,
+      "kept": 10
+    },
+    "drive_20261129_205601": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 1,
+      "kept": 17
+    },
+    "drive_20261129_210446": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 8,
+      "kept": 18
+    },
+    "drive_20261129_211038": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 13,
+      "kept": 12
+    },
+    "drive_20261129_211604": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 68
+    },
+    "drive_20261129_211833": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 78
+    },
+    "drive_20261129_213110": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 57
+    },
+    "drive_20261129_213335": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 36
+    },
+    "drive_20261129_213503": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 0
+    },
+    "drive_20261129_213532": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 46
+    },
+    "drive_20261129_213730": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 53
+    },
+    "drive_20261129_214000": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 41
+    },
+    "drive_20261129_214442": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 33
+    },
+    "drive_20261129_214749": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 103
+    },
+    "drive_20261129_215231": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 9
+    },
+    "drive_20261129_215301": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 72
+    },
+    "drive_20261129_215730": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 61
+    },
+    "drive_20261129_215925": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 59
+    },
+    "drive_20261203_115321": {
+      "no_frame": 0,
+      "target_out_of_range": 0,
+      "label_not_three": 0,
+      "kept": 35
+    },
+    "drive_20261204_122356": {
+      "no_frame": 0,
+      "target_out_of_range": 1,
+      "label_not_three": 0,
+      "kept": 72
+    }
+  },
+  "test_drive": "drive_20261204_122356",
+  "val_drive": "drive_20261129_215925"
+}

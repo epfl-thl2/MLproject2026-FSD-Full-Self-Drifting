@@ -1,11 +1,12 @@
 """Automated offline verification and high-ROI experiments for the Project 2 report.
 
 This script does NOT modify any existing checkpoints, logs, or datasets in
-SupervisedLearning/. All outputs are written to Report/Write/experiments/.
+SupervisedLearning/. New results go to artifacts/experiments/.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -20,7 +21,6 @@ from sklearn.metrics import (
     average_precision_score,
     confusion_matrix,
     f1_score,
-    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
@@ -30,8 +30,9 @@ from torch.utils.data import DataLoader, TensorDataset
 
 ROOT = Path(__file__).resolve().parents[3]
 SUP_DIR = ROOT / "SupervisedLearning"
-AUDIO_LOG_DIR = ROOT / "external" / "audio-output-test" / "logs" / "in_game_audio"
-OUT_DIR = Path(__file__).resolve().parents[1] / "experiments"
+EVIDENCE = ROOT / "Report" / "evidence"
+AUDIO_LOG_DIR = EVIDENCE / "audio"
+OUT_DIR = ROOT / "artifacts" / "experiments"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(SUP_DIR))
@@ -290,7 +291,7 @@ def part1_eda_and_verification(device: torch.device) -> dict:
         "v8_road_pd_fusion_2575", "v8_state_recover_2575",
         "v8_state_recover_2575_t90", "v8_state_recover_2575_cap",
     ]:
-        rows = read_jsonl(SUP_DIR / "log" / name / "decisions.jsonl")
+        rows = read_jsonl(EVIDENCE / "driving" / name / "decisions.jsonl")
         d = [r for r in rows if r.get("type") == "decision"]
         a = next(r for r in d if r["lap"] == 0)
         b = next(r for r in d if r["lap"] == 3)
@@ -349,6 +350,114 @@ def part1_eda_and_verification(device: torch.device) -> dict:
     }
 
 
+def whole_run_folds():
+    """Test on each consecutive pair, validate on the next, train on the rest."""
+    for f in range(6):
+        te_idx = [2 * f, 2 * f + 1]
+        va_idx = [(2 * f + 2) % 12, (2 * f + 3) % 12]
+        tr_idx = [i for i in range(12) if i not in te_idx and i not in va_idx]
+        yield f, tr_idx, va_idx, te_idx
+
+
+def train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted: bool, seed: int, *, device, lr=1e-3, epochs: int = 20):
+    """Identical fold trainer for both learning rates. Select only by validation recall."""
+    mask_to_idx = {m: i for i, m in enumerate(CLASS_MASKS)}
+    set_seed(seed)
+    in_tr = np.isin(m_tr, CLASS_MASKS)
+    y_tr = np.array([mask_to_idx[int(v)] for v in m_tr[in_tr]], dtype=np.int64)
+    X_tr_t = torch.from_numpy(x_tr[in_tr])  # uint8 to keep RAM light
+
+    in_va = np.isin(m_va, CLASS_MASKS)
+    y_va = np.array([mask_to_idx[int(v)] for v in m_va[in_va]], dtype=np.int64)
+    X_va_t = torch.from_numpy(x_va[in_va])
+
+    counts = np.bincount(y_tr, minlength=3).astype(np.float64)
+    inv = 1.0 / counts
+    weights_np = inv / np.mean(inv)
+    weight_t = torch.tensor(weights_np, dtype=torch.float32, device=device) if weighted else None
+
+    net = bc_model.BehaviorCloningCNN(n_classes=3, dropout=0.05).to(device)
+    opt = torch.optim.Adam(net.parameters(), lr=lr, weight_decay=1e-4)
+    crit_train = nn.CrossEntropyLoss(weight=weight_t)
+    crit_eval = nn.CrossEntropyLoss()
+
+    loader = DataLoader(TensorDataset(X_tr_t, torch.from_numpy(y_tr)), batch_size=64, shuffle=True)
+
+    best_score = -1.0
+    best_state = None
+    best_epoch = 0
+    history = []
+
+    for ep in range(1, epochs + 1):
+        net.train()
+        tr_loss_sum, tr_n = 0.0, 0
+        for bx, by in loader:
+            bx = bx.to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
+            by = by.to(device)
+            opt.zero_grad(set_to_none=True)
+            logits = net(bx)
+            loss = crit_train(logits, by)
+            loss.backward()
+            opt.step()
+            tr_loss_sum += float(loss.item()) * len(by)
+            tr_n += len(by)
+
+        # Eval on val
+        net.eval()
+        va_logits = []
+        with torch.inference_mode():
+            for i in range(0, len(X_va_t), 128):
+                bx = X_va_t[i:i + 128].to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
+                va_logits.append(net(bx))
+            va_logits_t = torch.cat(va_logits, dim=0)
+            va_loss = float(crit_eval(va_logits_t, torch.from_numpy(y_va).to(device)).item())
+            va_pred_masks = np.array(CLASS_MASKS)[va_logits_t.argmax(1).cpu().numpy()]
+        va_m = compute_bc_metrics(m_va[in_va], va_pred_masks)
+        history.append({
+            "epoch": ep,
+            "train_loss": tr_loss_sum / tr_n,
+            "val_loss": va_loss,
+            "val_exact": va_m["exact_match"],
+            "val_macro_recall": va_m["macro_recall"],
+        })
+        if va_m["macro_recall"] > best_score:
+            best_score = va_m["macro_recall"]
+            best_epoch = ep
+            best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
+
+    net.load_state_dict(best_state)
+    net.eval()
+    te_logits = []
+    X_te_t = torch.from_numpy(x_te)
+    with torch.inference_mode():
+        for i in range(0, len(X_te_t), 128):
+            bx = X_te_t[i:i + 128].to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
+            te_logits.append(net(bx))
+        te_pred_masks = np.array(CLASS_MASKS)[torch.cat(te_logits, dim=0).argmax(1).cpu().numpy()]
+
+    return {
+        "best_epoch": best_epoch,
+        "val_best_macro_recall": best_score,
+        "test": compute_bc_metrics(m_te, te_pred_masks),
+        "history": history,
+    }
+
+def summarize_folds(folds_out, key: str, nested_test: bool = True) -> dict:
+    ex = [f[key]["test"]["exact_match"] if nested_test else f[key]["exact_match"] for f in folds_out]
+    mr = [f[key]["test"]["macro_recall"] if nested_test else f[key]["macro_recall"] for f in folds_out]
+    mf = [f[key]["test"]["macro_f1"] if nested_test else f[key]["macro_f1"] for f in folds_out]
+    ra = [f[key]["test"]["per_class_recall"]["1"] if nested_test else f[key]["per_class_recall"]["1"] for f in folds_out]
+    rr = [f[key]["test"]["per_class_recall"]["17"] if nested_test else f[key]["per_class_recall"]["17"] for f in folds_out]
+    rl = [f[key]["test"]["per_class_recall"]["33"] if nested_test else f[key]["per_class_recall"]["33"] for f in folds_out]
+    return {
+        "exact_mean": float(np.mean(ex)), "exact_std": float(np.std(ex, ddof=1)),
+        "macro_recall_mean": float(np.mean(mr)), "macro_recall_std": float(np.std(mr, ddof=1)),
+        "macro_f1_mean": float(np.mean(mf)), "macro_f1_std": float(np.std(mf, ddof=1)),
+        "recall_A_mean": float(np.mean(ra)), "recall_A_std": float(np.std(ra, ddof=1)),
+        "recall_R_mean": float(np.mean(rr)), "recall_R_std": float(np.std(rr, ddof=1)),
+        "recall_L_mean": float(np.mean(rl)), "recall_L_std": float(np.std(rl, ddof=1)),
+    }
+
 def part2_six_fold_bc_cv(device: torch.device) -> dict:
     print("[Part 2] Running 6-fold whole-run CV for Visual Imitation baselines & class-weight ablation...")
     t_start = time.perf_counter()
@@ -367,7 +476,6 @@ def part2_six_fold_bc_cv(device: torch.device) -> dict:
         f_small = r["frames"].reshape(-1, 20, 8, 30, 8).mean(axis=(2, 4)).reshape(-1, 600).astype(np.float32) / 255.0
         r["flat_600"] = f_small
 
-    mask_to_idx = {m: i for i, m in enumerate(CLASS_MASKS)}
 
     def concat_runs(idxs: list[int]):
         x = np.concatenate([runs[i]["frames"] for i in idxs], axis=0)
@@ -375,92 +483,8 @@ def part2_six_fold_bc_cv(device: torch.device) -> dict:
         m = np.concatenate([runs[i]["masks"] for i in idxs], axis=0)
         return x, x_flat, m
 
-    def train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted: bool, seed: int, epochs: int = 20):
-        set_seed(seed)
-        in_tr = np.isin(m_tr, CLASS_MASKS)
-        y_tr = np.array([mask_to_idx[int(v)] for v in m_tr[in_tr]], dtype=np.int64)
-        X_tr_t = torch.from_numpy(x_tr[in_tr])  # uint8 to keep RAM light
-
-        in_va = np.isin(m_va, CLASS_MASKS)
-        y_va = np.array([mask_to_idx[int(v)] for v in m_va[in_va]], dtype=np.int64)
-        X_va_t = torch.from_numpy(x_va[in_va])
-
-        counts = np.bincount(y_tr, minlength=3).astype(np.float64)
-        inv = 1.0 / counts
-        weights_np = inv / np.mean(inv)
-        weight_t = torch.tensor(weights_np, dtype=torch.float32, device=device) if weighted else None
-
-        net = bc_model.BehaviorCloningCNN(n_classes=3, dropout=0.05).to(device)
-        opt = torch.optim.Adam(net.parameters(), lr=1e-3, weight_decay=1e-4)
-        crit_train = nn.CrossEntropyLoss(weight=weight_t)
-        crit_eval = nn.CrossEntropyLoss()
-
-        loader = DataLoader(TensorDataset(X_tr_t, torch.from_numpy(y_tr)), batch_size=64, shuffle=True)
-
-        best_score = -1.0
-        best_state = None
-        best_epoch = 0
-        history = []
-
-        for ep in range(1, epochs + 1):
-            net.train()
-            tr_loss_sum, tr_n = 0.0, 0
-            for bx, by in loader:
-                bx = bx.to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
-                by = by.to(device)
-                opt.zero_grad(set_to_none=True)
-                logits = net(bx)
-                loss = crit_train(logits, by)
-                loss.backward()
-                opt.step()
-                tr_loss_sum += float(loss.item()) * len(by)
-                tr_n += len(by)
-
-            # Eval on val
-            net.eval()
-            va_logits = []
-            with torch.inference_mode():
-                for i in range(0, len(X_va_t), 128):
-                    bx = X_va_t[i:i + 128].to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
-                    va_logits.append(net(bx))
-                va_logits_t = torch.cat(va_logits, dim=0)
-                va_loss = float(crit_eval(va_logits_t, torch.from_numpy(y_va).to(device)).item())
-                va_pred_masks = np.array(CLASS_MASKS)[va_logits_t.argmax(1).cpu().numpy()]
-            va_m = compute_bc_metrics(m_va[in_va], va_pred_masks)
-            history.append({
-                "epoch": ep,
-                "train_loss": tr_loss_sum / tr_n,
-                "val_loss": va_loss,
-                "val_exact": va_m["exact_match"],
-                "val_macro_recall": va_m["macro_recall"],
-            })
-            if va_m["macro_recall"] > best_score:
-                best_score = va_m["macro_recall"]
-                best_epoch = ep
-                best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
-
-        net.load_state_dict(best_state)
-        net.eval()
-        te_logits = []
-        X_te_t = torch.from_numpy(x_te)
-        with torch.inference_mode():
-            for i in range(0, len(X_te_t), 128):
-                bx = X_te_t[i:i + 128].to(device=device, dtype=torch.float32).div_(255.0).unsqueeze(1)
-                te_logits.append(net(bx))
-            te_pred_masks = np.array(CLASS_MASKS)[torch.cat(te_logits, dim=0).argmax(1).cpu().numpy()]
-
-        return {
-            "best_epoch": best_epoch,
-            "val_best_macro_recall": best_score,
-            "test": compute_bc_metrics(m_te, te_pred_masks),
-            "history": history,
-        }
-
     folds_out = []
-    for f in range(6):
-        te_idx = [2 * f, 2 * f + 1]
-        va_idx = [(2 * f + 2) % 12, (2 * f + 3) % 12]
-        tr_idx = [i for i in range(12) if i not in te_idx and i not in va_idx]
+    for f, tr_idx, va_idx, te_idx in whole_run_folds():
         x_tr, xf_tr, m_tr = concat_runs(tr_idx)
         x_va, xf_va, m_va = concat_runs(va_idx)
         x_te, xf_te, m_te = concat_runs(te_idx)
@@ -493,9 +517,9 @@ def part2_six_fold_bc_cv(device: torch.device) -> dict:
         }
 
         # 3. Unweighted CNN BC
-        cnn_unw = train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted=False, seed=2026 + f, epochs=20)
+        cnn_unw = train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted=False, seed=2026 + f, device=device, epochs=20)
         # 4. Class-weighted CNN BC
-        cnn_w = train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted=True, seed=2026 + f, epochs=20)
+        cnn_w = train_cnn_fold(x_tr, m_tr, x_va, m_va, x_te, m_te, weighted=True, seed=2026 + f, device=device, epochs=20)
 
         print(
             f"  Fold {f} (test {[runs[i]['id'] for i in te_idx]}): "
@@ -514,29 +538,13 @@ def part2_six_fold_bc_cv(device: torch.device) -> dict:
             "cnn_weighted": cnn_w,
         })
 
-    def summarize(key: str, nested_test: bool = True) -> dict:
-        ex = [f[key]["test"]["exact_match"] if nested_test else f[key]["exact_match"] for f in folds_out]
-        mr = [f[key]["test"]["macro_recall"] if nested_test else f[key]["macro_recall"] for f in folds_out]
-        mf = [f[key]["test"]["macro_f1"] if nested_test else f[key]["macro_f1"] for f in folds_out]
-        ra = [f[key]["test"]["per_class_recall"]["1"] if nested_test else f[key]["per_class_recall"]["1"] for f in folds_out]
-        rr = [f[key]["test"]["per_class_recall"]["17"] if nested_test else f[key]["per_class_recall"]["17"] for f in folds_out]
-        rl = [f[key]["test"]["per_class_recall"]["33"] if nested_test else f[key]["per_class_recall"]["33"] for f in folds_out]
-        return {
-            "exact_mean": float(np.mean(ex)), "exact_std": float(np.std(ex, ddof=1)),
-            "macro_recall_mean": float(np.mean(mr)), "macro_recall_std": float(np.std(mr, ddof=1)),
-            "macro_f1_mean": float(np.mean(mf)), "macro_f1_std": float(np.std(mf, ddof=1)),
-            "recall_A_mean": float(np.mean(ra)), "recall_A_std": float(np.std(ra, ddof=1)),
-            "recall_R_mean": float(np.mean(rr)), "recall_R_std": float(np.std(rr, ddof=1)),
-            "recall_L_mean": float(np.mean(rl)), "recall_L_std": float(np.std(rl, ddof=1)),
-        }
-
     return {
         "runtime_seconds": round(time.perf_counter() - t_start, 2),
         "summary": {
-            "always_a": summarize("always_a", nested_test=False),
-            "logreg_weighted": summarize("logreg_weighted"),
-            "cnn_unweighted": summarize("cnn_unweighted"),
-            "cnn_weighted": summarize("cnn_weighted"),
+            "always_a": summarize_folds(folds_out, "always_a", nested_test=False),
+            "logreg_weighted": summarize_folds(folds_out, "logreg_weighted"),
+            "cnn_unweighted": summarize_folds(folds_out, "cnn_unweighted"),
+            "cnn_weighted": summarize_folds(folds_out, "cnn_weighted"),
         },
         "folds": folds_out,
     }
@@ -696,8 +704,33 @@ def part3_state_head_ablations(device: torch.device) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-only", action="store_true",
+                        help="Recompute Part 1 and compare to the frozen record without fitting any models.")
+    args = parser.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Running on device:", device)
+    if args.verify_only:
+        data = part1_eda_and_verification(device)
+        (OUT_DIR / "verification.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+        frozen = Path(__file__).resolve().parents[1] / "experiments" / "offline_results.json"
+        reference = json.loads(frozen.read_text(encoding="utf-8"))["part1"]
+        # Inference is compared per backend. Never silently pass a differing metric.
+        for key in ("eda", "closed_loop", "audio_verify"):
+            print(key, "match" if data[key] == reference[key] else "DIFF: see verification.json")
+        for backend, expected in reference["v8_verify"].items():
+            actual = data["v8_verify"].get(backend)
+            status = "unavailable" if actual is None else ("match" if actual == expected else "DIFF")
+            print("v8_verify", backend, status)
+        print("state_verify", device, "against saved CUDA run")
+        for split, expected in reference["state_verify"].items():
+            actual = data["state_verify"][split]
+            if actual == expected:
+                print(split, "match")
+            for metric, value in expected.items():
+                if actual.get(metric) != value:
+                    print(split, metric, "observed", actual.get(metric), "reference", value)
+        return
     out = {
         "device": str(device),
         "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,

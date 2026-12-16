@@ -11,6 +11,7 @@ This is a separate write-control experiment. It is not the read-only P1 entry.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -24,10 +25,8 @@ import torch
 
 SUPERVISED_DIR = Path(__file__).resolve().parent
 ROAD_REPO = SUPERVISED_DIR.parent
-if not (ROAD_REPO / "prediction").exists():
-    ROAD_REPO = Path(
-        r"E:\exchange-epfl\Machine_Learning\Project2\external\prediction-road-pd\Project2"
-    )
+if not (ROAD_REPO / "prediction/src/road_follow.py").is_file():
+    ROAD_REPO = ROAD_REPO / "external/prediction-road-pd/Project2"
 if str(SUPERVISED_DIR) not in sys.path:
     sys.path.insert(0, str(SUPERVISED_DIR))
 if str(ROAD_REPO) not in sys.path:
@@ -199,6 +198,8 @@ def main() -> int:
     )
 
     state_path = common.resolve_state_path(args.state)
+    state_sha256 = (None if args.no_reset else
+                    hashlib.sha256(Path(state_path).read_bytes()).hexdigest())
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     log_dir = (
         Path(args.log_dir) if args.log_dir
@@ -243,14 +244,18 @@ def main() -> int:
             input("Press Enter here, then keep the mGBA window focused: ")
         common.automatic.focus_mgba()
         if not args.no_reset:
-            state = common.load_start_state(reader)
+            common.load_start_state(reader)
             print(f"Loaded start state: {state_path}", flush=True)
         else:
-            state = reader.read()
+            reader.read()
             print("Driving from the current frame (no state load).", flush=True)
         print("Driving. Press Q to stop.", flush=True)
         write_event({
             "type": "start",
+            "state_sha256": state_sha256,
+            "reset_requested": not args.no_reset,
+            "max_seconds": args.max_seconds,
+            "pd_use_terrain": args.pd_use_terrain,
             "mode": args.mode,
             "v8": str(Path(args.v8).resolve()),
             "pd_config": str(Path(args.pd_config).resolve()),
@@ -480,6 +485,9 @@ def main() -> int:
         reader.close()
         summary = {
             "type": "summary",
+            "state_sha256": state_sha256,
+            "reset_requested": not args.no_reset,
+            "max_seconds": args.max_seconds,
             "mode": args.mode,
             "decisions": total_decisions,
             "finished": finished,

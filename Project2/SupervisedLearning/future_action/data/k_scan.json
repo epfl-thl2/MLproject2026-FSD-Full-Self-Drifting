@@ -1,0 +1,177 @@
+{
+  "candidates": [
+    {
+      "k": 54,
+      "seconds": 0.9041061487589469,
+      "pairs": 5,
+      "target_counts": {
+        "A": 0,
+        "Right+A": 0,
+        "Left+A": 5
+      },
+      "covered_train_runs": 1,
+      "current_a_to_left": 4,
+      "current_a_to_right": 0
+    },
+    {
+      "k": 55,
+      "seconds": 0.9208488552174459,
+      "pairs": 2,
+      "target_counts": {
+        "A": 0,
+        "Right+A": 0,
+        "Left+A": 2
+      },
+      "covered_train_runs": 1,
+      "current_a_to_left": 1,
+      "current_a_to_right": 0
+    },
+    {
+      "k": 56,
+      "seconds": 0.9375915616759449,
+      "pairs": 3532,
+      "target_counts": {
+        "A": 2052,
+        "Right+A": 525,
+        "Left+A": 955
+      },
+      "covered_train_runs": 8,
+      "current_a_to_left": 559,
+      "current_a_to_right": 298
+    },
+    {
+      "k": 57,
+      "seconds": 0.954334268134444,
+      "pairs": 2620,
+      "target_counts": {
+        "A": 1550,
+        "Right+A": 393,
+        "Left+A": 677
+      },
+      "covered_train_runs": 8,
+      "current_a_to_left": 386,
+      "current_a_to_right": 212
+    },
+    {
+      "k": 58,
+      "seconds": 0.971076974592943,
+      "pairs": 130,
+      "target_counts": {
+        "A": 72,
+        "Right+A": 21,
+        "Left+A": 37
+      },
+      "covered_train_runs": 7,
+      "current_a_to_left": 20,
+      "current_a_to_right": 10
+    },
+    {
+      "k": 59,
+      "seconds": 0.987819681051442,
+      "pairs": 115,
+      "target_counts": {
+        "A": 66,
+        "Right+A": 14,
+        "Left+A": 35
+      },
+      "covered_train_runs": 7,
+      "current_a_to_left": 20,
+      "current_a_to_right": 6
+    },
+    {
+      "k": 60,
+      "seconds": 1.004562387509941,
+      "pairs": 4,
+      "target_counts": {
+        "A": 0,
+        "Right+A": 0,
+        "Left+A": 4
+      },
+      "covered_train_runs": 1,
+      "current_a_to_left": 3,
+      "current_a_to_right": 0
+    },
+    {
+      "k": 61,
+      "seconds": 1.02130509396844,
+      "pairs": 4,
+      "target_counts": {
+        "A": 0,
+        "Right+A": 0,
+        "Left+A": 4
+      },
+      "covered_train_runs": 1,
+      "current_a_to_left": 3,
+      "current_a_to_right": 0
+    },
+    {
+      "k": 62,
+      "seconds": 1.0380478004269391,
+      "pairs": 1871,
+      "target_counts": {
+        "A": 1071,
+        "Right+A": 288,
+        "Left+A": 512
+      },
+      "covered_train_runs": 8,
+      "current_a_to_left": 309,
+      "current_a_to_right": 171
+    },
+    {
+      "k": 63,
+      "seconds": 1.054790506885438,
+      "pairs": 4245,
+      "target_counts": {
+        "A": 2504,
+        "Right+A": 627,
+        "Left+A": 1114
+      },
+      "covered_train_runs": 8,
+      "current_a_to_left": 673,
+      "current_a_to_right": 340
+    },
+    {
+      "k": 64,
+      "seconds": 1.071533213343937,
+      "pairs": 66,
+      "target_counts": {
+        "A": 37,
+        "Right+A": 12,
+        "Left+A": 17
+      },
+      "covered_train_runs": 7,
+      "current_a_to_left": 10,
+      "current_a_to_right": 4
+    },
+    {
+      "k": 65,
+      "seconds": 1.088275919802436,
+      "pairs": 207,
+      "target_counts": {
+        "A": 121,
+        "Right+A": 26,
+        "Left+A": 60
+      },
+      "covered_train_runs": 7,
+      "current_a_to_left": 34,
+      "current_a_to_right": 12
+    },
+    {
+      "k": 66,
+      "seconds": 1.1050186262609352,
+      "pairs": 2,
+      "target_counts": {
+        "A": 0,
+        "Right+A": 0,
+        "Left+A": 2
+      },
+      "covered_train_runs": 1,
+      "current_a_to_left": 1,
+      "current_a_to_right": 0
+    }
+  ],
+  "chosen_k": 63,
+  "chosen_seconds": 1.054790506885438,
+  "selection_rule": "all three future actions present; most valid train pairs; tie -> closest to 60; tie -> smaller k",
+  "override_requested": false
+}

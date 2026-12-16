@@ -1,0 +1,699 @@
+{
+  "task": "future_action",
+  "created_at": "20261212_103237",
+  "k": 63,
+  "k_seconds": 1.054790506885438,
+  "fps": 59.7275,
+  "decision_frames": 4,
+  "observation_shape": [
+    160,
+    240
+  ],
+  "normalization": "uint8_div_255",
+  "target_masks": [
+    1,
+    17,
+    33
+  ],
+  "target_labels": [
+    "A",
+    "Right+A",
+    "Left+A"
+  ],
+  "pair_rule": "same continuous segment; frame_numbers[j] = frame_numbers[i] + k; target mask in {1,17,33}; input frame at i only, label mask at j only",
+  "split_policy": "V8 checkpoint whole-run split; no random frames",
+  "splits": {
+    "train": [
+      "run_01",
+      "run_02",
+      "run_03",
+      "run_04",
+      "run_05",
+      "run_06",
+      "run_07",
+      "run_08"
+    ],
+    "val": [
+      "run_09",
+      "run_10"
+    ],
+    "test": [
+      "run_11",
+      "run_12"
+    ]
+  },
+  "split_summary": {
+    "train": {
+      "pairs": 4245,
+      "target_counts": {
+        "A": 2504,
+        "Right+A": 627,
+        "Left+A": 1114
+      },
+      "current_counts": {
+        "Release": 36,
+        "A": 2428,
+        "Right+A": 634,
+        "Left+A": 1147
+      },
+      "current_a_to_left": 673,
+      "current_a_to_right": 340,
+      "runs": [
+        "run_01",
+        "run_02",
+        "run_03",
+        "run_04",
+        "run_05",
+        "run_06",
+        "run_07",
+        "run_08"
+      ]
+    },
+    "val": {
+      "pairs": 1096,
+      "target_counts": {
+        "A": 659,
+        "Right+A": 148,
+        "Left+A": 289
+      },
+      "current_counts": {
+        "A": 657,
+        "Right+A": 153,
+        "Left+A": 286
+      },
+      "current_a_to_left": 188,
+      "current_a_to_right": 74,
+      "runs": [
+        "run_09",
+        "run_10"
+      ]
+    },
+    "test": {
+      "pairs": 1056,
+      "target_counts": {
+        "A": 616,
+        "Right+A": 154,
+        "Left+A": 286
+      },
+      "current_counts": {
+        "Release": 1,
+        "A": 620,
+        "Right+A": 148,
+        "Left+A": 284,
+        "Down+Left+A": 1,
+        "A+R": 1,
+        "Left+A+R": 1
+      },
+      "current_a_to_left": 181,
+      "current_a_to_right": 69,
+      "runs": [
+        "run_11",
+        "run_12"
+      ]
+    }
+  },
+  "train_target_mode": 1,
+  "runs": [
+    {
+      "run_id": "run_01",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_01.npz",
+      "sha256": "0de355b61103afe5420535b60dec55270aa455df75d7734d232d7c0d0a4fb0ae",
+      "samples": 852,
+      "frame_range": [
+        20715,
+        26057
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 25,
+        "A": 467,
+        "Right+A": 124,
+        "Left+A": 236
+      },
+      "segments": {
+        "run_id": "run_01",
+        "samples": 852,
+        "segments": 1,
+        "segment_sizes": [
+          852
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 9,
+        "frame_range": [
+          20715,
+          26057
+        ]
+      }
+    },
+    {
+      "run_id": "run_02",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_02.npz",
+      "sha256": "f5b094a7c3db356ef0663427f334cc2a9a3825816b8d091c21dafe01f761c1a5",
+      "samples": 840,
+      "frame_range": [
+        20743,
+        26013
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 25,
+        "A": 500,
+        "Right+A": 113,
+        "Left+A": 202
+      },
+      "segments": {
+        "run_id": "run_02",
+        "samples": 840,
+        "segments": 1,
+        "segment_sizes": [
+          840
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 9,
+        "frame_range": [
+          20743,
+          26013
+        ]
+      }
+    },
+    {
+      "run_id": "run_03",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_03.npz",
+      "sha256": "84a71e6e8c1ebe57f5122819cc4859d11915d7a9ad9036ba87d07e47d53f67b1",
+      "samples": 802,
+      "frame_range": [
+        20741,
+        25771
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 27,
+        "A": 435,
+        "Right+A": 127,
+        "Left+A": 213
+      },
+      "segments": {
+        "run_id": "run_03",
+        "samples": 802,
+        "segments": 1,
+        "segment_sizes": [
+          802
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20741,
+          25771
+        ]
+      }
+    },
+    {
+      "run_id": "run_04",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_04.npz",
+      "sha256": "f875b1d027e5611db53d449bf6708ce2b7600b0fab24d5c1020f60ef35097b0d",
+      "samples": 847,
+      "frame_range": [
+        20724,
+        26036
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 28,
+        "A": 449,
+        "Right+A": 141,
+        "Left+A": 229
+      },
+      "segments": {
+        "run_id": "run_04",
+        "samples": 847,
+        "segments": 1,
+        "segment_sizes": [
+          847
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20724,
+          26036
+        ]
+      }
+    },
+    {
+      "run_id": "run_05",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_05.npz",
+      "sha256": "510a6c03c593fd6af4cbb125a96f5bddab826d4ac33005e29e222c9f5db78fe5",
+      "samples": 793,
+      "frame_range": [
+        20698,
+        25672
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 12,
+        "A": 456,
+        "Right+A": 115,
+        "Left+A": 210
+      },
+      "segments": {
+        "run_id": "run_05",
+        "samples": 793,
+        "segments": 1,
+        "segment_sizes": [
+          793
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20698,
+          25672
+        ]
+      }
+    },
+    {
+      "run_id": "run_06",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_06.npz",
+      "sha256": "bac99a82813f969f0ea2a39226b49e76c0801c614db59b1f3707cae88c8092a0",
+      "samples": 860,
+      "frame_range": [
+        20673,
+        26058
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 10,
+        "A": 512,
+        "Right+A": 121,
+        "Left+A": 217
+      },
+      "segments": {
+        "run_id": "run_06",
+        "samples": 860,
+        "segments": 1,
+        "segment_sizes": [
+          860
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 7,
+        "frame_range": [
+          20673,
+          26058
+        ]
+      }
+    },
+    {
+      "run_id": "run_07",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_07.npz",
+      "sha256": "0bafd96ca1cabaf8593256d7f4c772cf84543f8c1005081234198386f0024843",
+      "samples": 812,
+      "frame_range": [
+        20648,
+        25743
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 23,
+        "A": 487,
+        "Right+A": 103,
+        "Left+A": 199
+      },
+      "segments": {
+        "run_id": "run_07",
+        "samples": 812,
+        "segments": 1,
+        "segment_sizes": [
+          812
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20648,
+          25743
+        ]
+      }
+    },
+    {
+      "run_id": "run_08",
+      "split": "train",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_08.npz",
+      "sha256": "9fb65086f8190b6a4330412c12b49c87f5e1883d8c66d133ca07dd5a87c03dad",
+      "samples": 793,
+      "frame_range": [
+        20792,
+        25766
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 20,
+        "A": 458,
+        "Right+A": 109,
+        "Left+A": 206
+      },
+      "segments": {
+        "run_id": "run_08",
+        "samples": 793,
+        "segments": 1,
+        "segment_sizes": [
+          793
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 9,
+        "frame_range": [
+          20792,
+          25766
+        ]
+      }
+    },
+    {
+      "run_id": "run_09",
+      "split": "val",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_09.npz",
+      "sha256": "6d5e9ed74a36d8ecbe6651394444be40c8400a9a5ffb74ceb932c76e2b4f4eea",
+      "samples": 856,
+      "frame_range": [
+        20694,
+        26054
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 17,
+        "A": 504,
+        "Right+A": 116,
+        "Left+A": 219
+      },
+      "segments": {
+        "run_id": "run_09",
+        "samples": 856,
+        "segments": 1,
+        "segment_sizes": [
+          856
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 7,
+        "frame_range": [
+          20694,
+          26054
+        ]
+      }
+    },
+    {
+      "run_id": "run_10",
+      "split": "val",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_10.npz",
+      "sha256": "f1035517b81e51dc2eb64cbc7e6cfdbf1e7937614f8fed13a348056a2cdd7e6b",
+      "samples": 806,
+      "frame_range": [
+        20682,
+        25735
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 11,
+        "A": 492,
+        "Right+A": 107,
+        "Left+A": 196
+      },
+      "segments": {
+        "run_id": "run_10",
+        "samples": 806,
+        "segments": 1,
+        "segment_sizes": [
+          806
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20682,
+          25735
+        ]
+      }
+    },
+    {
+      "run_id": "run_11",
+      "split": "test",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_11.npz",
+      "sha256": "9c7ecc5047bf5d422d30c27378c648b3157eb8b8d47bedb4f94ded3603bf12e1",
+      "samples": 810,
+      "frame_range": [
+        20659,
+        25742
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 9,
+        "A": 461,
+        "Right+A": 121,
+        "Left+A": 218,
+        "Down+Left+A": 1
+      },
+      "segments": {
+        "run_id": "run_11",
+        "samples": 810,
+        "segments": 1,
+        "segment_sizes": [
+          810
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 9,
+        "frame_range": [
+          20659,
+          25742
+        ]
+      }
+    },
+    {
+      "run_id": "run_12",
+      "split": "test",
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\demonstrations\\run_12.npz",
+      "sha256": "c0bb277fa9ab31e740e7bfdf90a31f45dc08a332f0fd995b8cd7e43701b5ea31",
+      "samples": 812,
+      "frame_range": [
+        20707,
+        25793
+      ],
+      "fps": 59.7275,
+      "parent_race_id": null,
+      "parent_race_note": "NPZ has no parent id; run_id is the recording id",
+      "frame_shape": [
+        160,
+        240
+      ],
+      "mask_counts": {
+        "Release": 9,
+        "A": 482,
+        "Right+A": 106,
+        "Left+A": 213,
+        "A+R": 1,
+        "Left+A+R": 1
+      },
+      "segments": {
+        "run_id": "run_12",
+        "samples": 812,
+        "segments": 1,
+        "segment_sizes": [
+          812
+        ],
+        "nonpositive_gaps": 0,
+        "gaps_gt_max": 0,
+        "max_gap": 8,
+        "frame_range": [
+          20707,
+          25793
+        ]
+      }
+    }
+  ],
+  "excluded": {
+    "run_01": {
+      "target_not_three": 11,
+      "missing_target": 288,
+      "cross_segment": 0
+    },
+    "run_02": {
+      "target_not_three": 11,
+      "missing_target": 297,
+      "cross_segment": 0
+    },
+    "run_03": {
+      "target_not_three": 11,
+      "missing_target": 280,
+      "cross_segment": 0
+    },
+    "run_04": {
+      "target_not_three": 15,
+      "missing_target": 293,
+      "cross_segment": 0
+    },
+    "run_05": {
+      "target_not_three": 7,
+      "missing_target": 278,
+      "cross_segment": 0
+    },
+    "run_06": {
+      "target_not_three": 7,
+      "missing_target": 272,
+      "cross_segment": 0
+    },
+    "run_07": {
+      "target_not_three": 11,
+      "missing_target": 286,
+      "cross_segment": 0
+    },
+    "run_08": {
+      "target_not_three": 11,
+      "missing_target": 276,
+      "cross_segment": 0
+    },
+    "run_09": {
+      "target_not_three": 13,
+      "missing_target": 270,
+      "cross_segment": 0
+    },
+    "run_10": {
+      "target_not_three": 7,
+      "missing_target": 276,
+      "cross_segment": 0
+    },
+    "run_11": {
+      "target_not_three": 3,
+      "missing_target": 290,
+      "cross_segment": 0
+    },
+    "run_12": {
+      "target_not_three": 9,
+      "missing_target": 264,
+      "cross_segment": 0
+    }
+  },
+  "duplicate_trajectory_groups": [],
+  "pairs_file": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\data\\pairs_k63.npz",
+  "pairs_sha256": "6646daaebf0a2096714ffde56d6afe9057918c409327dab25bd66b927a354c6b",
+  "v8_checkpoint": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "v8_sha256": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d",
+  "checks": {
+    "pairs": 6397,
+    "duplicate_pair_keys": 0,
+    "frame_mismatch": 0,
+    "cross_segment": 0,
+    "invalid_target": 0,
+    "spot_check_rows": 30,
+    "unit": {
+      "irregular_gap_pairs": 1,
+      "irregular_gap_labels": [
+        [
+          13,
+          25,
+          33
+        ]
+      ],
+      "irregular_gap_excluded": {
+        "target_not_three": 0,
+        "missing_target": 4,
+        "cross_segment": 0
+      },
+      "irregular_gap_expected": {
+        "pairs": 1,
+        "frame_i": 13,
+        "frame_j": 25,
+        "target_mask": 33
+      },
+      "cross_segment_pairs": 0,
+      "cross_segment_expected": 0,
+      "segment_sizes": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "passed": true
+    }
+  },
+  "manifest_sha256": "d7e07ee124c66a6f745e459cb6c6b73debb3ea8ee4658de0e839ee0bf825365f"
+}

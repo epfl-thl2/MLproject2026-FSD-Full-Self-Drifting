@@ -1,0 +1,42 @@
+{
+  "pairs": 6397,
+  "duplicate_pair_keys": 0,
+  "frame_mismatch": 0,
+  "cross_segment": 0,
+  "invalid_target": 0,
+  "spot_check_rows": 30,
+  "unit": {
+    "irregular_gap_pairs": 1,
+    "irregular_gap_labels": [
+      [
+        13,
+        25,
+        33
+      ]
+    ],
+    "irregular_gap_excluded": {
+      "target_not_three": 0,
+      "missing_target": 4,
+      "cross_segment": 0
+    },
+    "irregular_gap_expected": {
+      "pairs": 1,
+      "frame_i": 13,
+      "frame_j": 25,
+      "target_mask": 33
+    },
+    "cross_segment_pairs": 0,
+    "cross_segment_expected": 0,
+    "segment_sizes": [
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "passed": true
+  }
+}

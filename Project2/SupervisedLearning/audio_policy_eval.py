@@ -21,9 +21,7 @@ import statistics
 import sys
 from pathlib import Path
 
-DEFAULT_AUDIO_REPO = Path(
-    r"E:\exchange-epfl\Machine_Learning\Project2\external\audio-output-test"
-)
+DEFAULT_AUDIO_REPO = Path(__file__).resolve().parents[1]
 
 
 def build_parser() -> argparse.ArgumentParser:

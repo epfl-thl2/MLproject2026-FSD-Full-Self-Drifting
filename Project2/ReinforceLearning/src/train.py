@@ -307,7 +307,7 @@ def main():
     action_weights = exploration_action_weights()
 
     def checkpoint_extra(episode_index, reward):
-        return {
+        extra = {
             "episode": episode_index,
             "episode_reward": reward,
             "best_episode_reward": best_episode_reward,

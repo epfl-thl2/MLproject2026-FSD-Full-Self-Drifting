@@ -1,0 +1,598 @@
+{
+  "created_at": "20261212_103444",
+  "view_note": "One-shot final test evaluation after all checkpoints were frozen; test results were not used to select k or tune post-training.",
+  "k": 63,
+  "k_seconds": 1.054790506885438,
+  "test_runs": [
+    "run_11",
+    "run_12"
+  ],
+  "test_pairs": 1056,
+  "majority_mask": 1,
+  "manifest": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\data\\manifest.json",
+  "manifest_sha256": "d7e07ee124c66a6f745e459cb6c6b73debb3ea8ee4658de0e839ee0bf825365f",
+  "pairs_file": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\data\\pairs_k63.npz",
+  "pairs_sha256": "6646daaebf0a2096714ffde56d6afe9057918c409327dab25bd66b927a354c6b",
+  "model_hashes": {
+    "v8": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d",
+    "first": "eea187ca603114a1d6ddff81def6120967b75a23a0f1ec9b05f04c2841f1f0c8",
+    "normal": "55331cb09c8c3ea64b6adc5528ac903e09892d21685834be3cca843752e1d69e",
+    "hard": "19a62cf839491b8c078b8db250095e04ffd04ec5e3a5954ab72ddd30c2a96286"
+  },
+  "metrics": {
+    "majority": {
+      "samples": 1056,
+      "accuracy": 0.5833333333333334,
+      "macro_f1": 0.24561403508771928,
+      "confusion_matrix": [
+        [
+          616,
+          0,
+          0
+        ],
+        [
+          154,
+          0,
+          0
+        ],
+        [
+          286,
+          0,
+          0
+        ]
+      ],
+      "per_class": [
+        {
+          "mask": 1,
+          "label": "A",
+          "support": 616,
+          "predicted": 1056,
+          "correct": 616,
+          "recall": 1.0,
+          "precision": 0.5833333333333334
+        },
+        {
+          "mask": 17,
+          "label": "Right+A",
+          "support": 154,
+          "predicted": 0,
+          "correct": 0,
+          "recall": 0.0,
+          "precision": null
+        },
+        {
+          "mask": 33,
+          "label": "Left+A",
+          "support": 286,
+          "predicted": 0,
+          "correct": 0,
+          "recall": 0.0,
+          "precision": null
+        }
+      ],
+      "straight_false_positive_rate": 0.0,
+      "straight_false_positive_count": 0,
+      "straight_support": 616,
+      "predicted_counts": {
+        "A": 1056,
+        "Right+A": 0,
+        "Left+A": 0
+      }
+    },
+    "v8": {
+      "samples": 1056,
+      "accuracy": 0.4034090909090909,
+      "macro_f1": 0.34176111494692196,
+      "confusion_matrix": [
+        [
+          291,
+          134,
+          191
+        ],
+        [
+          60,
+          33,
+          61
+        ],
+        [
+          138,
+          46,
+          102
+        ]
+      ],
+      "per_class": [
+        {
+          "mask": 1,
+          "label": "A",
+          "support": 616,
+          "predicted": 489,
+          "correct": 291,
+          "recall": 0.4724025974025974,
+          "precision": 0.5950920245398773
+        },
+        {
+          "mask": 17,
+          "label": "Right+A",
+          "support": 154,
+          "predicted": 213,
+          "correct": 33,
+          "recall": 0.21428571428571427,
+          "precision": 0.15492957746478872
+        },
+        {
+          "mask": 33,
+          "label": "Left+A",
+          "support": 286,
+          "predicted": 354,
+          "correct": 102,
+          "recall": 0.35664335664335667,
+          "precision": 0.288135593220339
+        }
+      ],
+      "straight_false_positive_rate": 0.5275974025974026,
+      "straight_false_positive_count": 325,
+      "straight_support": 616,
+      "predicted_counts": {
+        "A": 489,
+        "Right+A": 213,
+        "Left+A": 354
+      }
+    },
+    "first": {
+      "samples": 1056,
+      "accuracy": 0.5435606060606061,
+      "macro_f1": 0.49475985623583413,
+      "confusion_matrix": [
+        [
+          375,
+          134,
+          107
+        ],
+        [
+          71,
+          74,
+          9
+        ],
+        [
+          139,
+          22,
+          125
+        ]
+      ],
+      "per_class": [
+        {
+          "mask": 1,
+          "label": "A",
+          "support": 616,
+          "predicted": 585,
+          "correct": 375,
+          "recall": 0.6087662337662337,
+          "precision": 0.6410256410256411
+        },
+        {
+          "mask": 17,
+          "label": "Right+A",
+          "support": 154,
+          "predicted": 230,
+          "correct": 74,
+          "recall": 0.4805194805194805,
+          "precision": 0.3217391304347826
+        },
+        {
+          "mask": 33,
+          "label": "Left+A",
+          "support": 286,
+          "predicted": 241,
+          "correct": 125,
+          "recall": 0.4370629370629371,
+          "precision": 0.5186721991701245
+        }
+      ],
+      "straight_false_positive_rate": 0.3912337662337662,
+      "straight_false_positive_count": 241,
+      "straight_support": 616,
+      "predicted_counts": {
+        "A": 585,
+        "Right+A": 230,
+        "Left+A": 241
+      }
+    },
+    "normal": {
+      "samples": 1056,
+      "accuracy": 0.5037878787878788,
+      "macro_f1": 0.48490230939406403,
+      "confusion_matrix": [
+        [
+          279,
+          177,
+          160
+        ],
+        [
+          45,
+          90,
+          19
+        ],
+        [
+          82,
+          41,
+          163
+        ]
+      ],
+      "per_class": [
+        {
+          "mask": 1,
+          "label": "A",
+          "support": 616,
+          "predicted": 406,
+          "correct": 279,
+          "recall": 0.45292207792207795,
+          "precision": 0.687192118226601
+        },
+        {
+          "mask": 17,
+          "label": "Right+A",
+          "support": 154,
+          "predicted": 308,
+          "correct": 90,
+          "recall": 0.5844155844155844,
+          "precision": 0.2922077922077922
+        },
+        {
+          "mask": 33,
+          "label": "Left+A",
+          "support": 286,
+          "predicted": 342,
+          "correct": 163,
+          "recall": 0.5699300699300699,
+          "precision": 0.4766081871345029
+        }
+      ],
+      "straight_false_positive_rate": 0.547077922077922,
+      "straight_false_positive_count": 337,
+      "straight_support": 616,
+      "predicted_counts": {
+        "A": 406,
+        "Right+A": 308,
+        "Left+A": 342
+      }
+    },
+    "hard": {
+      "samples": 1056,
+      "accuracy": 0.42803030303030304,
+      "macro_f1": 0.42793677527455437,
+      "confusion_matrix": [
+        [
+          159,
+          254,
+          203
+        ],
+        [
+          16,
+          110,
+          28
+        ],
+        [
+          38,
+          65,
+          183
+        ]
+      ],
+      "per_class": [
+        {
+          "mask": 1,
+          "label": "A",
+          "support": 616,
+          "predicted": 213,
+          "correct": 159,
+          "recall": 0.25811688311688313,
+          "precision": 0.7464788732394366
+        },
+        {
+          "mask": 17,
+          "label": "Right+A",
+          "support": 154,
+          "predicted": 429,
+          "correct": 110,
+          "recall": 0.7142857142857143,
+          "precision": 0.2564102564102564
+        },
+        {
+          "mask": 33,
+          "label": "Left+A",
+          "support": 286,
+          "predicted": 414,
+          "correct": 183,
+          "recall": 0.6398601398601399,
+          "precision": 0.4420289855072464
+        }
+      ],
+      "straight_false_positive_rate": 0.7418831168831169,
+      "straight_false_positive_count": 457,
+      "straight_support": 616,
+      "predicted_counts": {
+        "A": 213,
+        "Right+A": 429,
+        "Left+A": 414
+      }
+    }
+  },
+  "events": {
+    "majority": {
+      "Left+A": {
+        "events": 87,
+        "scored": 63,
+        "hits": 0,
+        "uncovered": 24,
+        "hit_rate": 0.0,
+        "lead_seconds_median": null,
+        "lead_seconds_min": null,
+        "lead_seconds_max": null
+      },
+      "Right+A": {
+        "events": 70,
+        "scored": 40,
+        "hits": 0,
+        "uncovered": 30,
+        "hit_rate": 0.0,
+        "lead_seconds_median": null,
+        "lead_seconds_min": null,
+        "lead_seconds_max": null
+      }
+    },
+    "v8": {
+      "Left+A": {
+        "events": 87,
+        "scored": 63,
+        "hits": 12,
+        "uncovered": 24,
+        "hit_rate": 0.19047619047619047,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.8371353229249509,
+        "lead_seconds_max": 1.054790506885438
+      },
+      "Right+A": {
+        "events": 70,
+        "scored": 40,
+        "hits": 7,
+        "uncovered": 30,
+        "hit_rate": 0.175,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.8371353229249509,
+        "lead_seconds_max": 1.054790506885438
+      }
+    },
+    "first": {
+      "Left+A": {
+        "events": 87,
+        "scored": 63,
+        "hits": 18,
+        "uncovered": 24,
+        "hit_rate": 0.2857142857142857,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.5190239002134696,
+        "lead_seconds_max": 1.054790506885438
+      },
+      "Right+A": {
+        "events": 70,
+        "scored": 40,
+        "hits": 19,
+        "uncovered": 30,
+        "hit_rate": 0.475,
+        "lead_seconds_median": 0.9375915616759449,
+        "lead_seconds_min": 0.6362228454229626,
+        "lead_seconds_max": 1.054790506885438
+      }
+    },
+    "normal": {
+      "Left+A": {
+        "events": 87,
+        "scored": 63,
+        "hits": 22,
+        "uncovered": 24,
+        "hit_rate": 0.3492063492063492,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.5190239002134696,
+        "lead_seconds_max": 1.054790506885438
+      },
+      "Right+A": {
+        "events": 70,
+        "scored": 40,
+        "hits": 21,
+        "uncovered": 30,
+        "hit_rate": 0.525,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.6362228454229626,
+        "lead_seconds_max": 1.054790506885438
+      }
+    },
+    "hard": {
+      "Left+A": {
+        "events": 87,
+        "scored": 63,
+        "hits": 30,
+        "uncovered": 24,
+        "hit_rate": 0.47619047619047616,
+        "lead_seconds_median": 1.054790506885438,
+        "lead_seconds_min": 0.5190239002134696,
+        "lead_seconds_max": 1.054790506885438
+      },
+      "Right+A": {
+        "events": 70,
+        "scored": 40,
+        "hits": 26,
+        "uncovered": 30,
+        "hit_rate": 0.65,
+        "lead_seconds_median": 0.9961910342806914,
+        "lead_seconds_min": 0.6362228454229626,
+        "lead_seconds_max": 1.054790506885438
+      }
+    }
+  },
+  "transitions": {
+    "first_vs_v8": {
+      "overall": {
+        "both_correct": 261,
+        "wrong_to_correct": 313,
+        "correct_to_wrong": 165,
+        "left_right_flip": 92,
+        "both_wrong_other": 267
+      },
+      "per_true_class": {
+        "A": {
+          "support": 616,
+          "both_correct": 180,
+          "wrong_to_correct": 195,
+          "correct_to_wrong": 111,
+          "left_right_flip": 50
+        },
+        "Right+A": {
+          "support": 154,
+          "both_correct": 26,
+          "wrong_to_correct": 48,
+          "correct_to_wrong": 7,
+          "left_right_flip": 21
+        },
+        "Left+A": {
+          "support": 286,
+          "both_correct": 55,
+          "wrong_to_correct": 70,
+          "correct_to_wrong": 47,
+          "left_right_flip": 21
+        }
+      }
+    },
+    "normal_vs_first": {
+      "overall": {
+        "both_correct": 478,
+        "wrong_to_correct": 54,
+        "correct_to_wrong": 96,
+        "left_right_flip": 5,
+        "both_wrong_other": 424
+      },
+      "per_true_class": {
+        "A": {
+          "support": 616,
+          "both_correct": 279,
+          "wrong_to_correct": 0,
+          "correct_to_wrong": 96,
+          "left_right_flip": 4
+        },
+        "Right+A": {
+          "support": 154,
+          "both_correct": 74,
+          "wrong_to_correct": 16,
+          "correct_to_wrong": 0,
+          "left_right_flip": 0
+        },
+        "Left+A": {
+          "support": 286,
+          "both_correct": 125,
+          "wrong_to_correct": 38,
+          "correct_to_wrong": 0,
+          "left_right_flip": 1
+        }
+      }
+    },
+    "hard_vs_first": {
+      "overall": {
+        "both_correct": 358,
+        "wrong_to_correct": 94,
+        "correct_to_wrong": 216,
+        "left_right_flip": 2,
+        "both_wrong_other": 387
+      },
+      "per_true_class": {
+        "A": {
+          "support": 616,
+          "both_correct": 159,
+          "wrong_to_correct": 0,
+          "correct_to_wrong": 216,
+          "left_right_flip": 1
+        },
+        "Right+A": {
+          "support": 154,
+          "both_correct": 74,
+          "wrong_to_correct": 36,
+          "correct_to_wrong": 0,
+          "left_right_flip": 0
+        },
+        "Left+A": {
+          "support": 286,
+          "both_correct": 125,
+          "wrong_to_correct": 58,
+          "correct_to_wrong": 0,
+          "left_right_flip": 1
+        }
+      }
+    },
+    "hard_vs_normal": {
+      "overall": {
+        "both_correct": 410,
+        "wrong_to_correct": 42,
+        "correct_to_wrong": 122,
+        "left_right_flip": 9,
+        "both_wrong_other": 477
+      },
+      "per_true_class": {
+        "A": {
+          "support": 616,
+          "both_correct": 159,
+          "wrong_to_correct": 0,
+          "correct_to_wrong": 120,
+          "left_right_flip": 5
+        },
+        "Right+A": {
+          "support": 154,
+          "both_correct": 90,
+          "wrong_to_correct": 20,
+          "correct_to_wrong": 0,
+          "left_right_flip": 0
+        },
+        "Left+A": {
+          "support": 286,
+          "both_correct": 161,
+          "wrong_to_correct": 22,
+          "correct_to_wrong": 2,
+          "left_right_flip": 4
+        }
+      }
+    }
+  },
+  "per_run_csv": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\per_run.csv",
+  "per_sample_csv": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\per_sample.csv",
+  "events_csv": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\events.csv",
+  "panels": {
+    "success": {
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\panels\\success_run_12_i368_j378_trueRight+A.bmp",
+      "comparison": "first -> hard",
+      "run_id": "run_12",
+      "i": 368,
+      "j": 378,
+      "frame_i": 23016,
+      "frame_j": 23079,
+      "true": "Right+A",
+      "predictions": {
+        "v8": "A",
+        "first": "A",
+        "normal": "A",
+        "hard": "Right+A"
+      }
+    },
+    "failure": {
+      "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\panels\\failure_run_12_i365_j375_trueA.bmp",
+      "comparison": "first -> hard",
+      "run_id": "run_12",
+      "i": 365,
+      "j": 375,
+      "frame_i": 22997,
+      "frame_j": 23060,
+      "true": "A",
+      "predictions": {
+        "v8": "Left+A",
+        "first": "A",
+        "normal": "Left+A",
+        "hard": "Left+A"
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "SupervisedLearning/demonstrations/run_01.npz": {
+    "bytes": 8956904,
+    "sha256": "0de355b61103afe5420535b60dec55270aa455df75d7734d232d7c0d0a4fb0ae"
+  },
+  "SupervisedLearning/demonstrations/run_02.npz": {
+    "bytes": 8804182,
+    "sha256": "f5b094a7c3db356ef0663427f334cc2a9a3825816b8d091c21dafe01f761c1a5"
+  },
+  "SupervisedLearning/demonstrations/run_03.npz": {
+    "bytes": 8312409,
+    "sha256": "84a71e6e8c1ebe57f5122819cc4859d11915d7a9ad9036ba87d07e47d53f67b1"
+  },
+  "SupervisedLearning/demonstrations/run_04.npz": {
+    "bytes": 8805538,
+    "sha256": "f875b1d027e5611db53d449bf6708ce2b7600b0fab24d5c1020f60ef35097b0d"
+  },
+  "SupervisedLearning/demonstrations/run_05.npz": {
+    "bytes": 8242802,
+    "sha256": "510a6c03c593fd6af4cbb125a96f5bddab826d4ac33005e29e222c9f5db78fe5"
+  },
+  "SupervisedLearning/demonstrations/run_06.npz": {
+    "bytes": 9052298,
+    "sha256": "bac99a82813f969f0ea2a39226b49e76c0801c614db59b1f3707cae88c8092a0"
+  },
+  "SupervisedLearning/demonstrations/run_07.npz": {
+    "bytes": 8527453,
+    "sha256": "0bafd96ca1cabaf8593256d7f4c772cf84543f8c1005081234198386f0024843"
+  },
+  "SupervisedLearning/demonstrations/run_08.npz": {
+    "bytes": 8168595,
+    "sha256": "9fb65086f8190b6a4330412c12b49c87f5e1883d8c66d133ca07dd5a87c03dad"
+  },
+  "SupervisedLearning/demonstrations/run_09.npz": {
+    "bytes": 9192466,
+    "sha256": "6d5e9ed74a36d8ecbe6651394444be40c8400a9a5ffb74ceb932c76e2b4f4eea"
+  },
+  "SupervisedLearning/demonstrations/run_10.npz": {
+    "bytes": 8441036,
+    "sha256": "f1035517b81e51dc2eb64cbc7e6cfdbf1e7937614f8fed13a348056a2cdd7e6b"
+  },
+  "SupervisedLearning/demonstrations/run_11.npz": {
+    "bytes": 8508727,
+    "sha256": "9c7ecc5047bf5d422d30c27378c648b3157eb8b8d47bedb4f94ded3603bf12e1"
+  },
+  "SupervisedLearning/demonstrations/run_12.npz": {
+    "bytes": 8404816,
+    "sha256": "c0bb277fa9ab31e740e7bfdf90a31f45dc08a332f0fd995b8cd7e43701b5ea31"
+  },
+  "SupervisedLearning/demonstrations/recovery_01.npz": {
+    "bytes": 624801,
+    "sha256": "9670d1f6103c9de8a669cb51ffc624003326e0100db6c5ccb881b38e81e93cac"
+  },
+  "SupervisedLearning/demonstrations/recovery_02.npz": {
+    "bytes": 603830,
+    "sha256": "e41ccd3b1ab1c8e3211405fbf84f878e14b3202d0bee54462e53e799a8c54ae3"
+  },
+  "SupervisedLearning/demonstrations/recovery_03.npz": {
+    "bytes": 836750,
+    "sha256": "790c61acb71d70290dd73180ad20c6461fea57b857f8cb90a37851c5df5ac7d4"
+  },
+  "SupervisedLearning/demonstrations/recovery_04.npz": {
+    "bytes": 1229865,
+    "sha256": "010668c9ac8c97322ade26b9442bac61df662cae9815c8e2294b9ce5598a3c6c"
+  },
+  "SupervisedLearning/demonstrations/recovery_05.npz": {
+    "bytes": 817077,
+    "sha256": "d887ea8e253ebf7b14df22744e4f6113634d218a23a32bb91ce0f880ac69033b"
+  },
+  "SupervisedLearning/demonstrations/recovery_06.npz": {
+    "bytes": 667432,
+    "sha256": "e8bd58af605986105ef8760e86098aae50bf42aa8a5dd6bf54594d8e5bda4711"
+  },
+  "SupervisedLearning/demonstrations/recovery_07.npz": {
+    "bytes": 752708,
+    "sha256": "cb19ae144b89568f8ddfc83c12caa605908f3836935e321ae358187b1cabf03e"
+  },
+  "SupervisedLearning/checkpoints/bc_model_v8.pt": {
+    "bytes": 6597850,
+    "sha256": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d"
+  },
+  "SupervisedLearning/checkpoints/state_head_v2.pt": {
+    "bytes": 6479624,
+    "sha256": "07c80d8564591e9af808bb996f11b666a092eb2aa29f00e11238be8be0fe05c1"
+  }
+}

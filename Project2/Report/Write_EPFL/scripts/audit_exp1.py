@@ -7,8 +7,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-LOG_ROOT = ROOT / "SupervisedLearning" / "log"
-OUT_PATH = Path(__file__).resolve().parents[1] / "experiments" / "exp1_verified.json"
+LOG_ROOT = ROOT / "Report" / "evidence" / "driving"
+OUT_PATH = ROOT / "artifacts" / "experiments" / "exp1_verified.json"
 
 
 def audit_dir(base: Path) -> list[dict]:
@@ -56,6 +56,9 @@ def main() -> None:
         "exp1_gp": audit_dir(LOG_ROOT / "exp1"),
         "exp1_tt": audit_dir(LOG_ROOT / "exp1_tt"),
     }
+    if len(res["exp1_gp"]) != 6:
+        raise ValueError("Expected all six GP trials in Report/evidence/driving/exp1")
+    OUT_PATH.parent.mkdir(exist_ok=True, parents=True)
     OUT_PATH.write_text(json.dumps(res, indent=2), encoding="utf-8")
     for k, items in res.items():
         print(f"=== {k} ({len(items)} runs) ===")

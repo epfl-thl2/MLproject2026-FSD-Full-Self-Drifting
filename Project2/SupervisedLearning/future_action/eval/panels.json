@@ -1,0 +1,34 @@
+{
+  "success": {
+    "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\panels\\success_run_12_i368_j378_trueRight+A.bmp",
+    "comparison": "first -> hard",
+    "run_id": "run_12",
+    "i": 368,
+    "j": 378,
+    "frame_i": 23016,
+    "frame_j": 23079,
+    "true": "Right+A",
+    "predictions": {
+      "v8": "A",
+      "first": "A",
+      "normal": "A",
+      "hard": "Right+A"
+    }
+  },
+  "failure": {
+    "path": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\eval\\panels\\failure_run_12_i365_j375_trueA.bmp",
+    "comparison": "first -> hard",
+    "run_id": "run_12",
+    "i": 365,
+    "j": 375,
+    "frame_i": 22997,
+    "frame_j": 23060,
+    "true": "A",
+    "predictions": {
+      "v8": "Left+A",
+      "first": "A",
+      "normal": "Left+A",
+      "hard": "Left+A"
+    }
+  }
+}

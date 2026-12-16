@@ -77,7 +77,7 @@ def poly_arrow(ax, pts, color="#2C5D7C", lw=1.05, ls="-"):
 
 
 def make_fig1_pipeline() -> None:
-    fig, ax = plt.subplots(figsize=(7.0, 2.90))
+    fig, ax = plt.subplots(figsize=(7.0, 2.35))
     ax.set_xlim(-0.01, 1.01)
     ax.set_ylim(-0.02, 1.02)
     ax.axis("off")
@@ -88,66 +88,31 @@ def make_fig1_pipeline() -> None:
     GRN_FC, GRN_EC, GRN_TX = "#E8F7EE", "#1E8449", "#145A32"
     LINE_C = "#1E587A"
 
-    # Layer 1 (Light Yellow): Sensing / Input
-    draw_box(ax, 0.01, 0.48, 0.19, 0.34, "mGBA Frame",
-             "Shared RGB $240\\times 160$\n(~13–15 Hz)\n+ state telemetry",
-             fc=YEL_FC, ec=YEL_EC, lw=1.15, title_color=YEL_TX, title_y=0.76, body_y=0.35)
-    draw_box(ax, 0.01, 0.10, 0.19, 0.22, "Camera Capture",
-             "Standalone module\n(not yet wired live)",
-             fc=YEL_FC, ec=YEL_EC, lw=1.0, ls="-.", title_color="#6E5A1E", title_y=0.70, body_y=0.28)
-    arrow(ax, 0.105, 0.334, 0.105, 0.466, color=YEL_EC, lw=1.05, ls="--")
+    # Frozen representations originate in BC. Audio and autonomous control
+    # consume scores in parallel; the audio path never sends a game command.
+    def node(x, y, w, h, title, body, colors):
+        fc, ec, tx = colors
+        draw_box(ax, x, y, w, h, title, body, fc=fc, ec=ec, title_color=tx)
 
-    # Layer 2 (Light Blue): State Head Gate + Visual BC & Road-PD Controllers
-    # Align Recovery State Head vertical center (y=0.73) dead-level with the midpoint between BC (0.81..0.99) and Road-PD (0.47..0.65)!
-    draw_box(ax, 0.275, 0.635, 0.23, 0.19, "Recovery State Head (1.62M)",
-             "Frozen $[h_t, h_{t-1}]$ (6144-d) $\\rightarrow$ MLP\nHysteresis + 1.0s cap (NORM/REC)",
-             fc=BLU_FC, ec=BLU_EC, lw=1.1, title_color=BLU_TX, title_y=0.72, body_y=0.28)
-
-    draw_box(ax, 0.59, 0.81, 0.32, 0.18, "Visual BC CNN (1.65M)",
-             "Grayscale $\\rightarrow$ 3 logits, feat $h_t$\nscore $s_t = p(R) - p(L)$",
-             fc=BLU_FC, ec=BLU_EC, lw=1.1, title_color=BLU_TX, title_y=0.72, body_y=0.28)
-
-    draw_box(ax, 0.59, 0.47, 0.32, 0.18, "Geometric Road-PD",
-             "RGB grass/road scan ($y=84\\text{–}144$)\nframe-scaled PD $u_t$, fresh, conf.",
-             fc=BLU_FC, ec=BLU_EC, lw=1.1, title_color=BLU_TX, title_y=0.72, body_y=0.28)
-
-    # Layer 3 (Light Green): Autonomous Control -> Human Audio Output
-    draw_box(ax, 0.54, 0.23, 0.37, 0.155, "Autonomous Control (~13 Hz)",
-             "NORMAL: $0.25 s_t + 0.75 u_t$; RECOVER/PD-lost: BC\n0.3s limiter $\\rightarrow$ write keys [terrain ablated on/off]",
-             fc=GRN_FC, ec=GRN_EC, lw=1.15, title_color=GRN_TX, title_y=0.73, body_y=0.28)
-
-    draw_box(ax, 0.54, 0.015, 0.37, 0.135, "Human Audio Output (Read-Only)",
-             "No terrain; player keeps keys; consensus + scheduler\nSpeech ($\\leq 1$ Hz) or Stereo Tones ($\\leq 3$ Hz)",
-             fc=GRN_FC, ec=GRN_EC, lw=1.15, title_color=GRN_TX, title_y=0.72, body_y=0.27)
-
-    # --- Clean orthogonal arrows (zero crossings, zero overlaps) ---
-    # 1) mGBA Frame (top) -> RGB frame -> Visual BC CNN (left)
-    poly_arrow(ax, [(0.105, 0.834), (0.105, 0.905), (0.576, 0.905)], color=LINE_C, lw=1.05)
-    ax.text(0.34, 0.922, "RGB frame", fontsize=7.3, color=LINE_C, ha="center", va="bottom")
-
-    # 2) mGBA Frame (right) -> Frozen features -> Recovery State Head (left)
-    arrow(ax, 0.214, 0.730, 0.261, 0.730, color=LINE_C, lw=1.05)
-    ax.text(0.2375, 0.752, "Frozen\nfeatures", fontsize=6.5, color=LINE_C, ha="center", va="bottom", linespacing=1.05)
-
-    # 3) Recovery State Head (right, y=0.730) -> Straight horizontal Choose line -> T-junction UP (RECOVER) & DOWN (NORMAL)
-    x_split = 0.750
-    ax.plot([0.519, x_split], [0.730, 0.730], color=LINE_C, lw=1.05)
-    arrow(ax, x_split, 0.730, x_split, 0.796, color=LINE_C, lw=1.05)
-    arrow(ax, x_split, 0.730, x_split, 0.664, color=LINE_C, lw=1.05)
-    ax.text(0.625, 0.742, "Choose", fontsize=7.0, fontweight="bold", color=LINE_C, ha="center", va="bottom")
-    ax.text(x_split + 0.012, 0.768, "RECOVER", fontsize=6.4, color=LINE_C, ha="left", va="center")
-    ax.text(x_split + 0.012, 0.692, "NORMAL", fontsize=6.4, color=LINE_C, ha="left", va="center")
-
-    # 4) Right-hand collector bus from Visual BC CNN & Geometric Road-PD -> Autonomous Control (right side)
-    y_auto_mid = 0.3075
-    ax.plot([0.924, 0.985, 0.985], [0.900, 0.900, y_auto_mid], color=LINE_C, lw=1.05)
-    ax.plot([0.924, 0.955, 0.955], [0.560, 0.560, y_auto_mid], color=LINE_C, lw=1.05)
-    arrow(ax, 0.985, y_auto_mid, 0.924, y_auto_mid, color=LINE_C, lw=1.05)
-
-    # 5) Autonomous Control -> Human Audio Output (clean vertical gap 0.216 -> 0.164)
-    x_audio = 0.725
-    arrow(ax, x_audio, 0.216, x_audio, 0.164, color=GRN_EC, lw=1.1)
-    ax.text(x_audio + 0.014, 0.190, "Rate-limit (~13 Hz $\\rightarrow$ 1–3 Hz)", fontsize=6.6, color=GRN_TX, ha="left", va="center")
+    sensor = (YEL_FC, YEL_EC, YEL_TX)
+    model = (BLU_FC, BLU_EC, BLU_TX)
+    output = (GRN_FC, GRN_EC, GRN_TX)
+    node(.01, .37, .17, .26, "mGBA", "RGB frames\n240 × 160", sensor)
+    node(.25, .69, .27, .25, "Visual BC", "Grayscale CNN\n$p_R - p_L$ and features", model)
+    node(.25, .38, .27, .18, "Recovery head", "Frozen pair → gate", model)
+    node(.25, .055, .27, .22, "Road-PD", "RGB edges, confidence\nand steering signal", model)
+    node(.64, .56, .345, .33, "Autonomous driving",
+         "25% BC + 75% PD\nBC fallback or recovery\nSteering limiter → game keys", output)
+    node(.64, .105, .345, .33, "Read-only assistance",
+         "Consensus or recovery\nSpeech or stereo cues\nPlayer controls game keys", output)
+    for y in (.815, .165):
+        poly_arrow(ax, [(.193,.50),(.214,.50),(.214,y),(.237,y)])
+    arrow(ax,.385,.678,.385,.575)
+    for y in (.815,.47,.165):
+        ax.plot([.534,.578],[y,y],color=LINE_C,lw=1.05)
+    ax.plot([.578,.578],[.165,.815],color=LINE_C,lw=1.05)
+    for y in (.725,.27):
+        arrow(ax,.578,y,.626,y)
 
     fig.tight_layout(pad=0.05)
     out = FIG_DIR / "fig1_pipeline.pdf"
@@ -172,18 +137,17 @@ def make_fig2_bc_diagnostics(res: dict, lr3e4: dict) -> None:
         ax.plot(epochs, mu, color=color, ls=ls, lw=1.5, label=label)
         ax.fill_between(epochs, mu - sd, mu + sd, color=color, alpha=0.16, lw=0)
 
-    lr_mr = res["part2_bc_6fold_cv"]["summary"]["logreg_weighted"]["macro_recall_mean"] * 100.0
-    ax.axhline(lr_mr, color=GREEN, ls=":", lw=1.2, label=f"Weighted LR ({lr_mr:.1f}%)")
-    ax.set_title("(a) 6-Fold CV Learning Curve", pad=4)
+    ax.set_title("(a) Validation across six folds", pad=4)
     ax.set_xlabel("Training Epoch")
     ax.set_ylabel("Val Macro Recall (%)")
     ax.set_xlim(1, epochs[-1])
-    ax.set_ylim(55, 84)
+    ax.set_ylim(0, 100)
     ax.grid(True, alpha=0.25, lw=0.5)
     ax.legend(loc="lower right", frameon=True, framealpha=0.92, borderpad=0.3)
 
     ax = axes[1]
-    cm = np.array(res["part1"]["v8_verify"]["cuda"]["confusion_matrix"], dtype=float)
+    device = "cuda" if "cuda" in res["part1"]["v8_verify"] else "cpu"
+    cm = np.array(res["part1"]["v8_verify"][device]["confusion_matrix"], dtype=float)
     row_sums = cm.sum(axis=1, keepdims=True)
     cm_norm = 100.0 * cm / row_sums
     ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=100, aspect="auto")
@@ -204,12 +168,20 @@ def make_fig2_bc_diagnostics(res: dict, lr3e4: dict) -> None:
                     fontsize=7.0, color=txt_color, fontweight="bold" if i == j else "normal")
 
     ax = axes[2]
+    # Use the same test events as the reported evaluation, with one hit per turn.
+    lookahead = json.loads((ROOT / "Report/evidence/lookahead.json").read_text(encoding="utf-8"))
+
+    def point(key):
+        turns = list(lookahead["events"][key].values())
+        hit = sum(t["hits"] for t in turns) / sum(t["scored"] for t in turns)
+        return lookahead["metrics"][key]["straight_false_positive_rate"] * 100, hit * 100
+
     lookahead_pts = [
-        ("Majority A", 0.0, 0 / 103 * 100.0, GRAY, "s", (6, 2)),
-        ("Reactive BC", 52.76, 19 / 103 * 100.0, PURPLE, "v", (-12, -14)),
-        ("Lookahead\n(Init)", 39.12, 37 / 103 * 100.0, BLUE, "o", (-36, 6)),
-        ("Lookahead\n(Cont.)", 54.71, 43 / 103 * 100.0, GREEN, "^", (6, -10)),
-        ("Lookahead\n(Hard)", 74.19, 56 / 103 * 100.0, ORANGE, "D", (-52, 2)),
+        ("Majority A", *point("majority"), GRAY, "s", (6, 2)),
+        ("Reactive BC", *point("v8"), PURPLE, "v", (-12, -14)),
+        ("Lookahead\n(Init)", *point("first"), BLUE, "o", (-36, 6)),
+        ("Lookahead\n(Cont.)", *point("normal"), GREEN, "^", (6, -10)),
+        ("Lookahead\n(Hard)", *point("hard"), ORANGE, "D", (-52, 2)),
     ]
     for name, fp, hit, col, mk, offset in lookahead_pts:
         ax.scatter(fp, hit, color=col, marker=mk, s=40, zorder=4, edgecolors="white", linewidths=0.6)
@@ -256,7 +228,7 @@ def make_fig3_recovery_diagnostics(res: dict) -> None:
     ax_th.grid(True, alpha=0.25, lw=0.5)
     ax_th.legend(loc="lower left", frameon=True, framealpha=0.92, borderpad=0.3)
 
-    log_path = ROOT / "SupervisedLearning" / "log" / "v8_state_recover_2575_cap" / "decisions.jsonl"
+    log_path = ROOT / "Report" / "evidence" / "driving" / "v8_state_recover_2575_cap" / "decisions.jsonl"
     rows = [json.loads(l) for l in log_path.open(encoding="utf-8-sig") if l.strip()]
     d = [r for r in rows if r.get("type") == "decision"]
     seg = d[595:696]

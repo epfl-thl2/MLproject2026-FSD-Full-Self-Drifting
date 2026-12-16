@@ -1,0 +1,79 @@
+{
+  "predict_train_20261210_114421": {
+    "training": {
+      "epochs": 8,
+      "batch_size": 16,
+      "learning_rate": 0.0002,
+      "weight_decay": 1e-05,
+      "base": 32,
+      "seed": 2026,
+      "device": "cpu",
+      "horizon": 60
+    },
+    "test": {
+      "samples": 44,
+      "model_mae_255": 23.99528716775504,
+      "copy_mae_255": 18.135405870323833
+    }
+  },
+  "predict_train_20261210_115839": {
+    "training": {
+      "epochs": 8,
+      "batch_size": 16,
+      "learning_rate": 0.0002,
+      "weight_decay": 1e-05,
+      "base": 32,
+      "seed": 2026,
+      "device": "cpu",
+      "edge_weight": 0.2,
+      "horizon": 60
+    },
+    "test": {
+      "samples": 44,
+      "model_mae_255": 18.14857699992982,
+      "copy_mae_255": 18.135405870323833
+    }
+  },
+  "predict_train_frames_20261211_164401": {
+    "training": {
+      "epochs": 8,
+      "batch_size": 16,
+      "learning_rate": 0.0002,
+      "weight_decay": 1e-05,
+      "edge_weight": 0.2,
+      "base": 24,
+      "seed": 2026,
+      "device": "cuda",
+      "horizon_frames": 64,
+      "pair_tolerance": 2,
+      "pair_stride": 4,
+      "conditional": false
+    },
+    "test": {
+      "samples": 401,
+      "model_mae_255": 16.241668068485666,
+      "copy_mae_255": 20.73438485141407
+    }
+  },
+  "predict_train_frames_20261212_095242": {
+    "training": {
+      "epochs": 8,
+      "batch_size": 16,
+      "learning_rate": 0.0002,
+      "weight_decay": 1e-05,
+      "edge_weight": 0.2,
+      "base": 24,
+      "seed": 2026,
+      "device": "cuda",
+      "horizon_frames": 8,
+      "pair_tolerance": 2,
+      "pair_stride": 4,
+      "conditional": false
+    },
+    "test": {
+      "samples": 406,
+      "model_mae_255": 11.877727311820232,
+      "copy_mae_255": 13.095339113672084
+    }
+  }
+}
