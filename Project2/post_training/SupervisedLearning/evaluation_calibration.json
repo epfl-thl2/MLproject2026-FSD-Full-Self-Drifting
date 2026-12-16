@@ -1,0 +1,55 @@
+{
+  "schema": "baseline_evaluation_calibration_v1",
+  "scope": {
+    "game": "Mario Kart: Super Circuit (USA)",
+    "mode": "Race against opponents",
+    "track": "Peach Circuit",
+    "status": "verified_for_this_scope"
+  },
+  "official_finish": {
+    "states": [4],
+    "requires_prior_lap3_crossing": true,
+    "status": "verified_single_recorded_race",
+    "evidence_run": "calibration_official_02",
+    "crossing": {
+      "frame": 67352,
+      "race_state": 81,
+      "lap": 3
+    },
+    "results_screen": {
+      "frame": 67539,
+      "race_state": 4,
+      "lap": 3
+    }
+  },
+  "place": {
+    "raw_base": 0,
+    "display_offset": 1,
+    "status": "verified_single_recorded_race",
+    "observed_raw": 7,
+    "observed_display": 8
+  },
+  "game_time": {
+    "unit": "centisecond",
+    "seconds_per_raw_unit": 0.01,
+    "official_source": "first_lap3_crossing",
+    "status": "verified_single_recorded_race",
+    "observed_raw": 56421,
+    "observed_display": "9'24\"18",
+    "sampling_delta_raw_units": 3,
+    "note": "The results display freezes at crossing; RAM time continues until results state."
+  },
+  "terrain": {
+    "drivable_values": [2],
+    "non_drivable_observed": [4],
+    "unknown_values": [3],
+    "status": "conservative_visual_calibration",
+    "evidence": "31 periodic screenshots from calibration_official_02; value 2 consistently shows asphalt, value 4 includes grass/off-course states, value 3 has insufficient samples"
+  },
+  "wrong_way": {
+    "forward_values": [0, 8],
+    "backward_values": [16, 24],
+    "threshold": 15,
+    "status": "existing_project_rule_consistent_with_calibration_screenshots"
+  }
+}

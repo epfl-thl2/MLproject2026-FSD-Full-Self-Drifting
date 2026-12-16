@@ -1,0 +1,76 @@
+{
+  "schema": "baseline_perturbation_cases_v1",
+  "notes": {
+    "status": "templates_only_pending_stage_1_3_calibration",
+    "terrain": "drivable_terrain is null until terrainType is calibrated",
+    "trigger": "trigger_after_frames is relative to the first connected frame"
+  },
+  "cases": [
+    {
+      "case_id": "wrong_left_6",
+      "description": "Inject A+Left for 6 emulator frames",
+      "action_mask": 33,
+      "duration_frames": 6,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    },
+    {
+      "case_id": "wrong_left_12",
+      "description": "Inject A+Left for 12 emulator frames",
+      "action_mask": 33,
+      "duration_frames": 12,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    },
+    {
+      "case_id": "wrong_left_18",
+      "description": "Inject A+Left for 18 emulator frames",
+      "action_mask": 33,
+      "duration_frames": 18,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    },
+    {
+      "case_id": "wrong_right_6",
+      "description": "Inject A+Right for 6 emulator frames",
+      "action_mask": 17,
+      "duration_frames": 6,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    },
+    {
+      "case_id": "wrong_right_12",
+      "description": "Inject A+Right for 12 emulator frames",
+      "action_mask": 17,
+      "duration_frames": 12,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    },
+    {
+      "case_id": "release_12",
+      "description": "Release all driving controls for 12 emulator frames",
+      "action_mask": 0,
+      "duration_frames": 12,
+      "trigger_after_frames": 300,
+      "recovery_window_frames": 180,
+      "stable_frames": 30,
+      "gate_deadline_frames": 600,
+      "drivable_terrain": null
+    }
+  ]
+}

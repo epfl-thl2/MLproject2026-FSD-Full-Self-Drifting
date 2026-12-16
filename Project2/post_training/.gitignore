@@ -1,0 +1,6 @@
+# Only the published Combined checkpoint belongs in this experiment.
+!SupervisedLearning/checkpoints/
+SupervisedLearning/checkpoints/*
+!SupervisedLearning/checkpoints/bc_stage4_combined.pt
+*.ss[0-9]
+*.ss[0-9][0-9]

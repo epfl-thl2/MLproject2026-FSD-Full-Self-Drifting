@@ -45,6 +45,7 @@ The [component guide](Project2/README.md#2-layout-and-versions) records the sour
 | Path | Purpose |
 | --- | --- |
 | [Project2/SupervisedLearning/](Project2/SupervisedLearning/) | Training, deployed checkpoints, driving controllers and offline checks |
+| [Project2/post_training/](Project2/post_training/README.md) | Appendix B experiment with the Stage 4 Combined checkpoint, trainer, evaluation tools and original reports. The deployed system still uses V8. |
 | [Project2/prediction/](Project2/prediction/) | Road-PD controller and calibration |
 | [Project2/ReinforceLearning/](Project2/ReinforceLearning/) | Shared mGBA bridge and early PPO and Double DQN experiments |
 | [AudioOutput_Integration.md](AudioOutput_Integration.md) | Audio API, standalone checks and read-only player guidance |
