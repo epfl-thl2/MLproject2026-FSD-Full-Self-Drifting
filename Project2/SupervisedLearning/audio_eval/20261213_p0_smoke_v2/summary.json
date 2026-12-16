@@ -1,0 +1,41 @@
+{
+  "started_wall_time": 1797162080.2885442,
+  "ended_wall_time": 1797162171.186542,
+  "checkpoint": "E:\\exchange-epfl\\Machine_Learning\\Project2\\external\\audio-output-test\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "model_role": "current",
+  "horizon_frames": null,
+  "state": "E:\\exchange-epfl\\Machine_Learning\\Project2\\ReinforceLearning\\checkpoints\\mgba_start.state",
+  "class_masks": [
+    1,
+    17,
+    33
+  ],
+  "voice": null,
+  "rate": null,
+  "policy": "baseline",
+  "debounce": 0.35,
+  "vocabulary": "full",
+  "min_gap": 1.0,
+  "straight_hold": 0.5,
+  "same_lock": 1.0,
+  "phrase_seconds": 1.7,
+  "queue_expiry": 0.9,
+  "entry_version": "p0_gray240x160_single_capture",
+  "inference_hz": 15.0,
+  "max_capture_frame_skew": 0,
+  "capture_mismatches": 0,
+  "capture_mismatch_reasons": {},
+  "save_rgb_every": 15,
+  "duration_seconds": 0.0,
+  "decisions": 1086,
+  "speech_requests": 1086,
+  "spoken_requests": 0,
+  "speech_outcomes": {
+    "not_requested": 1086
+  },
+  "mute_count": 0,
+  "unmute_count": 0,
+  "lua_script": "E:\\exchange-epfl\\Machine_Learning\\Project2\\external\\audio-output-test\\logs\\in_game_audio\\p0_smoke_60s_v2\\read_only_audio_bridge.lua",
+  "events": "E:\\exchange-epfl\\Machine_Learning\\Project2\\external\\audio-output-test\\logs\\in_game_audio\\p0_smoke_60s_v2\\events.jsonl",
+  "speech_events": "E:\\exchange-epfl\\Machine_Learning\\Project2\\external\\audio-output-test\\logs\\in_game_audio\\p0_smoke_60s_v2\\speech_events.jsonl"
+}

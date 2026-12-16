@@ -1,0 +1,8 @@
+{
+  "lookahead_row": 84,
+  "k_look": 2.0,
+  "k_d": 2.0,
+  "smoothing": 0.6,
+  "max_hold_decisions": 12,
+  "recovery_u": 0.85
+}

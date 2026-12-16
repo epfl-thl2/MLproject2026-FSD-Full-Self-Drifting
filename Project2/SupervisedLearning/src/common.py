@@ -235,8 +235,8 @@ def load_start_state(reader: FixedFrameReader) -> dict:
         )
     lap = state.get("lap")
     if isinstance(lap, int) and not (0 <= lap <= rl_config.TOTAL_LAPS):
-        # The prestart save uses a sentinel lap value (2005); that is valid.
-        if lap != 2005:
+        # Prestart saves use sentinel lap values: 2005 for Race, 4005 for Time Trial.
+        if lap not in (2005, 4005):
             raise RuntimeError(f"Unexpected lap value in start state: {lap}")
     first_frame = int(state.get("frame", -1))
     time.sleep(0.2)

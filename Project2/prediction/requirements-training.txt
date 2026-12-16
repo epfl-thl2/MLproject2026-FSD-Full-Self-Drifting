@@ -1,0 +1,6 @@
+# Install inside fsd after requirements-collection.txt.
+# Windows NVIDIA build used for the RTX 5060 Ti pilot.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+# Optional: faster connected components in src/road_edges.py (numpy fallback otherwise).
+scipy==1.18.1

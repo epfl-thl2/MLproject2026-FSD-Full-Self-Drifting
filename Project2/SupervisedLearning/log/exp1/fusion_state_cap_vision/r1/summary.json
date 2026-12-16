@@ -1,0 +1,40 @@
+{
+  "type": "summary",
+  "mode": "fusion",
+  "decisions": 866,
+  "finished": true,
+  "max_lap": 3,
+  "max_cp": 28,
+  "seconds": 93.8119999999999,
+  "action_counts": {
+    "Left+A": 377,
+    "Right+A": 297,
+    "A": 192
+  },
+  "source_counts": {
+    "fusion": 847,
+    "v8_fallback": 9,
+    "state_recover_v8": 10
+  },
+  "pd_reset_count": 1,
+  "state_head": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\checkpoints\\state_head_v2.pt",
+  "state_enters": 1,
+  "state_exits": 1,
+  "state_active_decisions": 10,
+  "recover_enter_prob": 0.8,
+  "recover_exit_prob": 0.05,
+  "recover_startup_grace": 2.0,
+  "recover_max_seconds": 1.0,
+  "recover_cooldown": 0.5,
+  "pd_scale": 1.0,
+  "pd_normalize_dt": true,
+  "pd_use_terrain": false,
+  "fusion_recovery": false,
+  "wrongway_v8": false,
+  "w_v8": 0.25,
+  "w_pd": 0.75,
+  "threshold": 0.15,
+  "max_steer_seconds": 0.3,
+  "v8": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "pd_config": "E:\\exchange-epfl\\Machine_Learning\\Project2\\external\\prediction-road-pd\\Project2\\prediction\\examples\\road_race_controller.json"
+}

@@ -1,0 +1,6 @@
+{
+  "checkpoint": "Project2/prediction/examples/time_trial_start.json",
+  "controller": "Project2/prediction/examples/road_time_trial_controller.json",
+  "model": "Project2/prediction/prediction_data/command_model02/model.pt",
+  "scope": "Experimental hints alongside the rule driver. Learned control completed one familiar-start lap with 30.2% grass frames; three-lap Time Trial has not passed."
+}

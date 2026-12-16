@@ -23,9 +23,11 @@ import numpy as np
 import torch
 
 SUPERVISED_DIR = Path(__file__).resolve().parent
-ROAD_REPO = Path(
-    r"E:\exchange-epfl\Machine_Learning\Project2\external\prediction-road-pd\Project2"
-)
+ROAD_REPO = SUPERVISED_DIR.parent
+if not (ROAD_REPO / "prediction").exists():
+    ROAD_REPO = Path(
+        r"E:\exchange-epfl\Machine_Learning\Project2\external\prediction-road-pd\Project2"
+    )
 if str(SUPERVISED_DIR) not in sys.path:
     sys.path.insert(0, str(SUPERVISED_DIR))
 if str(ROAD_REPO) not in sys.path:

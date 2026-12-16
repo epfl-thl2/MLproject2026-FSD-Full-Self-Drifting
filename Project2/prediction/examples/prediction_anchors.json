@@ -1,0 +1,15 @@
+{
+  "description": "Template only: capture real states at distinct locations; race IDs must describe actual source races.",
+  "anchors": [
+    {"anchor_id": "a01", "parent_race_id": "race01", "state_path": "../prediction_data/anchors/a01.state", "segment": "straight", "split": "train"},
+    {"anchor_id": "a02", "parent_race_id": "race01", "state_path": "../prediction_data/anchors/a02.state", "segment": "corner_entry", "split": "train"},
+    {"anchor_id": "a03", "parent_race_id": "race01", "state_path": "../prediction_data/anchors/a03.state", "segment": "mid_corner", "split": "train"},
+    {"anchor_id": "a04", "parent_race_id": "race02", "state_path": "../prediction_data/anchors/a04.state", "segment": "corner_exit", "split": "train"},
+    {"anchor_id": "a05", "parent_race_id": "race02", "state_path": "../prediction_data/anchors/a05.state", "segment": "grass_boundary", "split": "train"},
+    {"anchor_id": "a06", "parent_race_id": "race02", "state_path": "../prediction_data/anchors/a06.state", "segment": "off_heading", "split": "train"},
+    {"anchor_id": "a07", "parent_race_id": "race03", "state_path": "../prediction_data/anchors/a07.state", "segment": "traffic", "split": "val"},
+    {"anchor_id": "a08", "parent_race_id": "race03", "state_path": "../prediction_data/anchors/a08.state", "segment": "corner_entry", "split": "val"},
+    {"anchor_id": "a09", "parent_race_id": "race04", "state_path": "../prediction_data/anchors/a09.state", "segment": "mid_corner", "split": "test"},
+    {"anchor_id": "a10", "parent_race_id": "race04", "state_path": "../prediction_data/anchors/a10.state", "segment": "corner_exit", "split": "test"}
+  ]
+}

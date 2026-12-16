@@ -1,0 +1,26 @@
+{
+  "started_wall_time": 1797073492.9414895,
+  "ended_wall_time": 1797073607.3250704,
+  "checkpoint": "C:\\Users\\43057\\AppData\\Local\\Temp\\opencode\\audio-output-test\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "state": "E:\\exchange-epfl\\Machine_Learning\\Project2\\ReinforceLearning\\checkpoints\\mgba_start.state",
+  "class_masks": [
+    1,
+    17,
+    33
+  ],
+  "voice": "Microsoft Zira Desktop",
+  "rate": 220,
+  "inference_hz": 15.0,
+  "duration_seconds": 0.0,
+  "decisions": 1370,
+  "speech_requests": 1370,
+  "speech_outcomes": {
+    "None": 363,
+    "not_requested": 1007
+  },
+  "mute_count": 0,
+  "unmute_count": 0,
+  "lua_script": "C:\\Users\\43057\\AppData\\Local\\Temp\\opencode\\audio-output-test\\logs\\in_game_audio\\baseline_60s\\read_only_audio_bridge.lua",
+  "events": "C:\\Users\\43057\\AppData\\Local\\Temp\\opencode\\audio-output-test\\logs\\in_game_audio\\baseline_60s\\events.jsonl",
+  "speech_events": "C:\\Users\\43057\\AppData\\Local\\Temp\\opencode\\audio-output-test\\logs\\in_game_audio\\baseline_60s\\speech_events.jsonl"
+}

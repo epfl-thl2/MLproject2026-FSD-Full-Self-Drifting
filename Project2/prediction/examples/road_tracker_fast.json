@@ -1,0 +1,6 @@
+{
+  "fast_motion": true,
+  "current_correction_limit": 0.25,
+  "max_age_frames": 24,
+  "adaptive_lookahead": false
+}

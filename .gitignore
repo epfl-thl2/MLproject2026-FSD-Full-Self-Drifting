@@ -48,4 +48,21 @@ build/
 Mario_install/
 Windows.zip
 __MACOSX/
+_MACOSX/
+Prework/
+.agents/
+.codewhale/
+.tmp/
+Project2/external/
 Project2/ReinforceLearning/src/state_reader.lua
+
+# LaTeX build intermediates and prior-project artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+Project2/Report/Proj1Report.pdf
+Project2/Report/Proj1Review.md

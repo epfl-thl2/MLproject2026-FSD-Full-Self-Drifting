@@ -1,0 +1,43 @@
+{
+  "checkpoint": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\future_action\\checkpoints\\future_action_k63.pt",
+  "checkpoint_sha256": "eea187ca603114a1d6ddff81def6120967b75a23a0f1ec9b05f04c2841f1f0c8",
+  "task": "future_action",
+  "model_role": "ahead",
+  "horizon_frames": 63,
+  "horizon_seconds": 1.054790506885438,
+  "class_masks": [
+    1,
+    17,
+    33
+  ],
+  "class_labels": [
+    "A",
+    "Right+A",
+    "Left+A"
+  ],
+  "runs": [
+    {
+      "run_id": "run_09",
+      "samples": 856,
+      "first_frame": 20694,
+      "last_frame": 26054,
+      "wall_start": 1700000000.0
+    },
+    {
+      "run_id": "run_10",
+      "samples": 806,
+      "first_frame": 20682,
+      "last_frame": 25735,
+      "wall_start": 1700000090.7409067
+    }
+  ],
+  "decisions": 1662,
+  "predicted_counts": {
+    "A": 993,
+    "Right+A": 348,
+    "Left+A": 321
+  },
+  "events": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\audio_eval\\ahead_run0910\\events.jsonl",
+  "control_steps": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\audio_eval\\ahead_run0910\\control_steps.jsonl",
+  "note": "Model sees only the current frame; labels/player_mask are for scoring."
+}

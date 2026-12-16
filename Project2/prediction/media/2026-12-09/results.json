@@ -1,0 +1,350 @@
+[
+  {
+    "recording": "road_race_live03",
+    "source_integrity_sha256": "401fcffc8631c2cec6ccb4c14cdb3f2270941fe2894ac22e1e9ab2f094b06084",
+    "archive_verification": {
+      "passed": true,
+      "checked_files": 4907,
+      "failures": []
+    },
+    "status": "complete",
+    "target_laps": 3,
+    "lap_reports": [
+      {
+        "lap": 1,
+        "start_frame": 3489,
+        "end_frame": 5074,
+        "frames": 1585,
+        "emulator_seconds": 26.53718973672094,
+        "grass_frames": 0,
+        "grass_frame_fraction": 0.0,
+        "checkpoint_frames": [
+          3489,
+          3759,
+          3962,
+          4133,
+          4271,
+          4420,
+          4562,
+          4781
+        ],
+        "complete_lap": true,
+        "decisions": 396,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 2,
+        "start_frame": 5074,
+        "end_frame": 6707,
+        "frames": 1633,
+        "emulator_seconds": 27.340839646728895,
+        "grass_frames": 63,
+        "grass_frame_fraction": 0.0385793018983466,
+        "checkpoint_frames": [
+          5074,
+          5318,
+          5522,
+          5698,
+          5837,
+          6052,
+          6193,
+          6411
+        ],
+        "complete_lap": true,
+        "decisions": 408,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 3,
+        "start_frame": 6707,
+        "end_frame": 8203,
+        "frames": 1496,
+        "emulator_seconds": 25.047088861914528,
+        "grass_frames": 6,
+        "grass_frame_fraction": 0.004010695187165776,
+        "checkpoint_frames": [
+          6707,
+          6942,
+          7146,
+          7313,
+          7450,
+          7592,
+          7732,
+          7943
+        ],
+        "complete_lap": true,
+        "decisions": 374,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      }
+    ],
+    "emulator_seconds": 78.92511824536436,
+    "recorded_frames": 4714,
+    "grass_frames": 69,
+    "grass_frame_fraction": 0.01463725074246924,
+    "lost_decisions": 0,
+    "release_called": true
+  },
+  {
+    "recording": "command_shadow03",
+    "source_integrity_sha256": "1d5b26e4d497c0f058265bb785fa418a7995032da63e3f00d01b713fa6ea893a",
+    "archive_verification": {
+      "passed": true,
+      "checked_files": 1491,
+      "failures": []
+    },
+    "status": "complete",
+    "target_laps": 1,
+    "lap_reports": [
+      {
+        "lap": 1,
+        "start_frame": 3601,
+        "end_frame": 5006,
+        "frames": 1405,
+        "emulator_seconds": 23.523502574191117,
+        "grass_frames": 65,
+        "grass_frame_fraction": 0.046263345195729534,
+        "checkpoint_frames": [
+          3601,
+          3961,
+          4134,
+          4258,
+          4362,
+          4480,
+          4596,
+          4767
+        ],
+        "complete_lap": true,
+        "decisions": 351,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      }
+    ],
+    "emulator_seconds": 23.523502574191117,
+    "recorded_frames": 1405,
+    "grass_frames": 65,
+    "grass_frame_fraction": 0.046263345195729534,
+    "lost_decisions": 0,
+    "release_called": true
+  },
+  {
+    "recording": "command_execute02",
+    "source_integrity_sha256": "348679f02a0795904eb2ace9396f16539f22ee48d4672cd8bd9e3872924020ea",
+    "archive_verification": {
+      "passed": true,
+      "checked_files": 1842,
+      "failures": []
+    },
+    "status": "complete",
+    "target_laps": 1,
+    "lap_reports": [
+      {
+        "lap": 1,
+        "start_frame": 3601,
+        "end_frame": 5345,
+        "frames": 1744,
+        "emulator_seconds": 29.199280063622286,
+        "grass_frames": 527,
+        "grass_frame_fraction": 0.3021788990825688,
+        "checkpoint_frames": [
+          3601,
+          3915,
+          4068,
+          4510,
+          4610,
+          4757,
+          4872,
+          5070
+        ],
+        "complete_lap": true,
+        "decisions": 436,
+        "lost_decisions": 80,
+        "longest_consecutive_lost": 39
+      }
+    ],
+    "emulator_seconds": 29.199280063622286,
+    "recorded_frames": 1744,
+    "grass_frames": 527,
+    "grass_frame_fraction": 0.3021788990825688,
+    "lost_decisions": 80,
+    "release_called": true
+  },
+  {
+    "recording": "minimap_local_race08",
+    "source_integrity_sha256": "1d0a41bcae4305b46a8a1a3bde4b03c7f1c8570f50ee1ff263494322b0b40900",
+    "archive_verification": {
+      "passed": true,
+      "checked_files": 8226,
+      "failures": []
+    },
+    "status": "complete",
+    "target_laps": 3,
+    "lap_reports": [
+      {
+        "lap": 1,
+        "start_frame": 3618,
+        "end_frame": 6308,
+        "frames": 2690,
+        "emulator_seconds": 45.037880373362356,
+        "grass_frames": 0,
+        "grass_frame_fraction": 0.0,
+        "checkpoint_frames": [
+          3618,
+          4075,
+          4415,
+          4708,
+          4953,
+          5210,
+          5467,
+          5829
+        ],
+        "complete_lap": true,
+        "decisions": 672,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 2,
+        "start_frame": 6308,
+        "end_frame": 8982,
+        "frames": 2674,
+        "emulator_seconds": 44.76999707002637,
+        "grass_frames": 24,
+        "grass_frame_fraction": 0.008975317875841436,
+        "checkpoint_frames": [
+          6308,
+          6693,
+          7030,
+          7328,
+          7590,
+          7845,
+          8092,
+          8476
+        ],
+        "complete_lap": true,
+        "decisions": 669,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 3,
+        "start_frame": 8982,
+        "end_frame": 11534,
+        "frames": 2552,
+        "emulator_seconds": 42.72738688208949,
+        "grass_frames": 25,
+        "grass_frame_fraction": 0.009796238244514107,
+        "checkpoint_frames": [
+          8982,
+          9308,
+          9656,
+          9956,
+          10231,
+          10495,
+          10743,
+          11116
+        ],
+        "complete_lap": true,
+        "decisions": 638,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      }
+    ],
+    "emulator_seconds": 132.5352643254782,
+    "recorded_frames": 7916,
+    "grass_frames": 49,
+    "grass_frame_fraction": 0.006189994946942901,
+    "lost_decisions": 0,
+    "release_called": true
+  },
+  {
+    "recording": "speed_control_race12",
+    "source_integrity_sha256": "e8ec38b29711cc0c9adfa2fb98b1086f73d9a34e6607fcdff21de441a795473b",
+    "archive_verification": {
+      "passed": true,
+      "checked_files": 7471,
+      "failures": []
+    },
+    "status": "complete",
+    "target_laps": 3,
+    "lap_reports": [
+      {
+        "lap": 1,
+        "start_frame": 3618,
+        "end_frame": 6051,
+        "frames": 2433,
+        "emulator_seconds": 40.73500481352811,
+        "grass_frames": 0,
+        "grass_frame_fraction": 0.0,
+        "checkpoint_frames": [
+          3618,
+          4090,
+          4376,
+          4661,
+          4875,
+          5087,
+          5253,
+          5633
+        ],
+        "complete_lap": true,
+        "decisions": 608,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 2,
+        "start_frame": 6051,
+        "end_frame": 8449,
+        "frames": 2398,
+        "emulator_seconds": 40.14901008748064,
+        "grass_frames": 0,
+        "grass_frame_fraction": 0.0,
+        "checkpoint_frames": [
+          6051,
+          6432,
+          6731,
+          7023,
+          7233,
+          7467,
+          7635,
+          8031
+        ],
+        "complete_lap": true,
+        "decisions": 600,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      },
+      {
+        "lap": 3,
+        "start_frame": 8449,
+        "end_frame": 10801,
+        "frames": 2352,
+        "emulator_seconds": 39.37884559038969,
+        "grass_frames": 0,
+        "grass_frame_fraction": 0.0,
+        "checkpoint_frames": [
+          8449,
+          8837,
+          9124,
+          9426,
+          9638,
+          9869,
+          10036,
+          10422
+        ],
+        "complete_lap": true,
+        "decisions": 588,
+        "lost_decisions": 0,
+        "longest_consecutive_lost": 0
+      }
+    ],
+    "emulator_seconds": 120.26286049139844,
+    "recorded_frames": 7183,
+    "grass_frames": 0,
+    "grass_frame_fraction": 0.0,
+    "lost_decisions": 0,
+    "release_called": true
+  }
+]

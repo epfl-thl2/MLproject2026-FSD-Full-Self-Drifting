@@ -1,0 +1,43 @@
+{
+  "checkpoint": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "checkpoint_sha256": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d",
+  "task": null,
+  "model_role": "current",
+  "horizon_frames": null,
+  "horizon_seconds": null,
+  "class_masks": [
+    1,
+    17,
+    33
+  ],
+  "class_labels": [
+    "A",
+    "Right+A",
+    "Left+A"
+  ],
+  "runs": [
+    {
+      "run_id": "run_09",
+      "samples": 856,
+      "first_frame": 20694,
+      "last_frame": 26054,
+      "wall_start": 1700000000.0
+    },
+    {
+      "run_id": "run_10",
+      "samples": 806,
+      "first_frame": 20682,
+      "last_frame": 25735,
+      "wall_start": 1700000090.7409067
+    }
+  ],
+  "decisions": 1662,
+  "predicted_counts": {
+    "A": 842,
+    "Right+A": 348,
+    "Left+A": 472
+  },
+  "events": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\audio_eval\\current_run0910\\events.jsonl",
+  "control_steps": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\audio_eval\\current_run0910\\control_steps.jsonl",
+  "note": "Model sees only the current frame; labels/player_mask are for scoring."
+}

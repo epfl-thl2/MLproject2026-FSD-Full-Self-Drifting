@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驾驶记录 · 逐帧查看</title>
+<style>
+  body { background:#111820; color:#edf3f8; font:16px system-ui,sans-serif; max-width:1000px; margin:32px auto; padding:0 20px }
+  h1 { font-size:24px; margin-bottom:8px } p { color:#b5c5d4; line-height:1.6 }
+  img { display:block; width:720px; max-width:100%; height:auto; image-rendering:pixelated; background:#000; border:1px solid #344454 }
+  .controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:18px 0 }
+  button,select { font:inherit; color:inherit; background:#233444; border:1px solid #4b6275; border-radius:6px; padding:8px 14px; cursor:pointer }
+  input[type=range] { width:100%; margin:12px 0; accent-color:#59cbb6 } #info { line-height:1.9; white-space:pre-wrap }
+</style>
+<h1>驾驶记录 · 逐帧查看</h1>
+<p>这里播放保存的原生彩色画面，可暂停、拖动和逐帧检查。模拟器重放及一致性验证请使用 replay_lap.py。</p>
+<img id="picture" width="240" height="160" alt="当前记录帧">
+<div class="controls">
+  <button id="previous">上一帧</button><button id="play">播放</button><button id="next">下一帧</button>
+  <label>速度 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label>
+</div>
+<input id="seek" aria-label="帧位置" type="range" min="0" value="0">
+<div id="info"></div>
+<p id="status"></p>
+<script id="data" type="application/json">@DATA@</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent);
+const rows = data.frames, picture = document.getElementById('picture');
+const seek = document.getElementById('seek'), play = document.getElementById('play');
+const status = document.getElementById('status'), speed = document.getElementById('speed');
+let index = 0, playing = false, timer;
+seek.max = Math.max(0, rows.length - 1);
+function stop() { playing = false; clearTimeout(timer); play.textContent = '播放'; }
+function show(i) {
+  index = Math.max(0, Math.min(rows.length - 1, i));
+  const row = rows[index];
+  if (!row) { status.textContent = '没有可查看的已验证画面。'; return; }
+  seek.value = index; picture.src = row.image_path;
+  const masks = row.reads.map(read => read.mask).join(', ');
+  document.getElementById('info').textContent = `第 ${index + 1} / ${rows.length} 张 · 模拟器帧 ${row.frame} · ${((row.frame - rows[0].frame) / data.fps).toFixed(3)} 秒\n圈数（零基）：${row.lap}   检查点：${row.cp}   速度（原始单位）：${row.speed}\n本帧输入读取 mask：${masks || '缺失'}`;
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!playing) return;
+  if (index >= rows.length - 1) { stop(); return; }
+  // Show every image, even on slow storage; preview speed may fall below 1x.
+  timer = setTimeout(() => show(index + 1), 1000 / data.fps / Number(speed.value));
+}
+picture.onload = schedule;
+picture.onerror = () => { stop(); status.textContent = '图片缺失或无法读取。请保留完整目录，并运行 --verify-only 检查。'; };
+play.onclick = () => {
+  if (playing) { stop(); return; }
+  playing = true; play.textContent = '暂停';
+  if (index >= rows.length - 1) show(0); else schedule();
+};
+seek.oninput = () => { stop(); show(Number(seek.value)); };
+document.getElementById('previous').onclick = () => { stop(); show(index - 1); };
+document.getElementById('next').onclick = () => { stop(); show(index + 1); };
+status.textContent = data.complete ? '录制结构检查通过；精确重放结果请看 replay_report.json。' : '这是未完成的录制，已有画面仍可查看。';
+show(0);
+</script>
+</html>

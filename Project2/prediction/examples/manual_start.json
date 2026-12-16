@@ -1,0 +1,16 @@
+{
+  "frame": 3135,
+  "offset": 480,
+  "lap_counter": 127,
+  "course_id": 4,
+  "speed": 0,
+  "keys": 0,
+  "menu_only": true,
+  "format": "manual_countdown_v1",
+  "state_path": "Project2/prediction/prediction_data/manual_start_probe01/countdown_480.state",
+  "state_sha256": "62eef4863bc3a165f6643b6ec5e878e1bfec60adc4daa33fe5437666d06b3648",
+  "preview_path": "Project2/prediction/prediction_data/manual_start_probe01/countdown_480.png",
+  "rom_sha256": "aadc8b9f3c947ff6f610b6c8d7fddaaa9bea98b4bd43576df84f26c457ae1f90",
+  "emulator_sha256": "c5b1fdb81e5db3faa0b2da6262380caa4f779e1c14b2fd3e3896046ea4bee087",
+  "menu_preset": "Single Player / Mario GP / 50cc / Mario / Mushroom Cup / Peach Circuit"
+}

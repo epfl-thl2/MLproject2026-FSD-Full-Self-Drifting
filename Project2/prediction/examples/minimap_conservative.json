@@ -1,0 +1,10 @@
+{
+  "lookahead_pixels": 3.0,
+  "kp": 2.6,
+  "kd": 0.08,
+  "steer_rate": 6.0,
+  "local_weight": 0.15,
+  "cruise_speed": 650.0,
+  "minimum_speed": 350.0,
+  "turn_slowdown": 1.5
+}

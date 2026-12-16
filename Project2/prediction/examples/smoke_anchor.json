@@ -1,0 +1,12 @@
+{
+  "description": "One real Peach Circuit state for pipeline verification only; not a training/evaluation dataset.",
+  "anchors": [
+    {
+      "anchor_id": "smoke01",
+      "parent_race_id": "smoke_race01",
+      "state_path": "../prediction_data/anchors/smoke01.state",
+      "segment": "unclassified",
+      "split": "train"
+    }
+  ]
+}

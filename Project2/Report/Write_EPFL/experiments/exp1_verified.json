@@ -1,0 +1,139 @@
+{
+  "exp1_gp": [
+    {
+      "run": "fusion_2575_vision\\r1",
+      "finished": false,
+      "reason": null,
+      "wall_s": 180.08,
+      "crossline_s": null,
+      "decisions": 1665,
+      "max_lap": 2,
+      "last_cp": 0,
+      "last_place_zero_based": 7,
+      "terrain4": 421,
+      "terrain4_pct": 25.3,
+      "steer_overrides": 289,
+      "sources": {
+        "fusion": 1450,
+        "v8_fallback": 215
+      },
+      "transitions": {},
+      "pd_use_terrain": false,
+      "state_file": null
+    },
+    {
+      "run": "fusion_state_cap_terrain\\r1",
+      "finished": true,
+      "reason": null,
+      "wall_s": 104.44,
+      "crossline_s": 99.79,
+      "decisions": 971,
+      "max_lap": 3,
+      "last_cp": 28,
+      "last_place_zero_based": 7,
+      "terrain4": 140,
+      "terrain4_pct": 14.4,
+      "steer_overrides": 153,
+      "sources": {
+        "fusion": 854,
+        "v8_fallback": 35,
+        "state_recover_v8": 82
+      },
+      "transitions": {
+        "enter": 9,
+        "exit": 2,
+        "timeout": 6
+      },
+      "pd_use_terrain": true,
+      "state_file": null
+    },
+    {
+      "run": "fusion_state_cap_vision\\r1",
+      "finished": true,
+      "reason": null,
+      "wall_s": 93.81,
+      "crossline_s": 88.62,
+      "decisions": 866,
+      "max_lap": 3,
+      "last_cp": 28,
+      "last_place_zero_based": 4,
+      "terrain4": 78,
+      "terrain4_pct": 9.0,
+      "steer_overrides": 144,
+      "sources": {
+        "fusion": 847,
+        "v8_fallback": 9,
+        "state_recover_v8": 10
+      },
+      "transitions": {
+        "enter": 1,
+        "timeout": 1
+      },
+      "pd_use_terrain": false,
+      "state_file": null
+    },
+    {
+      "run": "pd_terrain\\r1",
+      "finished": true,
+      "reason": null,
+      "wall_s": 117.58,
+      "crossline_s": 112.91,
+      "decisions": 1097,
+      "max_lap": 3,
+      "last_cp": 28,
+      "last_place_zero_based": 7,
+      "terrain4": 167,
+      "terrain4_pct": 15.2,
+      "steer_overrides": 104,
+      "sources": {
+        "pd": 1091,
+        "v8_fallback": 6
+      },
+      "transitions": {},
+      "pd_use_terrain": true,
+      "state_file": null
+    },
+    {
+      "run": "pd_vision_only\\r1",
+      "finished": false,
+      "reason": null,
+      "wall_s": 180.05,
+      "crossline_s": null,
+      "decisions": 1674,
+      "max_lap": 2,
+      "last_cp": 28,
+      "last_place_zero_based": 7,
+      "terrain4": 588,
+      "terrain4_pct": 35.1,
+      "steer_overrides": 178,
+      "sources": {
+        "pd": 1600,
+        "v8_fallback": 74
+      },
+      "transitions": {},
+      "pd_use_terrain": false,
+      "state_file": null
+    },
+    {
+      "run": "pure_bc\\r1",
+      "finished": true,
+      "reason": null,
+      "wall_s": 92.67,
+      "crossline_s": 87.4,
+      "decisions": 854,
+      "max_lap": 3,
+      "last_cp": 28,
+      "last_place_zero_based": 3,
+      "terrain4": 156,
+      "terrain4_pct": 18.3,
+      "steer_overrides": 74,
+      "sources": {
+        "v8": 854
+      },
+      "transitions": {},
+      "pd_use_terrain": true,
+      "state_file": null
+    }
+  ],
+  "exp1_tt": []
+}

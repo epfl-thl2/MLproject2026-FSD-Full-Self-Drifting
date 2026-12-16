@@ -1,0 +1,50 @@
+[
+  {
+    "file": "pd_gp_three_laps.mp4",
+    "recording": "road_race_live03",
+    "source_integrity_sha256": "401fcffc8631c2cec6ccb4c14cdb3f2270941fe2894ac22e1e9ab2f094b06084",
+    "source_frame_step": 2,
+    "source_fps": 59.7275,
+    "scope": "Actual recorded RGB sampled every two emulator frames. Overlay uses the latest preceding logged decision (updated every four frames). Silent replay at game-time 1x, not a new drive or a desktop screen recording.",
+    "bytes": 27139410,
+    "sha256": "fc26e21e2942a06a7a62943109dcc9e3b7ea3c50ea52316bbfb4170cb1343bdf",
+    "duration": 78.925118,
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "pixel_format": "yuv420p",
+    "frame_rate": "23891/800"
+  },
+  {
+    "file": "pd_tt_one_lap.mp4",
+    "recording": "command_shadow03",
+    "source_integrity_sha256": "1d5b26e4d497c0f058265bb785fa418a7995032da63e3f00d01b713fa6ea893a",
+    "source_frame_step": 2,
+    "source_fps": 59.7275,
+    "scope": "Actual recorded RGB sampled every two emulator frames. Overlay uses the latest preceding logged decision (updated every four frames). Silent replay at game-time 1x, not a new drive or a desktop screen recording.",
+    "bytes": 8220596,
+    "sha256": "88c20254b6534d52f5ff0814c648e71a68194c850797f4793ff374cb24ef92aa",
+    "duration": 23.540245,
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "pixel_format": "yuv420p",
+    "frame_rate": "23891/800"
+  },
+  {
+    "file": "speed_control_three_laps.mp4",
+    "recording": "speed_control_race12",
+    "source_integrity_sha256": "e8ec38b29711cc0c9adfa2fb98b1086f73d9a34e6607fcdff21de441a795473b",
+    "source_frame_step": 2,
+    "source_fps": 59.7275,
+    "scope": "Actual recorded RGB sampled every two emulator frames. Overlay uses the latest preceding logged decision (updated every four frames). Silent replay at game-time 1x, not a new drive or a desktop screen recording.",
+    "bytes": 29928914,
+    "sha256": "f7456026982a6a1882a422fdcdf8e28a1eb51c3d2c84a4068f8fe1845769a95b",
+    "duration": 120.279603,
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "pixel_format": "yuv420p",
+    "frame_rate": "23891/800"
+  }
+]

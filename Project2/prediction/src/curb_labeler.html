@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路缘（可行驶区与草地交界）扫描线标注</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; background: #f4f4f2; color: #1d1d1b; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  button { font: inherit; padding: 4px 10px; cursor: pointer; }
+  canvas { display: block; border: 1px solid #888; cursor: crosshair; background: #000; }
+  .status { font-weight: 600; }
+  .ok { color: #1a7f37; } .todo { color: #b35900; }
+  .help { max-width: 960px; color: #444; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #ccc; padding: 2px 8px; text-align: right; }
+  kbd { border: 1px solid #aaa; border-radius: 3px; padding: 0 4px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="prev">← 上一张</button>
+  <span id="title"></span>
+  <button id="next">下一张 →</button>
+  <span id="state" class="status"></span>
+  <button id="verify">确认本帧 (Enter)</button>
+  <button id="reset">恢复自动候选</button>
+  <span id="progress"></span>
+  <button id="export">导出 JSON</button>
+  <label><input type="file" id="import" accept=".json"> 导入继续</label>
+</div>
+<canvas id="view" width="960" height="640"></canvas>
+<table id="points"></table>
+<p class="help">
+标注<b>可行驶区域与草地的交界</b>（路面、彩色路肩、白线都算可行驶；草地不算），只在黄色扫描线上标。
+<b>左键</b>：把这条扫描线上离点击处最近的点移到这里（两侧都没有点时，按画面左右半边分配）；<b>Shift+左键</b>一定标左侧（青色），<b>Ctrl+左键</b>一定标右侧（品红）。
+<b>右键</b>：把最近的点标为“不可见”（被遮挡、在图标区或画面外）。
+<kbd>Enter</kbd> 确认并下一张，<kbd>←</kbd><kbd>→</kbd> 翻页，<kbd>H</kbd> 隐藏标记看原图。
+只有点了“确认”的帧会用于评估；自动候选来自颜色规则，可能有误，请逐点核对。进度自动保存在浏览器里。
+</p>
+<script>
+const DATA = /*DATA*/null;
+const S = 4, W = 240, H = 160;
+const key = 'curb-labels:' + DATA.frames.map(f => f.target_sha256.slice(0, 8)).join('').slice(0, 64);
+const canvas = document.getElementById('view'), ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+let index = 0, hide = false;
+const images = DATA.frames.map(f => { const im = new Image(); im.src = 'data:image/png;base64,' + f.png; im.onload = draw; return im; });
+const fresh = f => ({ verified: false, target_sha256: f.target_sha256, points: f.proposal.map(p => ({ ...p })) });
+let labels = JSON.parse(localStorage.getItem(key) || 'null') || {};
+for (const f of DATA.frames) if (!labels[f.anchor_id] || labels[f.anchor_id].target_sha256 !== f.target_sha256) labels[f.anchor_id] = fresh(f);
+const save = () => localStorage.setItem(key, JSON.stringify(labels));
+const current = () => labels[DATA.frames[index].anchor_id];
+
+function draw() {
+  const f = DATA.frames[index], lab = current();
+  ctx.drawImage(images[index], 0, 0, W * S, H * S);
+  document.getElementById('title').textContent = `${index + 1}/${DATA.frames.length}  ${f.anchor_id}`;
+  const st = document.getElementById('state');
+  st.textContent = lab.verified ? '已确认' : '未确认'; st.className = 'status ' + (lab.verified ? 'ok' : 'todo');
+  const done = Object.values(labels).filter(l => l.verified).length;
+  document.getElementById('progress').textContent = `已确认 ${done}/${DATA.frames.length}`;
+  if (!hide) {
+    for (const y of DATA.scanlines) {
+      ctx.strokeStyle = 'rgba(255,230,0,0.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, (y + 0.5) * S); ctx.lineTo(W * S, (y + 0.5) * S); ctx.stroke();
+    }
+    for (const p of lab.points) {
+      const color = p.side === 'left' ? '#00e5ff' : '#ff2bd6', cy = (p.y + 0.5) * S;
+      if (p.status === 'edge') {
+        const cx = (p.x + 0.5) * S;
+        ctx.strokeStyle = color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14); ctx.stroke();
+      } else {
+        ctx.fillStyle = color; ctx.font = 'bold 16px sans-serif';
+        ctx.fillText('✕', p.side === 'left' ? 4 : W * S - 18, cy + 6);
+      }
+    }
+  }
+  const rows = ['<tr><th>扫描线 y</th><th>左</th><th>右</th></tr>'];
+  for (const y of DATA.scanlines) {
+    const cell = side => { const p = lab.points.find(q => q.y === y && q.side === side); return p.status === 'edge' ? p.x.toFixed(1) : '不可见'; };
+    rows.push(`<tr><td>${y}</td><td>${cell('left')}</td><td>${cell('right')}</td></tr>`);
+  }
+  document.getElementById('points').innerHTML = rows.join('');
+}
+
+function locate(event) {
+  const r = canvas.getBoundingClientRect();
+  const x = (event.clientX - r.left) * (canvas.width / r.width) / S - 0.5;
+  const y = (event.clientY - r.top) * (canvas.height / r.height) / S - 0.5;
+  const line = DATA.scanlines.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a);
+  return Math.abs(line - y) <= 6 ? { x: Math.round(x * 2) / 2, y: line } : null;
+}
+function nearest(pts, x) {
+  const pos = p => p.status === 'edge' ? p.x : (p.side === 'left' ? 0 : W - 1);
+  return pts.reduce((a, b) => Math.abs(pos(b) - x) < Math.abs(pos(a) - x) ? b : a);
+}
+canvas.addEventListener('click', e => {
+  const at = locate(e); if (!at) return;
+  const pts = current().points.filter(p => p.y === at.y), edges = pts.filter(p => p.status === 'edge');
+  let target;
+  if (e.shiftKey) target = pts.find(p => p.side === 'left');
+  else if (e.ctrlKey) target = pts.find(p => p.side === 'right');
+  else if (edges.length === 2) target = nearest(edges, at.x);
+  else if (edges.length === 1 && Math.abs(edges[0].x - at.x) <= 20) target = edges[0];
+  else if (edges.length === 1) target = pts.find(p => p !== edges[0]);
+  else target = pts.find(p => p.side === (at.x < W / 2 ? 'left' : 'right'));
+  target.x = at.x; target.status = 'edge'; current().verified = false; save(); draw();
+});
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault(); const at = locate(e); if (!at) return;
+  const p = nearest(current().points.filter(q => q.y === at.y), at.x);
+  p.x = null; p.status = 'not_visible'; current().verified = false; save(); draw();
+});
+const go = d => { index = Math.min(Math.max(index + d, 0), DATA.frames.length - 1); draw(); };
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+document.getElementById('verify').onclick = () => { current().verified = true; save(); go(1); draw(); };
+document.getElementById('reset').onclick = () => { labels[DATA.frames[index].anchor_id] = fresh(DATA.frames[index]); save(); draw(); };
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'Enter') document.getElementById('verify').click();
+  else if (e.key === 'h' || e.key === 'H') { hide = !hide; draw(); }
+});
+document.getElementById('export').onclick = () => {
+  const out = { format: DATA.format, coordinate: DATA.coordinate, scanlines: DATA.scanlines, source: DATA.source,
+                exported_at: new Date().toISOString(), frames: labels };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+  a.download = 'curb_labels.json'; a.click();
+};
+document.getElementById('import').onchange = async e => {
+  const loaded = JSON.parse(await e.target.files[0].text());
+  if (loaded.format !== DATA.format) { alert('格式不符'); return; }
+  for (const f of DATA.frames) {
+    const l = loaded.frames[f.anchor_id];
+    if (l && l.target_sha256 === f.target_sha256) labels[f.anchor_id] = l;
+  }
+  save(); draw();
+};
+draw();
+</script>
+</body>
+</html>

@@ -69,6 +69,13 @@ def _finished(state: dict) -> bool:
 def drive(args) -> int:
     device = resolve_device(args.device)
     network, class_masks, payload = model.load_checkpoint(args.checkpoint, device)
+    if payload.get("task") == "future_action":
+        print(
+            "Refusing to drive with a future-action look-ahead checkpoint. "
+            "Use a current-action controller such as bc_model_v8.pt.",
+            flush=True,
+        )
+        return 1
     class_labels = payload.get("class_labels") or [
         common.mask_label(mask) for mask in class_masks
     ]

@@ -31,9 +31,11 @@ DEFAULT_CHECKPOINT = WORKTREE / (
 LOG_ROOT = WORKTREE / "logs" / "in_game_audio"
 SUPERVISED_DIR = WORKTREE / "Project2/SupervisedLearning"
 RL_SRC_DIR = WORKTREE / "Project2/ReinforceLearning/src"
-ROAD_REPO = Path(
-    r"E:\exchange-epfl\Machine_Learning\Project2\external\prediction-road-pd\Project2"
-)
+ROAD_REPO = WORKTREE / "Project2"
+if not (ROAD_REPO / "prediction").exists():
+    ROAD_REPO = Path(
+        r"E:\exchange-epfl\Machine_Learning\Project2\external\prediction-road-pd\Project2"
+    )
 ROAD_CONFIG = ROAD_REPO / "prediction/examples/road_race_controller.json"
 ROAD_WIDTHS = ROAD_REPO / "prediction/examples/road_follow_widths.json"
 for _path in (str(SUPERVISED_DIR), str(RL_SRC_DIR)):

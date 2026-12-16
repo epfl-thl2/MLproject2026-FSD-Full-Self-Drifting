@@ -1,0 +1,48 @@
+{
+  "checkpoint": "E:\\exchange-epfl\\Machine_Learning\\Project2\\SupervisedLearning\\checkpoints\\bc_model_v8.pt",
+  "checkpoint_sha256": "ed4c825717eb4d4d89a6475abe4d0dfc28a392e8d4e850255db68ebda114726d",
+  "runs": [
+    {
+      "run_id": "run_09",
+      "frames": 856,
+      "native_shape": [
+        160,
+        240
+      ],
+      "old_shape": [
+        240,
+        160
+      ]
+    },
+    {
+      "run_id": "run_10",
+      "frames": 806,
+      "native_shape": [
+        160,
+        240
+      ],
+      "old_shape": [
+        240,
+        160
+      ]
+    }
+  ],
+  "frames": 1662,
+  "valid_human_masks": 1634,
+  "action_changes": 671,
+  "action_change_rate": 0.4037304452466907,
+  "native_human_agreement": 1170,
+  "native_human_agreement_rate": 0.7160342717258262,
+  "old_human_agreement": 882,
+  "old_human_agreement_rate": 0.5397796817625459,
+  "old_counts": {
+    "A": 581,
+    "Right+A": 475,
+    "Left+A": 606
+  },
+  "native_counts": {
+    "A": 842,
+    "Right+A": 348,
+    "Left+A": 472
+  }
+}
