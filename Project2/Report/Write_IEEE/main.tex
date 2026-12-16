@@ -52,7 +52,7 @@ Neither vision nor road geometry alone covers every regime (Fig.~\ref{fig:pipeli
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.70\textwidth]{figures/fig1_pipeline.pdf}
-  \caption{Three-layer decoupled full-chain architecture. \textbf{Layer~1 (yellow):} $240\times 160$ RGB \texttt{mGBA} frame (dashed: standalone camera-capture module) feeds visual perception and frozen CNN features to the state head. \textbf{Layer~2 (blue):} recovery state head gates \texttt{RECOVER} (Visual BC override) vs.\ \texttt{NORMAL} (Road-PD-dominant control). \textbf{Layer~3 (green):} selected outputs drive $\approx 13$\,Hz autonomous key-write control (0.3\,s limiter; terrain ablated) and rate-limited read-only human audio ($\le 1$\,Hz speech or $\le 3$\,Hz tones; no terrain).}
+  \caption{Three-layer decoupled full-chain architecture. \textbf{Layer~1 (yellow):} $240\times 160$ RGB mGBA frame (dashed: standalone camera-capture module) feeds visual perception and frozen CNN features to the state head. \textbf{Layer~2 (blue):} recovery state head gates \textsc{Recover} (Visual BC override) vs.\ \textsc{Normal} (Road-PD-dominant control). \textbf{Layer~3 (green):} selected outputs drive $\approx 13$\,Hz autonomous key-write control (0.3\,s limiter; terrain ablated) and rate-limited read-only human audio ($\le 1$\,Hz speech or $\le 3$\,Hz tones; no terrain).}
   \label{fig:pipeline}
 \end{figure*}
 
@@ -64,15 +64,15 @@ Neither vision nor road geometry alone covers every regime (Fig.~\ref{fig:pipeli
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}lcccc@{}}
     \toprule
-    Model / Evaluation Protocol & Exact Match (\%) & Macro Recall (\%) & Macro F1 (\%) & \texttt{A} / Right / Left Recall (\%) \\
+    Model / Evaluation Protocol & Exact Match (\%) & Macro Recall (\%) & Macro F1 (\%) & A / Right / Left Recall (\%) \\
     \midrule
-    Always-\texttt{A} baseline (6-fold CV, $n=9{,}883$) & $59.89 \pm 1.73$ & $33.33 \pm 0.00$ & $24.97 \pm 0.45$ & $100.0 / 0.0 / 0.0$ \\
+    Always-A baseline (6-fold CV, $n=9{,}883$) & $59.89 \pm 1.73$ & $33.33 \pm 0.00$ & $24.97 \pm 0.45$ & $100.0 / 0.0 / 0.0$ \\
     Weighted L2 Logistic Regression ($20\times 30$, 6-fold CV) & $72.51 \pm 1.41$ & $76.86 \pm 0.94$ & $70.83 \pm 1.56$ & $65.5 / 80.8 / 84.2$ \\
     Unweighted CNN BC (scratch, 6-fold CV) & $\mathbf{76.84 \pm 1.61}$ & $75.05 \pm 1.73$ & $\mathbf{73.62 \pm 0.69}$ & $77.8 / 67.8 / 79.6$ \\
     Weighted CNN BC (scratch, 6-fold CV) & $73.03 \pm 2.36$ & $\mathbf{78.02 \pm 0.62}$ & $71.46 \pm 1.83$ & $64.8 / 82.5 / 86.7$ \\
     \midrule
-    Always-\texttt{A} / Deployed Visual BC (\texttt{run\_11--12}, $n=1{,}622$) & 59.25 / \textbf{71.64} & 33.33 / \textbf{74.85} & 24.80 / \textbf{69.95} & 66.0 / 76.2 / 82.4 (BC) \\
-    Transposed ($240\times 160$) / Native (\texttt{run\_09--10}, $n=1{,}634$ valid) & 53.98 / \textbf{71.60} & --- & --- & \textbf{+17.63\,pp} (671 flips) \\
+    Always-A / Deployed Visual BC (Runs 11--12, $n=1{,}622$) & 59.25 / \textbf{71.64} & 33.33 / \textbf{74.85} & 24.80 / \textbf{69.95} & 66.0 / 76.2 / 82.4 (BC) \\
+    Transposed ($240\times 160$) / Native (Runs 9--10, $n=1{,}634$ valid) & 53.98 / \textbf{71.60} & --- & --- & \textbf{+17.63\,pp} (671 flips) \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -81,7 +81,7 @@ Neither vision nor road geometry alone covers every regime (Fig.~\ref{fig:pipeli
 \label{sec:method}
 
 \subsection{Data Collection, Whole-Run Splits, and EDA}
-Our recorder captures the native $240\times 160$ RGB screen (Fig.~\ref{fig:game_frame}), logs player keys and post-action speed, and steps 4 emulator frames (59.73\,FPS, $\approx 67$\,ms). Grayscale $[0,1]$ frames keep HUD and minimap pixels visible with no explicit clock or action history. We recorded 12 standard Peach Circuit runs (9,883 decisions) plus 7 off-road recovery runs, splitting strictly by \emph{whole run} to prevent adjacent-frame leakage (8/2/2 train/val/test and 6-fold CV; single-track scope). Three EDA findings motivate our design:
+Our recorder captures native $240\times 160$ RGB frames (Fig.~\ref{fig:game_frame}), logs player keys and post-action speed, and advances the emulator in fixed 4-frame control steps (exact capture cadence in Appendix Table~\ref{tab:hyperparams}). Normalized grayscale inputs keep HUD and minimap pixels visible with no explicit clock or action history. We recorded 12 standard Peach Circuit runs (9,883 decisions) plus 7 off-road recovery runs, splitting strictly by \emph{whole run} to prevent adjacent-frame leakage (8/2/2 train/val/test and 6-fold CV; single-track scope). Three EDA findings directly motivate our design:
 
 \begin{figure}[t]
   \centering
@@ -89,17 +89,17 @@ Our recorder captures the native $240\times 160$ RGB screen (Fig.~\ref{fig:game_
   \caption{Native Peach Circuit 50cc GP start frame showing the road, green grass borders for Road-PD scanlines, opponent karts, HUD, and bottom-right minimap.}
   \label{fig:game_frame}
 \end{figure}
-\textit{(1) Action skew:} Normalizing sparse non-braking key releases to \texttt{A} (\texttt{require\_accelerate}) leaves \texttt{A} (59.6\% of training frames), \texttt{A+Right}, and \texttt{A+Left} (left turns outnumber right $1.80\times$; 3 rare OOV test masks stay in exact match, excluded from macro recall), motivating inverse-frequency weighting.
-\textit{(2) Irregular spacing:} Capture overhead stretches adjacent intervals to 6--9 frames (mostly 6--7), justifying frame-gap PD derivative scaling and lookahead horizon $k=63$ frames ($\approx 1.05$\,s), maximizing exact pairs (4,245 vs.\ 4 at $k=60$).
-\textit{(3) Speed separation:} Past the 1.0\,s standing start, standard runs have median speed 812 (0.95\% at $\texttt{speed}\le 250$), whereas recovery runs have median 433 (31.06\% at $\texttt{speed}\le 250$)---a \textbf{32.7$\times$ enrichment} justifying $\texttt{speed}\le 250$ ($\pm 4$ steps) as weak recovery labels.
+\textit{(1) Action skew:} Merging sparse non-braking key releases into straight acceleration leaves three classes---straight (A, $\approx 60\%$ of training frames), right turn (A+Right), and left turn (A+Left, outnumbering right turns $1.8\times$ on counter-clockwise Peach Circuit; three rare out-of-vocabulary test masks remain in exact match and are excluded from macro recall)---motivating inverse-frequency class weighting.
+\textit{(2) Irregular spacing:} Real-time capture overhead stretches adjacent frame intervals beyond the nominal 4-frame step, justifying frame-gap-scaled PD derivative gain and an empirically aligned $\approx 1$\,s lookahead horizon ($k=63$ frames; Appendix Table~\ref{tab:hyperparams}).
+\textit{(3) Speed separation:} Excluding the standing start, low-speed states ($\text{speed}\le 250$) are \textbf{32.7$\times$ more frequent} in recovery runs than in standard runs (31.1\% vs.\ 1.0\%), justifying windowed low-speed events as weak recovery labels.
 
 \subsection{Visual BC (Addressing From-Scratch RL Failure)}
-Early model-free RL (PPO~\cite{schulman2017ppo}, Double DQN~\cite{vanhasselt2016double}) struggled under slow real-time sampling: in a 196-episode PPO run, 96\% of episodes ended wrong-way or stalled, collapsing to 94\% straight acceleration in its final 500 non-forced steps (Appendix~\ref{app:secondary}). Visual BC provides dense per-decision supervision via an Atari-style CNN~\cite{mnih2015human} (three unpadded ReLU convolutions, a $6\times 8$ adaptive average-pooling layer yielding $h_t\in\mathbb{R}^{3072}$, and a two-layer fully connected classifier; 1.65M parameters). With training class counts $n_c$, we minimize inverse-frequency weighted cross-entropy:
+Early model-free RL (PPO~\cite{schulman2017ppo}, Double DQN~\cite{vanhasselt2016double}) struggled under slow real-time sampling: in a logged PPO run, 96\% of episodes ended wrong-way or stalled, collapsing to straight acceleration (Appendix~\ref{app:secondary}). Visual BC provides dense per-decision supervision via an Atari-style CNN~\cite{mnih2015human} (three unpadded ReLU convolutions, a $6\times 8$ adaptive average-pooling layer yielding $h_t\in\mathbb{R}^{3072}$, and a two-layer fully connected classifier; 1.65M parameters). With training class counts $n_c$, we minimize inverse-frequency weighted cross-entropy:
 \begin{equation}
   \mathcal{L}_{\text{BC}} = -\frac{\sum_i w_{a_i}\log p_\theta(a_i\mid x_i)}{\sum_i w_{a_i}},
   \qquad w_c = \frac{1/n_c}{\frac{1}{3}\sum_{j=1}^3 (1/n_j)},
 \end{equation}
-selecting checkpoints by validation macro recall. Our deployed model inherits recovery fine-tuning plus standard fine-tuning (full schedule in Appendix Table~\ref{tab:hyperparams}); single-frame inference takes $0.36\pm 0.13$\,ms on an RTX~4060 GPU ($5.16\pm 0.44$\,ms on CPU), comfortably within the 67\,ms real-time budget.
+selecting checkpoints by validation macro recall. Our deployed model uses recovery plus standard fine-tuning (full schedule in Appendix Table~\ref{tab:hyperparams}); single-frame inference takes under 1\,ms on GPU ($\approx 5$\,ms on CPU; Appendix~\ref{app:secondary}), comfortably within the real-time budget.
 
 \begin{figure*}[t]
   \centering
@@ -116,7 +116,7 @@ selecting checkpoints by validation macro recall. Our deployed model inherits re
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    & \multicolumn{3}{c}{Full Test (\texttt{run\_11--12}+\texttt{rec\_07}, 79/1,693)} & \multicolumn{3}{c}{Clean Test (\texttt{run\_11--12}, 43/1,622)} \\
+    & \multicolumn{3}{c}{Full Test (Runs 11--12 + Rec.\ 7, 79/1,693)} & \multicolumn{3}{c}{Clean Test (Runs 11--12, 43/1,622)} \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
     Variant (one-factor ablation) & AUROC & AP & F1 & AUROC & AP & F1 \\
     \midrule
@@ -135,14 +135,14 @@ To counter weighted BC's straight-line over-steering, an independent RGB branch 
   u_t = \operatorname{clip}\!\left(e_t + k_d^{\text{eff}}(e_t - e_{t-1}),\, -1,\, 1\right),
   \qquad k_d^{\text{eff}} = k_d \cdot \frac{4}{\Delta f},
 \end{equation}
-resetting derivatives on large frame gaps or road re-acquisition. When road perception is fresh and confident, autonomous fusion blends BC's directional score $s_t = p_t(\text{Right}) - p_t(\text{Left})$ with $u_t$ via empirically tuned weights ($0.25 s_t + 0.75 u_t$, with a steering deadband), falls back to BC argmax on road loss, and enforces a steering-duration limiter (all constants in Appendix Table~\ref{tab:hyperparams}). Because PD optionally reads \texttt{terrainType==4}, we explicitly ablate terrain telemetry on and off in Section~\ref{sec:closedloop}.
+resetting derivatives on large frame gaps or road re-acquisition. When road perception is fresh and confident, autonomous fusion blends BC's directional score $s_t = p_t(\text{Right}) - p_t(\text{Left})$ with $u_t$ via empirically tuned Road-PD-dominant weights and a steering deadband, falls back to BC on road loss, and enforces a continuous steering limiter (exact constants in Appendix Table~\ref{tab:hyperparams}). Because PD optionally reads the emulator's off-road terrain flag, we explicitly ablate terrain telemetry on and off in Section~\ref{sec:closedloop}.
 
 \subsection{Recovery State Head and Decoupled Audio Scheduling}
 \textbf{Weakly supervised recovery head.}
-To detect singular off-road or wall-stuck states without duplicating the CNN, a two-hidden-layer MLP (1.62M trainable parameters; +0.21\,ms GPU) classifies concatenated \emph{frozen} BC features $[h_t, h_{t-1}]$ via class-weighted cross-entropy and validation-AP early stopping. Acting as the regime selector in Fig.~\ref{fig:pipeline}, a conservative hysteresis state machine routes sustained high probability to Visual BC override (\texttt{RECOVER}) instead of Road-PD-dominant control (\texttt{NORMAL}), exiting naturally once probability drops or \emph{force-exiting at a 1.0\,s timeout cap} followed by cooldown (Appendix Table~\ref{tab:hyperparams}).
+To detect singular off-road or wall-stuck states without duplicating the CNN, a two-hidden-layer MLP (1.62M trainable parameters; negligible GPU overhead) classifies concatenated \emph{frozen} BC features $[h_t, h_{t-1}]$ via class-weighted cross-entropy and validation-AP early stopping. Acting as the regime selector in Fig.~\ref{fig:pipeline}, a conservative hysteresis state machine routes sustained high probability to Visual BC override (\textsc{Recover}) instead of Road-PD-dominant control (\textsc{Normal}), exiting naturally once probability drops or \emph{force-exiting at a 1.0\,s timeout cap} followed by cooldown (Appendix Table~\ref{tab:hyperparams}).
 
 \textbf{Why we omitted lookahead and decoupled audio scheduling.}
-To test offsetting human audio latency, we evaluated unconditional residual \textit{future-frame prediction} (L1 + gradient loss~\cite{mathieu2016deep}, Appendix~\ref{app:secondary}) and \textit{direct future-action prediction} ($k=63$). Frame prediction lowered pixel MAE over copying yet blurred road borders; action lookahead suffered high straight false positives (Fig.~\ref{fig:bc_diag}c) and wall crashes. Live human guidance therefore omits lookahead and rate-limits upstream $\approx 13$\,Hz decisions over a \emph{read-only} bridge (no terrain, player keeps keys): BC/PD consensus suppresses conflicts, recovery override applies when active, and scheduling outputs speech ($\le 1$\,Hz) or stereo tones ($\le 3$\,Hz; Appendix Table~\ref{tab:hyperparams}).
+To test offsetting human audio latency, we evaluated unconditional residual \textit{future-frame prediction} (L1 + gradient loss~\cite{mathieu2016deep}, Appendix~\ref{app:secondary}) and \textit{direct future-action prediction} ($k=63$). Frame prediction lowered pixel MAE over copying yet blurred road borders; action lookahead suffered high straight false positives (Fig.~\ref{fig:bc_diag}c) and wall crashes. Live human guidance therefore omits lookahead and rate-limits upstream driving decisions over a \emph{read-only} bridge (no terrain telemetry, player keeps keys): BC/PD consensus suppresses conflicts, recovery override applies when active, and scheduling outputs speech ($\le 1$\,Hz) or stereo tones ($\le 3$\,Hz; Appendix Table~\ref{tab:hyperparams}).
 
 \section{Offline Evaluation, Ablations, and Diagnostics}
 \label{sec:offline}
@@ -157,12 +157,12 @@ To test offsetting human audio latency, we evaluated unconditional residual \tex
     \toprule
     Controller (fixed start, 180\,s cap) & Terrain & Finished & Cross-Line (Wall) & Terrain-4 / Dec. & Ent / Ex / TO & Key Sources \\
     \midrule
-    Pure Visual BC (\texttt{pure\_bc}) & Off & 3 laps & \textbf{87.40} (92.67)\,s & 156/854 (18.3\%) & --- & 854 BC \\
-    Road-PD (\texttt{pd\_vision\_only}) & Off & Timeout (L2) & --- (180.05\,s) & 588/1,674 (35.1\%) & --- & 1,600 PD, 74 fb \\
-    Road-PD (\texttt{pd\_terrain}) & On & 3 laps & 112.91 (117.58)\,s & 167/1,097 (15.2\%) & --- & 1,091 PD, 6 fb \\
-    Hybrid 25/75 (\texttt{fusion\_2575\_vision}) & Off & Timeout (L2) & --- (180.08\,s) & 421/1,665 (25.3\%) & --- & 1,450 fus, 215 fb \\
-    Hybrid + Rec.\ Cap (\texttt{...\_cap\_vision}) & Off & \textbf{3 laps} & \textbf{88.62} (93.81)\,s & \textbf{78/866 (9.0\%)} & 1 / 0 / 1 & 847 fus, 10 rec, 9 fb \\
-    Hybrid + Rec.\ Cap (\texttt{...\_cap\_terrain}) & On & 3 laps & 99.79 (104.44)\,s & 140/971 (14.4\%) & 9 / 2 / 6 & 854 fus, 82 rec, 35 fb \\
+    Pure Visual BC & Off & 3 laps & \textbf{87.40} (92.67)\,s & 156/854 (18.3\%) & --- & 854 BC \\
+    Road-PD (vision only) & Off & Timeout (L2) & --- (180.05\,s) & 588/1,674 (35.1\%) & --- & 1,600 PD, 74 fb \\
+    Road-PD (with terrain) & On & 3 laps & 112.91 (117.58)\,s & 167/1,097 (15.2\%) & --- & 1,091 PD, 6 fb \\
+    Hybrid 25/75 (vision only) & Off & Timeout (L2) & --- (180.08\,s) & 421/1,665 (25.3\%) & --- & 1,450 fus, 215 fb \\
+    Hybrid + Rec.\ Cap (vision only) & Off & \textbf{3 laps} & \textbf{88.62} (93.81)\,s & \textbf{78/866 (9.0\%)} & 1 / 0 / 1 & 847 fus, 10 rec, 9 fb \\
+    Hybrid + Rec.\ Cap (with terrain) & On & 3 laps & 99.79 (104.44)\,s & 140/971 (14.4\%) & 9 / 2 / 6 & 854 fus, 82 rec, 35 fb \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -170,7 +170,7 @@ To test offsetting human audio latency, we evaluated unconditional residual \tex
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.75\textwidth]{figures/fig3_recovery_diagnostics.pdf}
-  \caption{Recovery detection and closed-loop dynamics. (a)~Precision, recall, and F1 versus threshold on Full and Clean Test (\texttt{run\_11--12}), contrasting offline max-F1 ($\tau=0.42$) with online entry ($\tau=0.80$). (b)~10\,s window from a prior 92.79\,s hybrid run showing low-speed recovery (natural exit) and a high-speed false positive safely bounded by the 1.0\,s timeout cap.}
+  \caption{Recovery detection and closed-loop dynamics. (a)~Precision, recall, and F1 versus threshold on Full and Clean Test (Runs 11--12), contrasting offline max-F1 ($\tau=0.42$) with online entry ($\tau=0.80$). (b)~10\,s window from a prior 92.79\,s hybrid run showing low-speed recovery (natural exit) and a high-speed false positive safely bounded by the 1.0\,s timeout cap.}
   \label{fig:rec_diag}
 \end{figure*}
 
@@ -178,20 +178,20 @@ To test offsetting human audio latency, we evaluated unconditional residual \tex
 Table~\ref{tab:bc_cv} evaluates four offline models across 6 disjoint 2-run test folds (8/2/2 whole-run splits), alongside canonical held-out and geometry checks. Four findings emerge:
 \textit{(1) Learning-rate sensitivity:} Without batch normalization, weighted CNN BC at $\text{LR}=10^{-3}$ suffered dying-ReLU collapse on 2/6 folds ($60.54\pm 21.79\%$ macro recall); lowering LR to $3\times 10^{-4}$ stabilized every fold and cut variance 35$\times$ (Fig.~\ref{fig:bc_diag}a).
 \textit{(2) Strong linear baseline:} Weighted L2 logistic regression on $20\times 30$ pixels ($C$ tuned on val macro recall) is surprisingly competitive because Peach Circuit's fixed camera makes coarse road layout linearly informative.
-\textit{(3) Mechanism of straight-line over-steering:} Comparing unweighted versus weighted CNN on identical folds isolates class weighting---it boosts minority turn recall to the highest macro recall ($78.02\%$) while cutting straight-\texttt{A} recall by 13\,pp. Deployed BC on \texttt{run\_11--12} confirms this pattern: its confusion matrix (Fig.~\ref{fig:bc_diag}b) shows 327 straight-to-turn errors versus only 10 Left$\leftrightarrow$Right flips (CUDA 1,162/1,622; CPU differs on one tie frame).
-\textit{(4) Input geometry matters:} An early audio script transposed nearest-neighbor resizing to $240\times 160$, which adaptive average pooling accepted silently. Replaying the same checkpoint on \texttt{run\_09--10} flipped 671 actions and cut valid-label agreement by \textbf{$-17.63$\,pp}, confirming strong reliance on native aspect ratio.
+\textit{(3) Mechanism of straight-line over-steering:} Comparing unweighted versus weighted CNN on identical folds isolates class weighting---it boosts minority turn recall to the highest macro recall ($78.02\%$) while cutting straight-A recall by 13\,pp. Deployed BC on Runs 11--12 confirms this pattern: its confusion matrix (Fig.~\ref{fig:bc_diag}b) shows 327 straight-to-turn errors versus only 10 Left$\leftrightarrow$Right flips (CUDA 1,162/1,622; CPU differs on one tie frame).
+\textit{(4) Input geometry matters:} An early audio script transposed nearest-neighbor resizing to $240\times 160$, which adaptive average pooling accepted silently. Replaying the same checkpoint on Runs 9--10 flipped 671 actions and cut valid-label agreement by \textbf{$-17.63$\,pp}, confirming strong reliance on native aspect ratio.
 
 \subsection{Lookahead Trade-off and Recovery-Head Ablations}
 Fig.~\ref{fig:bc_diag}c confirms why lookahead was dropped: initial $k=63$ lookahead improves macro F1 over reactive BC on future labels (0.4948 vs.\ 0.3418) yet hits only 37/103 scorable turns; pushing coverage higher via continuation or hard-sample mining drives straight false positives to 74.2\%, flooding a listener with false alerts.
 
-For the recovery head, because the frozen CNN backbone inherited weights exposed to \texttt{recovery\_06/07}, Table~\ref{tab:state_ablation} reports both Full Test and zero-overlap Clean Test (\texttt{run\_11--12}). Across 5 seeds, nonlinear MLP capacity beats a linear probe on AP and class weighting improves F1. Unexpectedly, ablating $h_{t-1}$ to a \textbf{single-frame $[h_t]$ MLP} consistently \emph{outperforms} 2-step concatenation on both test sets: doubling input width over irregular frame gaps with only 359 training positives mildly overfits, revealing a cleaner design for next-stage deployment. Deployed recall also varies markedly across runs (\texttt{run\_11} 20/33 vs.\ \texttt{run\_12} 0/10).
+For the recovery head, because the frozen CNN backbone inherited weights exposed to Recovery Runs 6--7, Table~\ref{tab:state_ablation} reports both Full Test and zero-overlap Clean Test (Runs 11--12). Across 5 seeds, nonlinear MLP capacity beats a linear probe on AP and class weighting improves F1. Unexpectedly, ablating $h_{t-1}$ to a \textbf{single-frame $[h_t]$ MLP} consistently \emph{outperforms} 2-step concatenation on both test sets: doubling input width over irregular frame gaps with only 359 training positives mildly overfits, revealing a cleaner design for next-stage deployment. Deployed recall also varies markedly across runs (Run 11: 20/33 vs.\ Run 12: 0/10).
 
 \section{Closed-Loop Driving, Audio Telemetry, and Conclusion}
 \label{sec:closedloop}
 
 \subsection{Fixed-Start Closed-Loop Benchmark and Recovery Dynamics}
-Table~\ref{tab:closedloop} compares all six autonomous configurations from the exact same fixed start (\texttt{mgba\_start.state}, 50cc GP, 180\,s cap, $N=1$) via emulator cross-line timing. Three insights emerge:
-\textit{(1) Vision-only terrain ablation:} Without \texttt{terrainType==4}, both vision-only PD and fixed fusion without the recovery head timed out at lap 2 with high off-road shares. Adding the bounded recovery head enabled a \emph{purely visual} hybrid controller to complete three laps in 88.62\,s with the lowest off-road rate (\textbf{9.0\%} vs.\ 18.3\% for pure BC), confirming Road-PD halves nominal wander while recovery preserves completion.
+Table~\ref{tab:closedloop} compares all six autonomous configurations from the exact same fixed start state (50cc GP, 180\,s cap, $N=1$) via emulator cross-line timing. Three insights emerge:
+\textit{(1) Vision-only terrain ablation:} Without the off-road terrain flag, both vision-only PD and fixed fusion without the recovery head timed out at lap 2 with high off-road shares. Adding the bounded recovery head enabled a \emph{purely visual} hybrid controller to complete three laps in 88.62\,s with the lowest off-road rate (\textbf{9.0\%} vs.\ 18.3\% for pure BC), confirming Road-PD halves nominal wander while recovery preserves completion.
 \textit{(2) Disturbance recovery and domain shift:} With terrain enabled, both Road-PD and hybrid recovery finished three laps, the hybrid surviving 9 recovery entries under AI traffic. Prior exploratory GP runs behaved similarly (Fig.~\ref{fig:rec_diag}b), whereas pure BC stalled at lap 0 in Time Trial from HUD and empty-track visual domain shift.
 \textit{(3) Why the timeout cap matters:} Fig.~\ref{fig:rec_diag} contrasts offline max-F1 ($\tau=0.42$) with online entry ($\tau=0.80$). Even at $\tau=0.80$, high-speed false positives occur; the 1.0\,s cap bounds them while engaging BC during true low-speed drops (6/7 exits in the 92.79\,s run were timeouts, not ``7 successful recoveries''). Under stochastic AI collisions, single-run lap times are descriptive rather than a strict speed ranking.
 
@@ -199,7 +199,7 @@ Table~\ref{tab:closedloop} compares all six autonomous configurations from the e
 Across four read-only sessions (Appendix Table~\ref{tab:audio_sessions}), the scheduler compressed $\approx 13$\,Hz vision into sparse cues. In the English-speech baseline, duplicate, busy, and cooldown gating turned 1,622 decisions into 121 utterances (median gap $\approx 1.0$\,s), achieving \textbf{89.47\%} one-second directional overlap (\textbf{84.62\%} excluding held keys); blinded speech and turns-only stereo tones (1.79 cues/s) showed similar overlap. Overlap measures alignment rather than accessibility gain: players anticipate turns, cues share 1\,s windows, and blinded play showed over-steering and wall contact.
 
 \subsection{Limitations and Conclusion}
-Five limitations remain: (1)~single-track data, repeated \texttt{run\_11--12} inspection, and Time Trial shift; (2)~upstream \texttt{recovery\_07} overlap (audited via Clean Test) and single-frame $[h_t]$ beating 2-step concatenation; (3)~single-run ($N=1$) GP trials under AI traffic (branched recovery next); (4)~unwired camera capture; and (5)~no blind user study yet. Overall, our decoupled prototype demonstrates real-time imitation, vision-only hybrid stability (9.0\% off-road), bounded recovery switching, and rate-limited audio cues.
+Five limitations remain: (1)~single-track data, repeated inspection of Runs 11--12, and Time Trial shift; (2)~upstream overlap on Recovery Run 7 (audited via Clean Test) and single-frame $[h_t]$ beating 2-step concatenation; (3)~single-run ($N=1$) GP trials under AI traffic (branched recovery next); (4)~unwired camera capture; and (5)~no blind user study yet. Overall, our decoupled prototype demonstrates real-time imitation, vision-only hybrid stability (9.0\% off-road), bounded recovery switching, and rate-limited audio cues.
 
 % =====================================================================
 % EXTRA PAGES (Excluded from the 4-page main body limit per course rules)
@@ -232,18 +232,20 @@ We evaluated this risk using both logged system telemetry and offline error anal
     \toprule
     Component & Exact Specification / Tuned Parameters \\
     \midrule
-    Visual BC CNN & Conv $1\!\to\!32$ ($8\times 8$, s4), $32\!\to\!64$ ($4\times 4$, s2), $64\!\to\!64$ ($3\times 3$, s1), ReLU, \texttt{AdaptiveAvgPool2d(6,8)}, \\
+    Data \& EDA   & 4-frame step (59.73\,FPS, $\approx 67$\,ms); empirical gaps 6--9 frames (mostly 6--7); $k=63$ lookahead (4,245 exact pairs vs.\ 4 at $k=60$); \\
+                  & standing start 1.0\,s excluded; median speed 812 (standard, 0.95\% $\le 250$) vs.\ 433 (recovery, 31.06\% $\le 250$); label window $\pm 4$ steps. \\
+    Visual BC CNN & Conv $1\!\to\!32$ ($8\times 8$, s4), $32\!\to\!64$ ($4\times 4$, s2), $64\!\to\!64$ ($3\times 3$, s1), ReLU, $6\times 8$ adaptive avg.\ pool, \\
                   & Linear $3072\!\to\!512$ (Drop 0.05) $\to 3$ (1,646,755 params). Grayscale: $(77R+150G+29B)\gg 8$. \\
-    BC Training   & Deployed: recovery fine-tune (\texttt{recovery\_01--07}, repeat 2) + 5-ep standard fine-tune (Adam, bs 64, \\
+    BC Training   & Deployed: recovery fine-tune (Recovery Runs 1--7, repeat 2) + 5-ep standard fine-tune (Adam, bs 64, \\
                   & LR $10^{-4}$, WD $10^{-4}$, seed 2026). 6-fold scratch CV: 20 ep, tuned LR $3\times 10^{-4}$ (vs.\ $10^{-3}$). \\
     Road-PD       & RGB scanlines $y\in\{84,88,\dots,144\}$; dual/single conf.\ $1.0/0.55$; fresh if valid $y\le 104$; $x_{\text{car}}=120$; \\
-                  & EMA $\alpha=0.6$; $e_t=-0.15 e_{\text{lat}} + 2o$; $k_d=6$; reset derivative if $\Delta f>8$ or road re-acquired. \\
+                  & EMA $\alpha=0.6$; $e_t=-0.15 e_{\text{lat}} + 2o$; $k_d=6$; reset derivative if $\Delta f>8$ or road re-acquired; off-road flag \textit{terrainType}=4. \\
     Auto Fusion   & Conf.\ $\ge 0.50$; $c_t=0.25 s_t + 0.75 u_t$, deadband $\pm 0.15$; continuous steering limiter $0.3$\,s ($\approx 18$ frames). \\
-    Recovery Head & Frozen $[h_t,h_{t-1}]\in\mathbb{R}^{6144}\!\to\!\text{LN}\!\to\!256\!\to\!128\!\to\!2$ (ReLU, Drop 0.2; 1,618,562 params; 3,265,317 unique). \\
+    Recovery Head & Frozen $[h_t,h_{t-1}]\in\mathbb{R}^{6144}\!\to\!\text{LN}\!\to\!256\!\to\!128\!\to\!2$ (ReLU, Drop 0.2; 1,618,562 params; 3,265,317 unique; +0.21\,ms GPU). \\
                   & Train/val/test: 6,992 (359 pos) / 1,726 (91 pos) / 1,693 (79 pos). AdamW LR $10^{-3}$, WD $10^{-4}$, bs 256, \\
                   & pos weight 18.48, val AP early stop (best ep 55). Val F1 th $=0.42$. \\
     State Machine & Enter after 3 consecutive $p_{\text{rec}}\ge 0.80$; hold $\ge 0.5$\,s; natural exit after $0.5$\,s $<0.05$; timeout cap $1.0$\,s; cooldown $0.5$\,s. \\
-    Audio Loop    & Read-only bridge, no terrain. Speech: cached \texttt{Left/Right/Accelerate}, min gap $1.0$\,s, repeat $0.8$\,s (rate 300). \\
+    Audio Loop    & Read-only bridge, no terrain. Speech: cached Left/Right/Accelerate, min gap $1.0$\,s, repeat $0.8$\,s (rate 300). \\
                   & Stereo tones: turns-only, $0.18$\,s (660\,Hz left / 880\,Hz right), min gap $0.33$\,s ($\le 3$\,Hz). \\
     \bottomrule
   \end{tabular}
@@ -258,10 +260,10 @@ We evaluated this risk using both logged system telemetry and offline error anal
     \toprule
     Session (Mode) & Duration (s) & Decisions & Spoken (L / R / A) & 1\,s Overlap & New-Key Overlap & Censored \\
     \midrule
-    English speech baseline (\texttt{all}) & 126.58 & 1,622 & 121 (51 / 25 / 45) & 68/76 (89.47\%) & 44/52 (84.62\%) & 0 \\
-    Blinded-screen speech (\texttt{blind}) & 165.35 & 2,118 & 159 (86 / 30 / 43) & 97/116 (83.62\%) & 51/68 (75.00\%) & 0 \\
-    Shorter English speech (\texttt{speech2}) & 58.26 & 747 & 57 (23 / 13 / 21) & 32/36 (88.89\%) & 18/22 (81.82\%) & 1 \\
-    Stereo tones, turns-only (\texttt{tones}) & 102.61 & 1,315 & 184 (150 / 34 / 0) & 160/184 (86.96\%) & 92/113 (81.42\%) & 2 \\
+    English speech baseline (all cues) & 126.58 & 1,622 & 121 (51 / 25 / 45) & 68/76 (89.47\%) & 44/52 (84.62\%) & 0 \\
+    Blinded-screen speech (all cues) & 165.35 & 2,118 & 159 (86 / 30 / 43) & 97/116 (83.62\%) & 51/68 (75.00\%) & 0 \\
+    Shorter English speech (all cues) & 58.26 & 747 & 57 (23 / 13 / 21) & 32/36 (88.89\%) & 18/22 (81.82\%) & 1 \\
+    Stereo tones, turns-only (3\,Hz cap) & 102.61 & 1,315 & 184 (150 / 34 / 0) & 160/184 (86.96\%) & 92/113 (81.42\%) & 2 \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -279,15 +281,15 @@ In accordance with EPFL CS-433 and ICLR transparency guidelines, we disclose how
 
 \subsection{Secondary Modeling Explorations}
 \textbf{From-scratch RL (PPO and Double DQN).}
-Early prototypes trained PPO ($\gamma=0.99$, GAE $\lambda=0.95$, clip 0.2, rollout 128, entropy 0.03) and Double DQN (Smooth L1 loss) on Peach Circuit using checkpoint progress (29/lap, 87/race) and shaped penalties. In a logged PPO run (\texttt{ppo\_train\_20261128\_173605.jsonl}, 5,407 steps, 196 episodes, 42 updates), terminations were wrong-way (112), stall (76), stage goal (4), and excess wall hits (4), with 426/453 non-forced final-500 steps collapsing to straight acceleration.
+Early prototypes trained PPO ($\gamma=0.99$, GAE $\lambda=0.95$, clip 0.2, rollout 128, entropy 0.03) and Double DQN (Smooth L1 loss) on Peach Circuit using checkpoint progress (29/lap, 87/race) and shaped penalties. In a logged PPO run (\textit{ppo\_train\_20261128\_173605.jsonl}, 5,407 steps, 196 episodes, 42 updates), terminations were wrong-way (112), stall (76), stage goal (4), and excess wall hits (4), with 426/453 non-forced final-500 steps collapsing to straight acceleration.
 
 \textbf{Unconditional future-frame image prediction.}
 Residual image predictors (L1 + $0.2\times$ gradient loss~\cite{mathieu2016deep}, Adam, 8 epochs, batch 16, LR $2\times 10^{-4}$, seed 2026) lowered grayscale MAE over copying at $64\pm 2$ frames (16.24 vs.\ 20.73 on 401 pairs) and $8\pm 2$ frames (11.88 vs.\ 13.10 on 406 pairs), and matched copying at $\approx 60$ frames with edge loss (18.15 vs.\ 18.14 on 44 pairs; 24.00 without edge loss), but L1 averaging blurred road borders needed for downstream control.
 
 \textbf{Team post-training exploration (Stage 4 Combined).}
-In branch \texttt{post-train}, a team member fine-tuned the entire BC backbone on 2,720 mixed standard/recovery/correction pairs (34 episodes, parent-race split 1,947/458/315, LR $2\times 10^{-4}$, best epoch 3, \texttt{bc\_stage4\_combined.pt}, SHA-256 prefix \texttt{20fd665a}). On that branch's separate 20-start harness, both base BC and Combined completed 20/20 starts (median 235.5\,s vs.\ 158.1\,s), and Combined improved paired perturbation recoveries (1/3$\to$3/3 tuning; 0/3$\to$3/3 sealed; 7/11 vs.\ 10/10 extended with unequal denominators). Our main closed-loop system uses frozen base BC plus the modular recovery head rather than \texttt{bc\_stage4\_combined.pt}; timings across harnesses are not pooled.
+In the \textit{post-train} branch, a team member fine-tuned the entire BC backbone on 2,720 mixed standard/recovery/correction pairs (34 episodes, parent-race split 1,947/458/315, LR $2\times 10^{-4}$, best epoch 3, \textit{bc\_stage4\_combined.pt}, SHA-256 prefix \textit{20fd665a}). On that branch's separate 20-start harness, both base BC and Combined completed 20/20 starts (median 235.5\,s vs.\ 158.1\,s), and Combined improved paired perturbation recoveries (1/3$\to$3/3 tuning; 0/3$\to$3/3 sealed; 7/11 vs.\ 10/10 extended with unequal denominators). Our main closed-loop system uses frozen base BC plus the modular recovery head rather than \textit{bc\_stage4\_combined.pt}; timings across harnesses are not pooled.
 
 \subsection{Environment, Hashes, Runtime, and Scripts}
-Python 3.11.7, PyTorch 2.2.1 (CUDA), NumPy 1.26.4, scikit-learn 1.2.2, Matplotlib 3.8.0, mGBA; NVIDIA RTX 4060 Laptop GPU. Artifact SHA-256 hashes: \path{bc_model_v8.pt} (\texttt{ed4c8257...114726d}), \path{state_head_v2.pt} (\texttt{07c80d85...0fe05c1}), \path{mgba_start.state} (\texttt{a1d532bb...9ec5db}). Training runtime on RTX 4060: 1 BC epoch $\approx 1.86$\,s (20-epoch scratch fold $\approx 35$\,s); all 4 Recovery Head 5-seed ablations $\approx 35$\,s total. Single-frame inference: $0.36\pm 0.13$\,ms (BC) and $0.57\pm 0.20$\,ms (BC+Head) on GPU; $5.16\pm 0.44$\,ms and $5.44\pm 0.45$\,ms on CPU. Reproduction scripts: \path{Report/Write_EPFL/scripts/run_offline_experiments.py}, \path{run_cnn_lr3e4_cv.py}, \path{audit_exp1.py}, and \path{Report/Write_IEEE/generate_ieee_figures.py}.
+Python 3.11.7, PyTorch 2.2.1 (CUDA), NumPy 1.26.4, scikit-learn 1.2.2, Matplotlib 3.8.0, mGBA; NVIDIA RTX 4060 Laptop GPU. Artifact SHA-256 hashes: \textit{bc\_model\_v8.pt} (ed4c8257...114726d), \textit{state\_head\_v2.pt} (07c80d85...0fe05c1), \textit{mgba\_start.state} (a1d532bb...9ec5db). Training runtime on RTX 4060: 1 BC epoch $\approx 1.86$\,s (20-epoch scratch fold $\approx 35$\,s); all 4 Recovery Head 5-seed ablations $\approx 35$\,s total. Single-frame inference: $0.36\pm 0.13$\,ms (BC) and $0.57\pm 0.20$\,ms (BC+Head) on GPU; $5.16\pm 0.44$\,ms and $5.44\pm 0.45$\,ms on CPU. Reproduction scripts: \textit{Report/Write\_EPFL/scripts/run\_offline\_experiments.py}, \textit{run\_cnn\_lr3e4\_cv.py}, \textit{audit\_exp1.py}, and \textit{Report/Write\_IEEE/generate\_ieee\_figures.py}.
 
 \end{document}
