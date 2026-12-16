@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -50,6 +51,29 @@ class BehaviorCloningCNN(nn.Module):
         if observation.ndim == 3:
             observation = observation.unsqueeze(1)
         return self.classifier(self.features(observation))
+
+
+@torch.inference_mode()
+def logits_on_frames(network, frames):
+    """Shared driver/evaluator inference: native uint8 frames, normalized once.
+
+    A single [160,240] image or a batch [N,160,240] is accepted. Floating
+    inputs are rejected so normalized predictions cannot be divided twice.
+    Returns [N,classes] logits before any driving steering limiter.
+    """
+    frames = np.asarray(frames)
+    if frames.dtype != np.uint8 or frames.ndim not in (2, 3):
+        raise ValueError("Policy input must be uint8 [160,240] or [N,160,240]")
+    if frames.shape[-2:] != tuple(common.OBSERVATION_SHAPE):
+        raise ValueError("Policy input must preserve the native full frame")
+    if frames.ndim == 2:
+        frames = frames[None]
+    if not len(frames):
+        raise ValueError("Empty policy batch")
+    network.eval()
+    device = next(network.parameters()).device
+    tensor = torch.from_numpy(np.ascontiguousarray(frames)).to(device=device, dtype=torch.float32)
+    return network(tensor.div_(255.0).unsqueeze_(1))
 
 
 def load_weights_for_finetune(model, payload, new_class_masks):
