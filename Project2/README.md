@@ -3,7 +3,8 @@
 **EPFL CS-433 Machine Learning — Project 2 (ML4Science, Fall 2026)**
 
 - **Authors:** Boheng Shang (`boheng.shang@epfl.ch`), Boyi Cui (`boyi.cui@epfl.ch`), Handong Ding (`handong.ding@epfl.ch`)
-[Report PDF](Report/Write_IEEE/main.pdf) · [LaTeX](Report/Write_IEEE/main.tex) · [Input manifest](Report/evidence/inputs.json) · [Local audit](Report/review.md)
+
+[Report PDF](Report/Write_Course/main.pdf) · [LaTeX](Report/Write_Course/main.tex) · [Input manifest](Report/evidence/inputs.json) · [Local audit](Report/review.md)
 
 ## 1. What the system does
 
@@ -28,7 +29,8 @@ Run **all** commands below from the directory containing `reproduce.py` and `Sup
 | `audio_output.py` and `in_game_audio_demo.py` | Speech adapter, stereo tones, scheduler and read-only mGBA bridge |
 | `Report/Write_EPFL/scripts/` and `experiments/` inside `Write_EPFL/` | Evaluation scripts and frozen reference JSON files |
 | `Report/evidence/` | Input hashes, selected driving/audio records and lookahead metrics. Logs retain fields used in the calculations, with local paths removed and audio times shifted to a common origin per session. |
-| `Report/Write_IEEE/` | Manuscript, bibliography, figure generator, native screenshot and compiled PDF |
+| `Report/Write_Course/` | Submission PDF, LaTeX source, figures and bibliography using the [course template](https://github.com/epfml/ML_course/tree/main/projects/project1/latex-example-paper) |
+| `Report/Write_IEEE/` | Alternate IEEE layout and common figure generator |
 | `artifacts/` | Local, ignored output. Keep fresh fits and downloaded archives out of the reference directories. |
 
 The project repository is [Full Self Drifting](https://github.com/epfl-thl2/MLproject2026-FSD-Full-Self-Drifting). Local copies use the following source revisions.
@@ -115,7 +117,8 @@ Figures 1, 3 and 4 read the frozen JSON and curated evidence. Fig. 2 is the orig
 
 ```powershell
 python Report/Write_IEEE/generate_ieee_figures.py
-Push-Location Report/Write_IEEE
+Copy-Item Report/Write_IEEE/figures/fig*.pdf Report/Write_Course/figures/
+Push-Location Report/Write_Course
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 Pop-Location
 ```
@@ -178,9 +181,26 @@ In accordance with EPFL CS-433 and ICLR transparency guidelines:
 
 ---
 
-## 7. Acknowledgments & References
+## 7. Third-Party Libraries and Software
 
-We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure, and the developers of [mGBA](https://mgba.io/), [PyTorch](https://pytorch.org/), [NumPy](https://numpy.org/), and [scikit-learn](https://scikit-learn.org/). *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems and is used strictly for academic research without redistributing game ROMs.
+The table covers the evaluated pipeline and the report figures. Install the Python dependencies from [requirements.txt](requirements.txt). The [report bibliography](Report/Write_Course/references.bib) lists the seven research references cited in the paper.
 
+| Software | Version | Use in this project | Citation |
+| --- | --- | --- | --- |
+| [mGBA](https://mgba.io/) | 0.10.5 | Emulation, Lua communication, frame capture, telemetry and controller input | V. Pfau, *mGBA: Game Boy Advance Emulator*. |
+| [PyTorch](https://pytorch.org/) | 2.2.1 | CNN and recovery-head training, optimization and inference | A. Paszke et al., [PyTorch: An Imperative Style, High-Performance Deep Learning Library](https://papers.nips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html), NeurIPS 32, 2019. |
+| [NumPy](https://numpy.org/) | 1.26.4 | Frame arrays, NPZ demonstrations and numerical processing | C. R. Harris et al., [Array programming with NumPy](https://doi.org/10.1038/s41586-020-2649-2), *Nature* 585, 357–362, 2020. |
+| [scikit-learn](https://scikit-learn.org/) | 1.2.2 | Logistic regression, feature scaling, confusion matrices and classification metrics | F. Pedregosa et al., [Scikit-learn: Machine Learning in Python](https://jmlr.org/papers/v12/pedregosa11a.html), *JMLR* 12, 2825–2830, 2011. |
+| [Matplotlib](https://matplotlib.org/) | 3.8.0 | Pipeline diagram, learning curves and diagnostic figures | Matplotlib Developers, *Matplotlib* 3.8.0. |
+| [Pillow](https://python-pillow.org/) | 10.2.0 | Image loading, conversion, saving and evaluation panels | Pillow Contributors, *Pillow*, Python Imaging Library fork, 10.2.0. |
+| [SciPy](https://scipy.org/) | 1.11.4 | Connected-component labeling with `scipy.ndimage.label` in `prediction/src/road_edges.py` | SciPy Developers, *SciPy* 1.11.4. |
 
-The pinned numerical and plotting stack is in [requirements.txt](requirements.txt). See [SciPy](https://scipy.org/), [Matplotlib](https://matplotlib.org/) and [Pillow](https://python-pillow.org/) in addition to the libraries above. [Stable Retro](https://github.com/Farama-Foundation/stable-retro) is optional for legacy Gym Retro experiments. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) was used as a game-integration reference. No license file was found in that checkout. It is excluded from the runtime bundle. See the [bibliography](Report/Write_IEEE/references.bib) for algorithm and software citations.
+### Visual architecture
+
+The three convolutional layers of the V8 visual encoder follow the Atari network of V. Mnih et al., [Human-level control through deep reinforcement learning](https://doi.org/10.1038/nature14236), *Nature* 518, 529–533, 2015. Our implementation takes one grayscale frame, adds 6 × 8 adaptive average pooling and uses a supervised three-action classifier. V8 was trained from demonstrations without importing Atari weights.
+
+### Environment and acknowledgments
+
+We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure. *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems. The project uses the game for academic research and does not distribute ROMs.
+
+[Stable Retro](https://github.com/Farama-Foundation/stable-retro) 1.0.1 is optional for the historical integration test. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. Section 2 records the Road-PD and audio component revisions and the road detector's source of inspiration.

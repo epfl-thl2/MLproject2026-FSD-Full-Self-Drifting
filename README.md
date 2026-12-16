@@ -3,7 +3,8 @@
 **EPFL CS-433 Machine Learning — Project 2 (ML4Science, Fall 2026)**
 
 - **Authors:** Boheng Shang (`boheng.shang@epfl.ch`), Boyi Cui (`boyi.cui@epfl.ch`), Handong Ding (`handong.ding@epfl.ch`)
-- **Final Report (IEEE Two-Column PDF):** [`Project2/Report/Write_IEEE/main.pdf`](Project2/Report/Write_IEEE/main.pdf) (LaTeX source: [`Project2/Report/Write_IEEE/main.tex`](Project2/Report/Write_IEEE/main.tex))
+- **Final report (course template):** [`Project2/Report/Write_Course/main.pdf`](Project2/Report/Write_Course/main.pdf) (LaTeX source: [`Project2/Report/Write_Course/main.tex`](Project2/Report/Write_Course/main.tex))
+- [Reproduction guide](Project2/README.md) · [Software and architecture citations](#7-third-party-libraries-and-software) · [Alternate IEEE PDF](Project2/Report/Write_IEEE/main.pdf)
 - **Game & Environment:** *Mario Kart: Super Circuit* (USA, Peach Circuit, 50cc GP) on mGBA *(no game ROMs are distributed in this repository)*
 
 ---
@@ -21,7 +22,7 @@ Throughout development, we kept four scientific propositions strictly separate:
 ### How Each Bottleneck Shaped the Final Architecture
 
 1. **From-Scratch RL → Supervised Visual Behavior Cloning (BC):**
-   Early model-free RL prototypes (PPO, Double DQN) suffered under slow real-time emulator sampling: in a 196-episode logged PPO run, 96% of episodes terminated wrong-way or stalled, collapsing to 94% straight acceleration in the final 500 non-forced steps. Switching to single-frame **Visual BC** (Atari-style CNN with three ReLU convolutions, a $6\times 8$ adaptive average-pooling layer, and a two-layer fully connected classifier; 1.65M parameters) provided dense per-decision supervision over 12 whole-run standard demonstrations (9,883 decisions) plus 7 recovery runs.
+   Early model-free RL prototypes (PPO, Double DQN) suffered under slow real-time emulator sampling: in a 196-episode logged PPO run, 96% of episodes terminated wrong-way or stalled, collapsing to 426 straight accelerations among 453 non-forced, post-start decisions in the last 500 steps. Switching to single-frame **Visual BC** ([Atari-style CNN](#visual-architecture) with three ReLU convolutions, a $6\times 8$ adaptive average-pooling layer, and a two-layer fully connected classifier; 1.65M parameters) provided dense per-decision supervision over 12 whole-run standard demonstrations (9,883 decisions) plus 7 recovery runs.
 2. **Whole-Run Splits & EDA-Driven Labels:**
    Splitting strictly by *whole run* prevented adjacent-frame leakage. EDA revealed three concrete properties:
    - *Action skew:* `A` (straight) comprises 59.6% of training frames and left turns outnumber right turns $1.80\times$ on counter-clockwise Peach Circuit, motivating inverse-frequency class weighting.
@@ -97,7 +98,8 @@ The full pipeline follows a clean **three-layer decoupled flow** (matching Fig. 
 | `Project2/prediction/` | Geometric RGB Road-PD controller (`src/road_follow.py`, calibrated configs `examples/road_race_controller.json`, `road_follow_widths.json`) and calibration tools. |
 | `Project2/vedio_catch/` | Standalone physical camera-capture & screen-rectification module (SIFT/YOLO corner detection, live camera tracker, V8 comparison). |
 | `Project2/ReinforceLearning/` | Early from-scratch RL prototypes (PPO & Double DQN) and mGBA communication bridge (`src/observation.py`, `src/config.py`). |
-| `Project2/Report/Write_IEEE/` | Final 7-page IEEE two-column report (`main.tex`, `main.pdf`, `references.bib`, `IEEEtran.cls`, `figures/`, `generate_ieee_figures.py`). |
+| `Project2/Report/Write_Course/` | Course-template submission with seven research references. |
+| `Project2/Report/Write_IEEE/` | Alternate IEEE layout and the figure generator shared by both layouts. |
 | `Project2/Report/Write_EPFL/scripts/` | Automated offline reproducibility scripts (`run_offline_experiments.py`, `run_cnn_lr3e4_cv.py`, `audit_exp1.py`) and verified JSON outputs (`../experiments/`). |
 | `tests/` & `Project2/Automatic_test/` | Unit tests for the audio scheduler and helper modules. |
 
@@ -138,7 +140,7 @@ Tested environment: **Windows 10/11**, **Python 3.11.7**, **PyTorch 2.2.1 (CUDA,
 
 ```bash
 # 1. Install core Python dependencies
-pip install -r requirements.txt
+pip install -r Project2/requirements.txt
 pip install torch numpy scikit-learn matplotlib pillow pytest
 
 # (Optional) Dependencies for the standalone YOLO/SIFT camera-capture module
@@ -249,9 +251,9 @@ python -m Project2.vedio_catch.src.auto_corners Project2/vedio_catch/inputs/m1 -
 
 ---
 
-### F. Compile the Final IEEE LaTeX Report
+### F. Compile the course report
 ```bash
-cd Project2/Report/Write_IEEE
+cd Project2/Report/Write_Course
 pdflatex main.tex
 bibtex main
 pdflatex main.tex
@@ -285,6 +287,26 @@ In accordance with EPFL CS-433 and ICLR transparency guidelines:
 
 ---
 
-## 7. Acknowledgments & References
+## 7. Third-Party Libraries and Software
 
-We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure, and the developers of [mGBA](https://mgba.io/), [PyTorch](https://pytorch.org/), [NumPy](https://numpy.org/), and [scikit-learn](https://scikit-learn.org/). *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems and is used strictly for academic research without redistributing game ROMs.
+The table covers the evaluated pipeline and the report figures. Use [Project2/requirements.txt](Project2/requirements.txt) for the report pipeline. The root requirements file targets the earlier Stable-Retro setup. The [report bibliography](Project2/Report/Write_Course/references.bib) lists the seven research references cited in the paper.
+
+| Software | Version | Use in this project | Citation |
+| --- | --- | --- | --- |
+| [mGBA](https://mgba.io/) | 0.10.5 | Emulation, Lua communication, frame capture, telemetry and controller input | V. Pfau, *mGBA: Game Boy Advance Emulator*. |
+| [PyTorch](https://pytorch.org/) | 2.2.1 | CNN and recovery-head training, optimization and inference | A. Paszke et al., [PyTorch: An Imperative Style, High-Performance Deep Learning Library](https://papers.nips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html), NeurIPS 32, 2019. |
+| [NumPy](https://numpy.org/) | 1.26.4 | Frame arrays, NPZ demonstrations and numerical processing | C. R. Harris et al., [Array programming with NumPy](https://doi.org/10.1038/s41586-020-2649-2), *Nature* 585, 357–362, 2020. |
+| [scikit-learn](https://scikit-learn.org/) | 1.2.2 | Logistic regression, feature scaling, confusion matrices and classification metrics | F. Pedregosa et al., [Scikit-learn: Machine Learning in Python](https://jmlr.org/papers/v12/pedregosa11a.html), *JMLR* 12, 2825–2830, 2011. |
+| [Matplotlib](https://matplotlib.org/) | 3.8.0 | Pipeline diagram, learning curves and diagnostic figures | Matplotlib Developers, *Matplotlib* 3.8.0. |
+| [Pillow](https://python-pillow.org/) | 10.2.0 | Image loading, conversion, saving and evaluation panels | Pillow Contributors, *Pillow*, Python Imaging Library fork, 10.2.0. |
+| [SciPy](https://scipy.org/) | 1.11.4 | Connected-component labeling with `scipy.ndimage.label` in `Project2/prediction/src/road_edges.py` | SciPy Developers, *SciPy* 1.11.4. |
+
+### Visual architecture
+
+The three convolutional layers of the V8 visual encoder follow the Atari network of V. Mnih et al., [Human-level control through deep reinforcement learning](https://doi.org/10.1038/nature14236), *Nature* 518, 529–533, 2015. Our implementation takes one grayscale frame, adds 6 × 8 adaptive average pooling and uses a supervised three-action classifier. V8 was trained from demonstrations without importing Atari weights.
+
+### Environment and acknowledgments
+
+We thank the EPFL CS-433 Machine Learning teaching team for course guidance and infrastructure. *Mario Kart: Super Circuit* is a trademark of Nintendo / Intelligent Systems. The project uses the game for academic research and does not distribute ROMs.
+
+[Stable Retro](https://github.com/Farama-Foundation/stable-retro) 1.0.1 is optional for the historical integration test. The local Reference checkout of [MarioKartSuperCircuit-GbAdvance](https://github.com/LorenzoSimoncini2/MarioKartSuperCircuit-GbAdvance/tree/0e5c54ba0eb12e876eb2f2dd41fdeeb71946b8a6) served as a game-integration reference. We found no license file in that checkout and excluded it from the runtime bundle. [Section 2 of the reproduction guide](Project2/README.md#2-layout-and-versions) records the Road-PD and audio component revisions and the road detector's source of inspiration.
