@@ -5,6 +5,7 @@
 - **Authors:** Boheng Shang (`boheng.shang@epfl.ch`), Boyi Cui (`boyi.cui@epfl.ch`), Handong Ding (`handong.ding@epfl.ch`)
 - **Final report (course template):** [`Project2/Report/Write_Course/main.pdf`](Project2/Report/Write_Course/main.pdf) (LaTeX source: [`Project2/Report/Write_Course/main.tex`](Project2/Report/Write_Course/main.tex))
 - [Reproduction guide](Project2/README.md) · [Software and architecture citations](#7-third-party-libraries-and-software) · [Alternate IEEE PDF](Project2/Report/Write_IEEE/main.pdf)
+- **Training data and checkpoints:** [Download fsd-inputs-20261216.zip from Google Drive](https://drive.google.com/file/d/1Fnl5ywE1K3MSkmcD-_R9n10tx0xfoGxX/view?usp=sharing) (116.4 MiB). See the [installation and verification steps](Project2/README.md#3-installation-and-inputs).
 - **Game & Environment:** *Mario Kart: Super Circuit* (USA, Peach Circuit, 50cc GP) on mGBA *(no game ROMs are distributed in this repository)*
 
 ---
@@ -97,7 +98,7 @@ python Project2/Report/Write_EPFL/scripts/check_report_evidence.py
 
 For the following workflows, run `cd Project2` once and use the commands in the [project guide](Project2/README.md).
 
-- [Restore and verify the inputs](Project2/README.md#3-installation-and-inputs). Git includes both deployed checkpoints. Full verification and retraining also need 12 standard and 7 recovery demonstrations supplied separately. Check their hashes against the [manifest](Project2/Report/evidence/inputs.json).
+- [Restore and verify the inputs](Project2/README.md#3-installation-and-inputs). Git includes both deployed checkpoints. For full verification and retraining, download the ZIP above and save it in `Project2/`. It contains 12 standard and 7 recovery demonstrations plus both checkpoints. Check their hashes against the [manifest](Project2/Report/evidence/inputs.json).
 - [Retrain, run cross-validation and rebuild the report](Project2/README.md#4-reproduction). The five-stage recipe writes new weights separately from the originals.
 - [Drive autonomously](Project2/README.md#d-record-new-data-or-drive-autonomously) or [run player guidance](Project2/README.md#e-read-only-player-guidance). Live runs require mGBA 0.10.5 with Lua scripting and a user-supplied game. Only the autonomous controller writes button inputs.
 

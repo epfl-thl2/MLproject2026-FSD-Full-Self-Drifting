@@ -49,14 +49,31 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-The Git checkout includes the two deployed checkpoints. To check the supplied models, audio and archived results without demonstrations, use the first block in Section 4A. For training or full verification, restore the demonstrations as described below.
+The Git checkout includes both deployed checkpoints. For a quick check without training data, run the first block in Section 4A.
 
-`python reproduce.py verify` checks the byte count and SHA-256 of 12 normal and 7 recovery NPZ files under `SupervisedLearning/demonstrations/` plus `bc_model_v8.pt` and `state_head_v2.pt` under `SupervisedLearning/checkpoints/`. If the files already pass, skip installation. Only load trusted checkpoints.
+### Download the inputs for full verification and retraining
 
-- To restore just the two deployed weights from the pinned GitHub revision run `python reproduce.py install --source models`. This needs access to that revision. It cannot supply missing demonstrations.
-- With an authorized copy of the input bundle in the working directory, run `python reproduce.py install --source fsd-inputs-20261216.zip` and then `python reproduce.py verify`. The same option accepts a direct HTTPS URL. Existing files with different hashes cause an error. No public archive URL has been verified.
-- To create a local bundle from verified inputs run `python reproduce.py pack` once. It writes `artifacts/fsd-inputs-20261216.zip` and refuses to replace an existing bundle. The original archive is 122,030,707 bytes, SHA-256 `687f2ac0be96f1c1ddf2493caa03cfd7b6ecc0bc9b6fd89b283aa22ce1e90649`. ZIP timestamps may differ on repacking. The manifest is authoritative for the contents.
-- **Do not commit the archive or the 18 oversized historical RL checkpoints to ordinary Git.** The RL weights are unnecessary for the deployed system. For files above 100 MB required for reproduction, use approved, versioned hosting and give graders access, the exact URL and hashes. The 21 individual inputs are each below the limit. Check redistribution permission before sharing any recordings. No ROM, battery save or emulator state is in the bundle.
+1. [Download fsd-inputs-20261216.zip from Google Drive](https://drive.google.com/file/d/1Fnl5ywE1K3MSkmcD-_R9n10tx0xfoGxX/view?usp=sharing) in a browser. Drive may ask for confirmation because of the file size. Save the ZIP next to `reproduce.py` in `Project2/`. Keep it compressed.
+2. Run the following commands from `Project2/` in PowerShell. Use the local ZIP path for `--source` because the Drive link opens a web page.
+
+```powershell
+$zip = ".\fsd-inputs-20261216.zip"
+$expected = "687f2ac0be96f1c1ddf2493caa03cfd7b6ecc0bc9b6fd89b283aa22ce1e90649"
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
+    throw "Unexpected archive checksum. Check the download."
+}
+python reproduce.py install --source $zip
+python reproduce.py verify
+```
+
+The archive is 122,030,707 bytes (116.4 MiB). It contains 12 standard and 7 recovery recordings in `SupervisedLearning/demonstrations/` and two weights, `bc_model_v8.pt` and `state_head_v2.pt`, in `SupervisedLearning/checkpoints/`. It contains no game ROM, battery save or emulator state.
+
+The installer checks each file against the [input manifest](Report/evidence/inputs.json) and refuses to overwrite files with different hashes. A successful check prints `Verified 21 files by size and SHA-256.` If the ZIP is already in `artifacts/`, set `$zip = ".\artifacts\fsd-inputs-20261216.zip"` instead.
+
+### Other input options
+
+- To restore only the two deployed weights, run `python reproduce.py install --source models`. This downloads them from a pinned GitHub revision.
+- To rebuild a local archive from verified inputs, run `python reproduce.py pack`. It creates `artifacts/fsd-inputs-20261216.zip` and refuses to replace an existing archive. ZIP timestamps can change the archive checksum on repacking. Use the manifest to verify individual files.
 
 ## 4. Reproduction
 
