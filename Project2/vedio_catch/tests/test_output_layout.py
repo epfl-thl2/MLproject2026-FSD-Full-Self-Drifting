@@ -171,9 +171,10 @@ class OutputLayoutTests(unittest.TestCase):
                     f"s2_{name}_compare.png", "summary.json"})
                 summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
                 self.assertEqual(len(summary["rows"]), 1)
-                self.assertEqual(Path(summary["rows"][0]["camera_image"]), root / f"{name}.jpg")
+                self.assertEqual(Path(summary["rows"][0]["camera_image"]),
+                                 (root / f"{name}.jpg").resolve(strict=True))
                 self.assertTrue(summary["rows"][0]["default"]["agrees"])
-                self.assertIn(folder / f"s2_{name}_corners.json", paths)
+                self.assertIn((folder / f"s2_{name}_corners.json").resolve(strict=True), paths)
 
     def test_click_export_uses_custom_root_and_sample_number(self):
         with tempfile.TemporaryDirectory() as temporary:

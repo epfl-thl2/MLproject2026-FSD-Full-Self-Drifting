@@ -42,8 +42,8 @@ class YoloCanvasDetector:
         try:
             from ultralytics import YOLO
         except ImportError as exc:      # pragma: no cover - depends on the environment
-            raise ImportError("YOLO backend needs `pip install ultralytics` "
-                              "(see Project2/vedio_catch/requirements-yolo.txt)") from exc
+            raise ImportError("Use the dedicated camera environment described in "
+                              "Project2/vedio_catch/README.md#setup") from exc
         weights = Path(weights)
         if not weights.exists():
             raise FileNotFoundError(f"YOLO weights not found: {weights}")

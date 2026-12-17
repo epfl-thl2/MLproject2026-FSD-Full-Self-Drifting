@@ -387,6 +387,18 @@ class ObservationReader:
         """Save the current emulator state to config.MGBA_STATE_PATH."""
         return self._receive(self._send("SAVE"))
 
+    def finish(self):
+        """Tell Lua this session completed before closing the TCP connection."""
+        try:
+            response = self._receive(self._send("CLOSE"))
+            if response.get("command") != "CLOSE":
+                raise RuntimeError("mGBA did not acknowledge session completion")
+            return response
+        finally:
+            # No further commands after CLOSE, even if its reply was lost.
+            # Bypass the subclass hook that would send an extra RELEASE.
+            ObservationReader.close(self)
+
     def load_state(self):
         """Load config.MGBA_STATE_PATH without sending game controls."""
         return self._receive(self._send("LOAD"))
@@ -792,6 +804,9 @@ local function handle(command)
         respond("MKSC_ACK " .. request .. " RELEASE " .. bridge.generation)
     elseif op == "PING" then
         respond("MKSC_ACK " .. request .. " PING " .. bridge.generation)
+    elseif op == "CLOSE" then
+        bridge.finishAfterFlush = true
+        respond("MKSC_ACK " .. request .. " CLOSE " .. bridge.generation)
     elseif op == "SAVE" then
         local ok, saved = pcall(function() return emu:saveStateFile(statePath) end)
         if ok and saved then
@@ -826,7 +841,13 @@ local function flush_output()
         return
     end
     bridge.offset = last + 1
-    if bridge.offset > #bridge.output then bridge.output = "" end
+    if bridge.offset > #bridge.output then
+        bridge.output = ""
+        if bridge.finishAfterFlush then
+            console:log("MKSC reader: session completed; disconnected normally.")
+            bridge.stop()
+        end
+    end
 end
 
 local function tick()

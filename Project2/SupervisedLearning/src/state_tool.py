@@ -58,6 +58,14 @@ def save_state(args) -> int:
         common.write_json(output.with_suffix(".json"), metadata)
         print(f"Saved state: {output}", flush=True)
         print(f"Telemetry: {metadata}", flush=True)
+        try:
+            reader.finish()
+        except (OSError, RuntimeError, ValueError) as error:
+            # SAVE and the metadata write succeeded before the final handshake.
+            print(f"State and metadata saved, but session cleanup failed: {error}",
+                  flush=True)
+        else:
+            print("Save complete.", flush=True)
         print(
             "Next: python record.py --state "
             f'"{output}" --run-id correction_01 --seconds 20',

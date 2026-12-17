@@ -5,6 +5,37 @@ This is the video catch module for Project2. It is designed to process video str
 
 ## Setup
 
+Use a dedicated Python 3.11 environment for this module. Run the setup from the repository root in a fresh terminal. Keep the main training environment separate. The commands below use the environment's own interpreter to install packages. Activation applies to the current terminal only.
+
+**Windows PowerShell**
+
+```powershell
+py -3.11 -m venv .venv-camera
+.\.venv-camera\Scripts\python.exe -m pip install -r Project2/vedio_catch/requirements-yolo.txt
+.\.venv-camera\Scripts\Activate.ps1
+```
+
+**macOS or Linux**
+
+```bash
+python3.11 -m venv .venv-camera
+.venv-camera/bin/python -m pip install -r Project2/vedio_catch/requirements-yolo.txt
+source .venv-camera/bin/activate
+```
+
+**Check the active environment**
+
+```bash
+python -c "import sys; print(sys.executable)"
+python -m pip check
+python -m unittest discover -s Project2/vedio_catch/tests -p "test_*.py"
+python -c "import numpy as np; from Project2.vedio_catch.src.yolo_corners import YoloCanvasDetector; YoloCanvasDetector(device='cpu').detect(np.zeros((480,720,3),dtype=np.uint8)); print('YOLO inference OK')"
+```
+
+Check that the printed interpreter is inside `.venv-camera`. If activation is unavailable, use the explicit interpreter path above for every command. The last command loads the bundled pose weights and runs a blank image through the detector. No camera is required and no corners are expected. Run `deactivate` when finished.
+
+The [pinned versions](requirements-yolo.txt) were tested together on Windows with CPython 3.11.7 and CPU inference. They include Ultralytics 8.4.236 (the checkpoint version), PyTorch 2.2.1, torchvision 0.17.1, OpenCV 4.11.0.86, NumPy 1.26.4, SciPy 1.11.4, Matplotlib 3.8.0 and Pillow 10.2.0. The macOS and Linux commands describe the setup. Native hardware and platform-specific wheels still need verification there. This environment targets inference and tests. Historical GPU timings depend on the hardware and CUDA build.
+
 ## Quick Start
 
 ```powershell
@@ -51,7 +82,6 @@ SIFT 准但慢（约 1 秒/次，只能开机标定一次），且绑定参考�
 ### 实时运行
 
 ```powershell
-pip install -r Project2/vedio_catch/requirements-yolo.txt      # 仅 YOLO 需要（先按 CUDA 装好 torch）
 python -m Project2.vedio_catch.src.live_canvas --camera 0                  # YOLO（默认）
 python -m Project2.vedio_catch.src.live_canvas --camera 0 --backend sift   # SIFT
 ```

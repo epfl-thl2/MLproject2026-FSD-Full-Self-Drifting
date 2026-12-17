@@ -120,6 +120,7 @@ python Project2/prediction/evaluation/evaluate_predictor.py --help
 ## 测试与验证边界
 
 ```powershell
+python -m pip install lupa==2.8  # Enable the Lua protocol tests
 python -m unittest discover -s Project2/prediction/tests -p "test_*.py" -v
 ```
 

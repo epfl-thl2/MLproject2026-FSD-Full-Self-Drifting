@@ -105,10 +105,9 @@ For the following workflows, run `cd Project2` once and use the commands in the 
 
 ### Optional camera demo
 
-Run these commands from the repository root in a separate environment with compatible PyTorch and torchvision builds. The demo passes the rectified image to frozen V8 and displays its action probabilities. For the video command, supply your own `capture.mp4`. See the [camera guide](Project2/vedio_catch/README.md).
+Follow the [isolated camera setup](Project2/vedio_catch/README.md#setup) for Windows, macOS or Linux first. Use a separate Python 3.11 environment (`.venv-camera`) with the [pinned camera dependencies](Project2/vedio_catch/requirements-yolo.txt). Run these commands at the repository root with that environment active. The demo passes the rectified image to frozen V8 and displays its action probabilities. Supply your own `capture.mp4` for video input.
 
 ```powershell
-python -m pip install -r Project2/vedio_catch/requirements-yolo.txt
 # List available camera indices
 python -m Project2.vedio_catch.src.live_camera --list
 

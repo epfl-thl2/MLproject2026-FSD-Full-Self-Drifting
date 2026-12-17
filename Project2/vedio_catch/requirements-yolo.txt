@@ -1,3 +1,9 @@
-# Optional: YOLO canvas detector (src/yolo_corners.py, src/live_canvas.py, training/).
-# Install torch/torchvision for your CUDA first (https://pytorch.org), then:
-ultralytics>=8.4
+# Camera inference and tests only. Use a dedicated Python 3.11 venv (see README.md).
+numpy==1.26.4
+scipy==1.11.4
+matplotlib==3.8.0
+Pillow==10.2.0
+torch==2.2.1
+torchvision==0.17.1
+opencv-python==4.11.0.86
+ultralytics==8.4.236

@@ -23,7 +23,7 @@ class CheckpointTests(unittest.TestCase):
             path=root/'checkpoint.json'
             path.write_text(json.dumps(profile))
             with patch.object(launch_manual.archive,'runtime_provenance',return_value=runtime):
-                self.assertEqual(launch_manual.read_checkpoint(path)[1],state)
+                self.assertEqual(launch_manual.read_checkpoint(path)[1], state.resolve(strict=True))
                 for field in ('state_sha256','rom_sha256','emulator_sha256'):
                     with self.subTest(field=field):
                         changed=copy.deepcopy(profile);changed[field]='different'

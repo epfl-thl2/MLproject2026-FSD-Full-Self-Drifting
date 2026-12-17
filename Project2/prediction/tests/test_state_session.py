@@ -132,6 +132,24 @@ class StateSessionTests(unittest.TestCase):
         self.assertEqual(len(self.lua.globals().errors), 0)
         self.reader.close()  # Cleanup after finish must be safe and idempotent.
 
+    def test_wrong_close_ack_is_rejected_and_sockets_are_closed(self):
+        with patch.object(self.reader, "_receive", return_value={"command": "RELEASE"}):
+            with self.assertRaisesRegex(RuntimeError, "did not acknowledge"):
+                self.reader.finish()
+        self.assertIsNone(self.reader.client)
+        self.reader.close()
+
+    def test_failed_save_does_not_announce_completion(self):
+        self.lua.execute("function emu:saveStateFile(_) return false end")
+        args = state_tool.build_parser().parse_args(["--output", str(self.output)])
+        console = io.StringIO()
+        with patch.object(common, "open_bridge", return_value=self.reader), contextlib.redirect_stdout(console):
+            with self.assertRaisesRegex(RuntimeError, "save_failed"):
+                state_tool.save_state(args)
+        self.assertNotIn("Save complete.", console.getvalue())
+        self.assertFalse(self.output.with_suffix(".json").exists())
+        self.assertIsNone(self.reader.client)
+
     def test_unexpected_disconnect_is_still_an_error(self):
         self.lua.globals().disconnected = True
         self.lua.globals().advance()
