@@ -6,6 +6,7 @@
 - **Final report (course template):** [`Project2/Report/Write_Course/main.pdf`](Project2/Report/Write_Course/main.pdf) (LaTeX source: [`Project2/Report/Write_Course/main.tex`](Project2/Report/Write_Course/main.tex))
 - [Reproduction guide](Project2/README.md) · [Software and architecture citations](#7-third-party-libraries-and-software) · [Alternate IEEE PDF](Project2/Report/Write_IEEE/main.pdf)
 - **Training data and checkpoints:** [Download fsd-inputs-20261216.zip from Google Drive](https://drive.google.com/file/d/1Fnl5ywE1K3MSkmcD-_R9n10tx0xfoGxX/view?usp=sharing) (116.4 MiB). See the [installation and verification steps](Project2/README.md#3-installation-and-inputs).
+- **Table III closed-loop runs:** [Download the main start state](https://drive.google.com/file/d/1cimXrUmAw90fKRtIqKNOL1VpvGF1DwVf/view?usp=sharing) separately from the training ZIP. [Check its SHA-256 and run the controller](Project2/README.md#table-iii-fixed-start). Stage 4 uses a different state.
 - **Game & Environment:** *Mario Kart: Super Circuit* (USA, Peach Circuit, 50cc GP) on mGBA *(no game ROMs are distributed in this repository)*
 
 ---
@@ -139,15 +140,18 @@ This project investigates real-time auditory driving cues intended to help playe
 ## 6. Author Contributions & AI Tool Usage Disclosure
 
 ### Author Contributions
-- **Boheng Shang (`boheng.shang@epfl.ch`):** Designed the modular system architecture, trained the visual BC controller (and recovery state head integration), and led final joint integration and debugging.
-- **Boyi Cui (`boyi.cui@epfl.ch`):** Trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing.
-- **Handong Ding (`handong.ding@epfl.ch`):** Sourced and configured the mGBA emulator and game environment, implemented the spoken/audio output module, and conducted code review and quality assurance.
+- **Boheng Shang (`boheng.shang@epfl.ch`):** Designed the modular system architecture, trained the visual BC controller (and recovery state head integration), and led final joint integration and debugging. Tested audio guidance with Boyi Cui.
+- **Boyi Cui (`boyi.cui@epfl.ch`):** Trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing. Tested audio guidance with Boheng Shang.
+- **Handong Ding (`handong.ding@epfl.ch`):** Sourced and configured the mGBA emulator and game environment, implemented the audio output module, and conducted the independent Stage 4 fine-tuning experiments.
 
 ### AI Tool Usage Disclosure
-In accordance with EPFL CS-433 and ICLR transparency guidelines:
-- **Code completion with human design and review:** All file specifications, modular architectural logic, and implementation logic were defined by the human authors. AI coding assistants were used solely for code completion, and every AI-completed segment was manually reviewed by the authors to minimize defects.
-- **Verification, plotting, and manuscript editing:** AI assistants helped complete verification scripts, generate Matplotlib vector figures, and refine English prose and LaTeX typesetting.
-- **Human verification and responsibility:** All experiments were executed locally on real project datasets, checkpoints, and logs; every reported count, hash, metric, citation, and limitation was verified directly against raw JSON/JSONL artifacts and source code by the authors, who take full responsibility for this submission.
+We used ChatGPT and OpenAI Codex to assist with three aspects of the project.
+
+- **Methods and experimental design.** We used these tools to review the network architectures we selected, identify limitations of our methods, and check our experimental protocols for potential problems.
+- **Implementation and analysis.** Within the software architecture we defined, AI tools helped complete, debug, and refactor code, automate tests, and check reproducibility. They also helped process experimental logs, compute evaluation metrics, and generate figures.
+- **Report preparation.** AI tools helped us organize the report, revise technical descriptions, improve the English, and typeset the manuscript in LaTeX.
+
+We take full responsibility for the submitted code, results, interpretations, and conclusions.
 
 ---
 

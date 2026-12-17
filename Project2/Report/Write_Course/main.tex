@@ -57,7 +57,7 @@ imitation learning, behavior cloning, road-following PD control, recovery detect
 \section{Introduction and System Design}
 \label{sec:intro}
 
-Visual feedback makes fast racing games difficult to play without sight~\cite{yuan2011game}. We study a driving assistant for \textit{Mario Kart: Super Circuit} (USA, Peach Circuit, mGBA). We ask whether imitation can identify turns, whether geometric feedback can keep the kart on the road, and whether a slower audio interface can convey useful directions. We evaluate control autonomously, then measure cue alignment in separate sessions with a human driver.
+Visual feedback makes fast racing games difficult to play without sight~\cite{yuan2011game}. We study a driving assistant for \textit{Mario Kart: Super Circuit} (USA, Peach Circuit, mGBA). We ask whether imitation can identify turns, whether geometric feedback can keep the kart on the road, and whether a slower audio interface can convey useful directions. We evaluate control autonomously, then measure cue alignment in separate sessions with two team members as drivers.
 
 \textbf{Why combine two steering signals?}
 A single-frame BC policy~\cite{pomerleau1989alvinn} can act even when road edges disappear, but class weighting increases unnecessary turns and closed-loop play shifts the input distribution~\cite{ross2011dagger}. A proportional--derivative (PD) controller~\cite{astrom2008feedback} uses visible road geometry and loses guidance when the kart leaves the road. A learned gate detects possible recovery situations from frozen BC features. We test whether temporarily delegating control to BC can restore progress (Fig.~\ref{fig:pipeline}). The audio path uses the same perception modules and leaves all key presses to the player.
@@ -152,7 +152,7 @@ resetting derivatives on large frame gaps or road re-acquisition. When road perc
 
 \subsection{Recovery State Head and Decoupled Audio Scheduling}
 \textbf{Weakly supervised recovery head.}
-A two-hidden-layer MLP predicts a recovery probability from frozen $[h_t,h_{t-1}]$ features. We use class-weighted cross-entropy and early stopping on validation average precision (AP). Sustained high probability selects BC alone. Hysteresis prevents rapid switching, and an empirical one-second cap limits exposure to false alarms. A cooldown follows each exit (Table~\ref{tab:hyperparams}).
+We include the previous frame to capture changes in the scene. A two-hidden-layer MLP estimates recovery probability from frozen $[h_t,h_{t-1}]$ features. We use class-weighted cross-entropy and early stopping on validation average precision (AP). Sustained high probability selects BC alone. Hysteresis prevents rapid switching, and an empirical one-second cap limits exposure to false alarms. A cooldown follows each exit (Table~\ref{tab:hyperparams}).
 
 \textbf{Timing the audio cues.}
 We tried predicting future frames and future actions to compensate for human response delay. Pixel predictions blurred road boundaries (Appendix~\ref{app:secondary}), and anticipatory turns produced frequent false alerts (Fig.~\ref{fig:bc_diag}c). The live scheduler therefore uses current-frame advice, checks BC and PD for conflicts and permits a recovery override. A read-only bridge delivers speech or stereo tones without injecting keys or using terrain telemetry.
@@ -168,7 +168,7 @@ We tried predicting future frames and future actions to compensate for human res
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    Controller (fixed start, 180\,s cap) & Terrain & Finished & Cross-Line (Wall) & Terrain-4 / Dec. & Ent / Ex / TO & Key Sources \\
+    Controller (fixed start, 180\,s cap) & Terrain & Finished & Game Time (Wall Time) & Terrain-4 / Dec. & Ent / Ex / TO & Key Sources \\
     \midrule
     Pure Visual BC & N/A & 3 laps & \textbf{87.40} (92.67)\,s & 156/854 (18.3\%) & --- & 854 BC \\
     Road-PD (vision only) & Off & Timeout (L2) & --- (180.05\,s) & 588/1,674 (35.1\%) & --- & 1,600 PD, 74 fb \\
@@ -197,19 +197,19 @@ We rotate six pairs of runs through the test split, using the next pair for vali
 \subsection{Lookahead Trade-off and Recovery-Head Ablations}
 With a 63-frame horizon the initial model raised future-action macro F1 from 0.342 (reactive BC) to 0.495 but hit only 37 of 103 scorable turns. Hard-example training hit 56 while misclassifying 74.2\% of straight targets (Fig.~\ref{fig:bc_diag}c).
 
-The backbone saw recovery runs 6 and 7, so we also report Clean Test on standard runs alone (Table~\ref{tab:state_ablation}). Removing the previous frame raised mean clean AP from 0.240 to 0.282. With only 359 training positives, doubling the input width may increase overfitting. Irregular frame spacing is another possible explanation. The deployed head found 20 of 33 positives on run 11 and none of ten on run 12.
+The backbone saw recovery runs 6 and 7, so Clean Test uses only standard runs (Table~\ref{tab:state_ablation}). Across five seeds, removing the previous frame raised mean clean AP from 0.240 to 0.282. Doubling the input width with only 359 positives may encourage overfitting. Irregular frame spacing may also matter. The deployed two-frame head detected 20/33 positives on run 11 and 0/10 on run 12. Testing whether the single-frame gain transfers to driving requires matched closed-loop trials.
 
 \section{Closed-Loop Driving, Audio Telemetry, and Conclusion}
 \label{sec:closedloop}
 
 \subsection{Fixed-Start Closed-Loop Benchmark and Recovery Dynamics}
-We ran each condition once under the same start protocol (Table~\ref{tab:closedloop}). Elapsed game time uses the frame difference between the first observations of laps 0 and 3. We count terrain code 4 after each decision, including when terrain is hidden from the policy.
+Each condition used one trial with a common start protocol (Table~\ref{tab:closedloop}). Game time spans the first recorded frames of laps 0 and 3. Wall time includes overhead. We count off-road decisions (terrain code 4) even when the policy lacks terrain input.
 \textit{Vision-only driving.} PD and fixed fusion timed out on lap two. Fusion with recovery completed three laps in 88.62\,s, compared with 87.40\,s for BC. Its off-road decision share was 9.0\%, compared with 18.3\% for BC. Different traffic interactions could contribute to this gap.
 \textit{Terrain and fallback.} With terrain enabled, both PD and the gated hybrid finished. PD used BC on road loss in both variants. In the pure BC run, a parallel PD computation received terrain but contributed no actions.
 \textit{Recovery duration.} The online entry threshold exceeds the validation F1 optimum to discourage spurious switches. In the separate trial in Fig.~\ref{fig:rec_diag}b, six of seven entries ended by timeout. The cap limits duration by design. Its effect on completion requires a matched comparison.
 
 \subsection{Human-in-the-Loop Audio Telemetry}
-The speech scheduler converted 1,622 decisions into 121 utterances (Table~\ref{tab:audio_sessions}). A matching key appeared within one second of 68 of 76 directional cues. Excluding already-held keys left 44 matches in 52 windows. A player can anticipate turns, and cue windows can overlap. Screen-hidden play also produced wall contact. These sessions measure alignment without establishing a causal response.
+Two team members tested speech and stereo tones across four exploratory sessions. In the speech baseline, 1,622 decisions yielded 121 utterances (Table~\ref{tab:audio_sessions}). Steering matched 68 of 76 directional cues within one second, or 44 of 52 after excluding held keys. Drivers could anticipate turns and cue windows could overlap, limiting causal interpretation. Wall contact occurred with the screen hidden.
 
 \subsection{Limitations and Conclusion}
 On one track, the gated hybrid finished with fewer off-road decisions than BC in the recorded comparison. Single trials under variable traffic cannot establish a speed or reliability ranking. We repeatedly inspected runs 11--12 during development, so even Clean Test is exploratory. Camera input remains outside the loop. A new held-out track, repeated paired starts and a controlled study with visually impaired players would test generalization and accessibility.
@@ -226,7 +226,7 @@ This project investigates real-time auditory driving cues intended to help playe
 We evaluated this risk using both logged system telemetry and offline error analyses: in our baseline speech session, the scheduler had to suppress 787 duplicate and 371 busy-player candidates across 1,622 decisions, 24/76 directional cues overlapped an already-held key, offline lookahead missed 47--66 of 103 scorable turns while generating 39\%--74\% straight false positives, and blinded play produced wall crashes. To mitigate these risks in the current prototype, we enforce a read-only human-in-the-loop bridge (preserving full player agency and instant mute/stop), suppress cues whenever visual and geometric branches disagree, cap cue rates via cooldown and busy gating, and refrain from deploying high-false-positive lookahead models. Key barriers prevented full mitigation within the course timeline: we did not conduct an ethically approved, counterbalanced user study with visually impaired participants, nor implement personalized mono/frequency profiles or formal misleading-cue metrics; additionally, raw gameplay logs and local paths require anonymization prior to public release.
 
 \section*{Acknowledgment and Author Contributions}
-\textbf{Author contributions.} Boheng Shang designed the modular system architecture, trained the visual BC controller, and led final joint integration and debugging. Boyi Cui trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing. Handong Ding sourced and configured the mGBA emulator and game environment, implemented the spoken/audio output module, and conducted code review and quality assurance.
+\textbf{Author contributions.} Boheng Shang designed the modular system architecture, trained the visual BC controller, and led final joint integration and debugging. Boyi Cui trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing. Boheng Shang and Boyi Cui tested the audio guidance system. Handong Ding sourced and configured mGBA and the game environment, implemented the audio output module, and conducted the independent Stage 4 fine-tuning experiments.
 
 \textbf{Acknowledgment.} We thank the EPFL CS-433 Machine Learning teaching team for course guidance and project infrastructure. \textit{Mario Kart: Super Circuit} is a trademark of Nintendo / Intelligent Systems and is used strictly for academic research without redistributing game ROMs. The project README lists the software dependencies and their references, credits the visual network and road detector designs, and documents the game integration.
 
@@ -272,7 +272,7 @@ We evaluated this risk using both logged system telemetry and offline error anal
 
 \begin{table*}[t]
   \centering
-  \caption{Read-only audio sessions. A hit requires a matching key within one second of directional cue onset. New-key overlap excludes already-held keys. Censored windows end early and remain in the denominators. L/R/A denote left, right and acceleration.}
+  \caption{Read-only audio sessions with two team members. Each row summarizes one session. A hit requires a matching key within one second of directional cue onset. New-key overlap excludes already-held keys. Censored windows end early and remain in the denominators. L/R/A denote left, right and acceleration.}
   \label{tab:audio_sessions}
   \footnotesize
   \begin{tabular}{@{}lcccccc@{}}
@@ -288,12 +288,13 @@ We evaluated this risk using both logged system telemetry and offline error anal
 \end{table*}
 
 \section{AI Tool Usage Disclosure}
-In accordance with EPFL CS-433 and ICLR transparency guidelines, we disclose how large language models (LLMs) and AI coding assistants were used during this project:
+We used ChatGPT and OpenAI Codex to assist with three aspects of the project.
 \begin{itemize}
-  \item \textbf{Code completion with human design and review:} All file specifications, modular architectural logic, and implementation logic were defined by the human authors. AI coding assistants were used solely for code completion, and every AI-completed segment was manually reviewed by the authors to minimize defects.
-  \item \textbf{Verification, plotting, and manuscript editing:} AI assistants helped complete verification scripts, generate matplotlib vector figures, and refine English prose and \LaTeX{} typesetting.
-  \item \textbf{Human verification and responsibility:} All experiments were executed locally on real project datasets, checkpoints, and logs; every reported count, hash, metric, citation, and limitation was verified directly against raw JSON/JSONL artifacts and source code by the authors, who take full responsibility for this submission.
+  \item \textbf{Methods and experimental design.} We used these tools to review the network architectures we selected, identify limitations of our methods, and check our experimental protocols for potential problems.
+  \item \textbf{Implementation and analysis.} Within the software architecture we defined, AI tools helped complete, debug, and refactor code, automate tests, and check reproducibility. They also helped process experimental logs, compute evaluation metrics, and generate figures.
+  \item \textbf{Report preparation.} AI tools helped us organize the report, revise technical descriptions, improve the English, and typeset the manuscript in \LaTeX{}.
 \end{itemize}
+We take full responsibility for the submitted code, results, interpretations, and conclusions.
 
 \section{Reproducibility Details and Secondary Explorations}
 \label{app:secondary}
@@ -306,16 +307,17 @@ Early prototypes trained PPO ($\gamma=0.99$, GAE $\lambda=0.95$, clip 0.2, rollo
 We used Adam (eight epochs, batch 16, learning rate $2\times10^{-4}$, weight decay $10^{-5}$, seed 2026) and L1 with an optional gradient term weighted by 0.2~\cite{mathieu2016deep}. Image-only predictors with the gradient term reduced grayscale MAE relative to copying at $64\pm2$ frames (16.24 vs.\ 20.73 on 401 pairs) and $8\pm2$ frames (11.88 vs.\ 13.10 on 406 pairs). A separate action-conditioned experiment on 44 pairs near 60 frames scored 18.15 against 18.14 for copying and 24.00 without the gradient term. These protocols differ in inputs and samples.
 
 \textbf{Team post-training exploration (Stage 4 Combined).}
-The team reported a separate experiment on \textit{post-train} (a8a6b9a). They fine-tuned the entire BC backbone on 2,720 mixed standard/recovery/correction pairs (34 episodes, parent-race split 1,947/458/315, LR $2\times 10^{-4}$, best epoch 3, \textit{bc\_stage4\_combined.pt}, SHA-256 prefix \textit{20fd665a}). On that branch's separate 20-start harness, both base BC and Combined completed 20/20 starts (median 235.5\,s vs.\ 158.1\,s), and Combined improved paired perturbation recoveries (1/3$\to$3/3 tuning; 0/3$\to$3/3 sealed; 7/11 vs.\ 10/10 extended with unequal denominators). Our main closed-loop system uses frozen base BC plus the modular recovery head rather than \textit{bc\_stage4\_combined.pt}; timings across harnesses are not pooled.
+Our \textit{post-train} dataset (a8a6b9a) contains 2,720 pairs across 34 episodes. We split by parent race, reserving 458 pairs for validation and 315 for testing. Training used 1,947 distinct pairs, sampling the 592 original demonstration pairs twice per epoch. Starting from V8, we fine-tuned all layers at $2\times10^{-4}$. Epoch 3 yielded \textit{bc\_stage4\_combined.pt} (SHA-256 prefix \textit{20fd665a}).
+V8 and Combined each finished 20/20 starts, with median times of 235.5\,s and 158.1\,s, respectively. Perturbation recoveries rose from 1/3 to 3/3 on tuning cases and from 0/3 to 3/3 on sealed cases. Extended results (7/11 and 10/10) have unequal denominators. Table~\ref{tab:closedloop} uses frozen V8 and a separate recovery head for gated control. Times across protocols are not comparable.
 
 \subsection{Environment, Hashes, Runtime, and Scripts}
-Python 3.11.7, PyTorch 2.2.1 (CUDA), NumPy 1.26.4, scikit-learn 1.2.2, Matplotlib 3.8.0, mGBA; NVIDIA RTX 4060 Laptop GPU. Artifact SHA-256 hashes: \textit{bc\_model\_v8.pt} (ed4c8257...114726d), \textit{state\_head\_v2.pt} (07c80d85...0fe05c1), \textit{mgba\_start.state} (a1d532bb...9ec5db). The saved timing for the tuned six-fold CNN comparison was 257.64\,s in total. The four five-seed recovery experiments took 91.55\,s. Single-frame inference: $0.36\pm 0.13$\,ms (BC) and $0.57\pm 0.20$\,ms (BC+Head) on GPU; $5.16\pm 0.44$\,ms and $5.44\pm 0.45$\,ms on CPU. Reproduction scripts include \textit{Report/Write\_EPFL/scripts/run\_offline\_experiments.py}, \textit{run\_cnn\_lr3e4\_cv.py}, \textit{audit\_exp1.py}, and \textit{Report/Write\_IEEE/generate\_ieee\_figures.py}.
+Python 3.11.7, PyTorch 2.2.1 (CUDA), NumPy 1.26.4, scikit-learn 1.2.2, Matplotlib 3.8.0, mGBA; NVIDIA RTX 4060 Laptop GPU. Artifact SHA-256 hashes: \textit{bc\_model\_v8.pt} (ed4c8257...114726d), \textit{state\_head\_v2.pt} (07c80d85...0fe05c1), \href{https://drive.google.com/file/d/1cimXrUmAw90fKRtIqKNOL1VpvGF1DwVf/view?usp=sharing}{\textit{mgba\_start.state}} (a1d532bb...9ec5db). Section 4D of the project README links to this Table~\ref{tab:closedloop} start and gives its full checksum. Stage 4 uses a different file with the same name (8ebd91a0...). The saved timing for the tuned six-fold CNN comparison was 257.64\,s in total. The four five-seed recovery experiments took 91.55\,s. Single-frame inference: $0.36\pm 0.13$\,ms (BC) and $0.57\pm 0.20$\,ms (BC+Head) on GPU; $5.16\pm 0.44$\,ms and $5.44\pm 0.45$\,ms on CPU. Reproduction scripts include \textit{Report/Write\_EPFL/scripts/run\_offline\_experiments.py}, \textit{run\_cnn\_lr3e4\_cv.py}, \textit{audit\_exp1.py}, and \textit{Report/Write\_IEEE/generate\_ieee\_figures.py}.
 
 \subsection{Label and evaluation details}
 Grayscale intensities are divided by 255. For three-action imitation, add A to masks without B, Down or L. The target classes are A, A+Right and A+Left. Exact match includes unsupported labels, while the macro metrics average the three in-vocabulary classes. Fold summaries use sample standard deviations. Deployment used best weights from the initial model through versions 4, 5, 6 and 8.
 
-Recovery training uses standard runs 1--8 and recovery runs 1--5. Validation adds recovery run 6 to standard runs 9--10. Full Test adds recovery run 7 to runs 11--12. A trigger uses post-action speed $\leq250$ and excludes the first second only for standard runs. Each run starts by duplicating its first feature vector. The head uses a higher online threshold to limit frequent switches. Control constants were chosen empirically.
+Recovery training uses standard runs 1--8 and recovery runs 1--5. Validation adds recovery run 6 to standard runs 9--10. Full Test adds recovery run 7 to runs 11--12. A trigger uses post-action speed $\leq250$ and excludes the first second only for standard runs. The four-decision window on each side captures transitions around low speed. We chose it empirically without a sensitivity sweep. Each run starts by duplicating its first feature vector. The head uses a higher online threshold to limit frequent switches. Control constants were chosen empirically.
 
-For future actions, pair only exact frame offsets within a continuous segment. Each scorable turn uses the earliest available target in the event and counts a hit for the correct direction. The false-positive denominator comprises straight targets. For driving, divide the lap-crossing frame difference by 59.7275. The common start was prescribed by protocol, but the original logs lack per-trial state hashes.
+Future-action pairs require exact frame offsets within a continuous segment. We score direction at each turn's earliest available target and compute false positives over straight targets. Game time equals the lap-crossing frame difference divided by 59.7275. The protocol specified a common start. Trial logs lack individual state hashes.
 
 \end{document}

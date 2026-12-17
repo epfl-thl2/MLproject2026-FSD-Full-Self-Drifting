@@ -158,10 +158,19 @@ python SupervisedLearning/record.py --state artifacts/start.state --run-id run_0
 
 Use X for A, arrows for steering and Q to finish and save. Use distinct IDs and paths for each run. Record standard races as `run_01` through `run_12` and targeted corrections as `recovery_01` through `recovery_07`. Keep new recordings separate from the hash-locked dataset. For a new dataset use `SupervisedLearning/train.py --data` with explicit files and a fresh `--output`. New human driving cannot reconstruct the original trajectories.
 
-The historical local start `ReinforceLearning/checkpoints/mgba_start.state` had SHA-256 `a1d532bb88a45db71981f751734fa6823b575262fb7ce2a2ab34b25f279ec5db`. The archived trials lack per-run hashes. New summaries record reset settings and the state hash when a reset is requested.
+#### Table III fixed start
+
+For a Table III rerun, skip the recording commands above. [Download the archived main-system mgba_start.state from Google Drive](https://drive.google.com/file/d/1cimXrUmAw90fKRtIqKNOL1VpvGF1DwVf/view?usp=sharing) (78,965 bytes) and save it as `ReinforceLearning/checkpoints/mgba_start.state` relative to `Project2/`. Create the directory if needed. The offline input ZIP omits this file. Keep the Stage 4 copy (SHA-256 prefix `8ebd91a0`) separate. Both files have the same name, so pass the verified path explicitly on every run.
+
+From `Project2/`, check the full SHA-256 before starting the vision-only hybrid. Follow the mGBA scripting steps above and keep reset enabled. The archived six trials lack individual state hashes, so the matching file verifies the documented start but cannot independently establish which bytes each trial loaded. For new trials, check `reset_requested` and `state_sha256` in `summary.json`.
 
 ```powershell
-python SupervisedLearning/v8_road_pd_drive.py --state artifacts/start.state --mode fusion --state-head SupervisedLearning/checkpoints/state_head_v2.pt --no-pd-use-terrain --max-seconds 180 --max-steer-seconds 0.3
+$start = 'ReinforceLearning/checkpoints/mgba_start.state'
+$expected = 'a1d532bb88a45db71981f751734fa6823b575262fb7ce2a2ab34b25f279ec5db'
+if ((Get-FileHash -LiteralPath $start -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
+    throw 'Wrong Table III start state. Check the download and keep the Stage 4 state separate.'
+}
+python SupervisedLearning/v8_road_pd_drive.py --state $start --mode fusion --state-head SupervisedLearning/checkpoints/state_head_v2.pt --no-pd-use-terrain --max-seconds 180 --max-steer-seconds 0.3
 ```
 
 For Table III keep the same state, time and steering limits. Use `--mode v8` without a head for BC. For `--mode pd` omit the head and run once each with `--pd-use-terrain` and `--no-pd-use-terrain`. PD can fall back to BC on road loss. Run `--mode fusion` without a head and without terrain, then with the head for each terrain setting. Terrain is irrelevant to the BC action. Off-road share counts post-decision terrain code 4 over all decisions. Cross-line time divides the difference between the first lap-3 and lap-0 frame readings by 59.7275. Wall time includes overhead.
@@ -192,15 +201,18 @@ This project investigates real-time auditory driving cues intended to help playe
 ## 6. Author Contributions & AI Tool Usage Disclosure
 
 ### Author Contributions
-- **Boheng Shang (`boheng.shang@epfl.ch`):** Designed the modular system architecture, trained the visual BC controller (and recovery state head integration), and led final joint integration and debugging.
-- **Boyi Cui (`boyi.cui@epfl.ch`):** Trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing.
-- **Handong Ding (`handong.ding@epfl.ch`):** Sourced and configured the mGBA emulator and game environment, implemented the spoken/audio output module, and conducted code review and quality assurance.
+- **Boheng Shang (`boheng.shang@epfl.ch`):** Designed the modular system architecture, trained the visual BC controller (and recovery state head integration), and led final joint integration and debugging. Tested audio guidance with Boyi Cui.
+- **Boyi Cui (`boyi.cui@epfl.ch`):** Trained the external camera-based vision capture model (acquiring screen images outside mGBA), designed the geometric Road-PD controller, and conducted joint integration testing. Tested audio guidance with Boheng Shang.
+- **Handong Ding (`handong.ding@epfl.ch`):** Sourced and configured the mGBA emulator and game environment, implemented the audio output module, and conducted the independent Stage 4 fine-tuning experiments.
 
 ### AI Tool Usage Disclosure
-In accordance with EPFL CS-433 and ICLR transparency guidelines:
-- **Code completion with human design and review:** All file specifications, modular architectural logic, and implementation logic were defined by the human authors. AI coding assistants were used solely for code completion, and every AI-completed segment was manually reviewed by the authors to minimize defects.
-- **Verification, plotting, and manuscript editing:** AI assistants helped complete verification scripts, generate Matplotlib vector figures, and refine English prose and LaTeX typesetting.
-- **Human verification and responsibility:** All experiments were executed locally on real project datasets, checkpoints, and logs; every reported count, hash, metric, citation, and limitation was verified directly against raw JSON/JSONL artifacts and source code by the authors, who take full responsibility for this submission.
+We used ChatGPT and OpenAI Codex to assist with three aspects of the project.
+
+- **Methods and experimental design.** We used these tools to review the network architectures we selected, identify limitations of our methods, and check our experimental protocols for potential problems.
+- **Implementation and analysis.** Within the software architecture we defined, AI tools helped complete, debug, and refactor code, automate tests, and check reproducibility. They also helped process experimental logs, compute evaluation metrics, and generate figures.
+- **Report preparation.** AI tools helped us organize the report, revise technical descriptions, improve the English, and typeset the manuscript in LaTeX.
+
+We take full responsibility for the submitted code, results, interpretations, and conclusions.
 
 ---
 
